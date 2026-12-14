@@ -1,5 +1,5 @@
 ---
-description: Set up Android foundation — Hilt, Gradle, Version Catalog, CI hooks
+description: Set up Android foundation — Hilt, Gradle, Version Catalog, deterministic checks
 ---
 
 Read and follow `android-di-and-build`.
@@ -9,6 +9,5 @@ Use at project start or when DI/build config is missing. Also read `observabilit
 Deliverables:
 - `@HiltAndroidApp`, Hilt modules, `@HiltViewModel` pattern
 - Version Catalog for all dependencies (no hardcoded versions)
-- `./gradlew assembleDebug` + `./gradlew test` pass
 
-After completion, update `.teikk/tasks/plan.md` Phase 0 Foundation checkpoint if a plan exists.
+After the scaffold builds, follow the `deterministic-checks-setup` skill for the actual Android modules and variants. Mark the Phase 0 Foundation checkpoint passed in `.teikk/tasks/plan.md` only after the checks are proven and the other Foundation deliverables are complete.

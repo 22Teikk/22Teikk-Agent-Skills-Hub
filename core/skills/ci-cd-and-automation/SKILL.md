@@ -25,6 +25,8 @@ Automate quality gates so that no change reaches production without passing test
 
 ## The Quality Gate Pipeline
 
+Reuse the repo-native commands proven in Foundation. Run them on a clean PR/MR checkout without local `.teikk/` state. One command can cover more than one capability; run a separate type checker only when another check does not cover types. An optional or skipped job is not evidence. Verify the repository's required checks actually enforce the merge policy on the target branch. See [GitHub required checks](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks) and [GitLab merge checks](https://docs.gitlab.com/user/project/merge_requests/auto_merge/#require-a-successful-pipeline-for-merge).
+
 Never turn a check green by deleting tests, disabling checks, loosening thresholds or suppressing failures. Fix the failure or report it. Changes to the quality bar require separate user approval.
 
 Every change goes through these gates before merge:
@@ -166,7 +168,7 @@ Slow CI pipeline?
 ├── Run jobs in parallel
 │   └── Split lint, typecheck, test, build into separate parallel jobs
 ├── Only run what changed
-│   └── Use path filters to skip unrelated jobs (e.g., skip e2e for docs-only PRs)
+│   └── Skip only optional jobs (e.g., extended E2E for docs-only PRs); required checks still run
 ├── Use matrix builds
 │   └── Shard test suites across multiple runners
 ├── Optimize the test suite
@@ -201,7 +203,7 @@ Slow CI pipeline?
 
 After setting up or modifying CI:
 
-- [ ] All quality gates are present (lint, types, tests, build, audit)
+- [ ] Applicable lint, types, tests and build checks reuse the repo's proven local commands
 - [ ] Pipeline runs on every PR and push to main
 - [ ] Failures block merge (branch protection configured)
 - [ ] CI results feed back into the development loop

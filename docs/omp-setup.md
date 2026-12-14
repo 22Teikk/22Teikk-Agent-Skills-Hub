@@ -126,7 +126,7 @@ Follow the spec-driven development process...
 |-------|----------|----------------|
 | **Define** | `/teikk-interview`, `/teikk-idea`, `/teikk-spec`, `/teikk-map-code-base` | `spec-driven-development`, `idea-refine`, `interview-me` |
 | **Plan** | `/teikk-planning` | `planning-and-task-breakdown` |
-| **Build** | `/teikk-build`, `/teikk-quick-implement`, `/teikk-android-setup`, `/teikk-ios-setup`, `/teikk-flutter-setup` | `incremental-implementation`, `test-driven-development` |
+| **Build** | `/teikk-build`, `/teikk-quick-implement`, `/teikk-android-setup`, `/teikk-ios-setup`, `/teikk-flutter-setup` | `incremental-implementation`, `test-driven-development`; `deterministic-checks-setup` for Foundation |
 | **Verify** | `/teikk-test` | `test-driven-development`, `debugging-and-error-recovery` |
 | **Review** | `/teikk-review`, `/teikk-code-simplify` | `code-review-and-quality`, `code-simplification` |
 | **Ship** | `/teikk-ship`, `/teikk-ci`, `/teikk-docs` | `shipping-and-launch`, `ci-cd-and-automation` |

@@ -3,6 +3,7 @@ name: planning-and-task-breakdown
 description: Breaks work into ordered tasks. Use when you have a spec or clear requirements and need to break work into implementable tasks. Use when a task feels too large to start, when you need to estimate scope, or when parallel work is possible.
 version: 1.0.0
 platform: generic
+depends-on: [deterministic-checks-setup]
 ---
 
 # Planning and Task Breakdown
@@ -94,7 +95,7 @@ Implementation order follows the dependency graph bottom-up: build foundations f
 
 Instead of building all the database, then all the API, then all the UI — build one complete feature path at a time.
 
-Inspect the existing build, CI, DI, state, flavors/schemes, and logging against the spec. Reuse them. Add Phase 0 only when a missing capability blocks a slice; implement the minimum and verify it before dependent work. Otherwise start with a vertical feature slice.
+Inspect the existing build, lint, type checking, tests, CI and platform tooling against the spec. For new projects, or if a required local check is missing or unproven for the targets in scope, add a blocking Phase 0 task after the scaffold to run the `deterministic-checks-setup` skill. Its runnable checkpoint proves Lint, Types, Compiler and Tests where applicable. Reuse proven checks; existing projects with no Foundation gaps can start with a feature slice. Add other Foundation work only when it blocks a slice. A missing remote is not a blocker for local checks.
 
 **Bad (horizontal slicing):**
 ```
@@ -169,7 +170,7 @@ Arrange tasks so that:
 3. Verification checkpoints occur after every 2-3 tasks
 4. High-risk tasks are early (fail fast)
 
-At each `### Phase N` exit, `/teikk-build` enforces: completion report (soft) → traceability (`check-traceability.sh`) → Build/Lint (`check-phase-build.sh`) → full Test suite (`check-phase-tests.sh`). The last three are hard gates and require SPEC.md to declare `Build:`, `Lint:`, and `Test:`.
+At each `### Phase N` exit, `/teikk-build` enforces: completion report (soft) → traceability (`check-traceability.sh`) → Build/Lint/optional Typecheck (`check-phase-build.sh`) → full Test suite (`check-phase-tests.sh`). The last three are hard gates; use the SPEC Commands contract.
 
 **2-tier gate:** The verification steps inside each task are **lightweight** (run the task's test class + `assembleDebug`) — this confirms the slice compiles and its own tests pass without the overhead of running the full suite on every commit. The full traceability + build + test sweep runs **only at phase exit**. Do not put `check-traceability.sh` inside an individual task's Verification block.
 
@@ -309,8 +310,9 @@ If a task is L or larger, it should be broken into smaller tasks. An agent perfo
 
 ## Task List
 
-### Phase 0: Foundation (only if blocked)
+### Phase 0: Foundation (new project or blocking gap)
 - [ ] Task 0: Establish the missing capability — name the dependent slice and runnable checkpoint
+- [ ] Task 1: Set up or prove deterministic checks if needed — skill: `deterministic-checks-setup`
 
 ### Phase 1: Core Features
 - [ ] Task 3: ...

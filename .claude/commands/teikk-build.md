@@ -8,6 +8,8 @@ Invoke the teikk-agents-skills:incremental-implementation skill alongside `test-
 
 For platform-specific work: read `platform:` from `.teikk/spec/PROJECT.yaml`, then load the matching platform skill/persona based on task type — Android (`android-ui-kotlin` / `compose-animations` when Compose motion is in scope / `android-ui-java` / `xml-animations` when View motion is in scope / `android-data-and-concurrency-kotlin` / `android-di-and-build` + `kotlin-specialist`); iOS (`swift-expert`); Flutter (`flutter-expert` + `flutter-animations` when Flutter motion is in scope). Verify any missing foundation capability before its dependent slices; reuse the existing stack. Instrument logging inline as part of GREEN per `observability-and-instrumentation` — do not defer to `/teikk-observability`.
 
+**Foundation gate:** Run the `deterministic-checks-setup` skill for the Foundation checks task, including `generic` projects. In auto/ultra, pass this requirement to its task worker; never schedule it in a parallel wave. Before the first feature slice, require proven checks for the affected scope. If the plan predates this gate and checks are missing or unproven, add the Foundation check to the plan and task index before continuing. Missing CI alone does not block local setup.
+
 **Test first, always.** The cycle is RED → confirm the test actually FAILS (run it, read the output) → GREEN → REFACTOR. Writing the code first and the test after produces a test shaped to the implementation's bugs. A test never observed failing does not count as RED.
 
 ## Modes (user argument selects)
@@ -55,7 +57,7 @@ Read `.teikk/tasks/todo.md` first — its `**Current task:**` line is the source
 
 ## Phase exit (after the final task in every `### Phase N`)
 
-Record the phase-start HEAD before its first task in `.teikk/tasks/phase-state.json` as `{ "Phase N": { "startSha": "<sha>" } }`; `/teikk-review` uses it to review committed phase work. At phase exit run one coherent sequence: `bash scripts/phase-status.sh "Phase N"` and make any pending/deferred work visible in `.teikk/PARKING-LOT.md` (soft) → `bash scripts/check-traceability.sh "Phase N"` (hard) → `bash scripts/check-phase-build.sh` (hard) → `bash scripts/check-phase-tests.sh` (hard) → advance. Traceability checks mapping syntax only; confirm the mapped behavior ran. Missing `Build:`, `Lint:`, or `Test:` is a hard failure: update SPEC.md, do not bypass the gate. In ultra mode, run this sequence after all phase commits have merged.
+Record the phase-start HEAD before its first task in `.teikk/tasks/phase-state.json` as `{ "Phase N": { "startSha": "<sha>" } }`; `/teikk-review` uses it to review committed phase work. At phase exit run one coherent sequence: `bash scripts/phase-status.sh "Phase N"` and make any pending/deferred work visible in `.teikk/PARKING-LOT.md` (soft) → `bash scripts/check-traceability.sh "Phase N"` (hard) → `bash scripts/check-phase-build.sh` (Build, Lint, optional Typecheck; hard) → `bash scripts/check-phase-tests.sh` (hard) → advance. Follow the SPEC Commands contract; do not bypass missing or failed checks. Traceability checks mapping syntax only; confirm the mapped behavior ran. In ultra mode, run this sequence after all phase commits have merged.
 
 For inline mode, use `auto` rather than accumulating a large phase in one context window; per-task workers keep the orchestrator context flat.
 

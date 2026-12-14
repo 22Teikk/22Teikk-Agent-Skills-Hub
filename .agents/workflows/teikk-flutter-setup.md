@@ -21,14 +21,4 @@ Use at Flutter project start or when project tooling is missing. Sets up the Pha
 - `firebase_crashlytics` with `FlutterError.onError` and `PlatformDispatcher.instance.onError` wired
 - Per `logging.library`: Talker (`talker` + `talker_flutter`, default) — `TalkerFlutter.init(safeMode: !kDebugMode)` with console logging configured via `TalkerConfig`; add `talker_dio_logger` for dio stacks and `talker_bloc_logger` for bloc stacks
 
-**Lint:**
-- `flutter_lints` or `very_good_analysis` in `analysis_options.yaml`
-
-**Build verification:**
-```bash
-flutter analyze
-flutter test
-flutter build apk --flavor dev
-```
-
-After completion, update `.teikk/tasks/plan.md` Phase 0 Foundation checkpoint if a plan exists.
+After the scaffold builds, follow the `deterministic-checks-setup` skill for the actual Flutter targets, flavors and entry points. Mark the Phase 0 Foundation checkpoint passed in `.teikk/tasks/plan.md` only after the checks are proven and the other Foundation deliverables are complete.

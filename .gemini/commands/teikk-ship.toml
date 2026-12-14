@@ -21,7 +21,7 @@ Run each check by loading the named skill — don't paraphrase the check, the sk
 |---------|-------|
 | Logging / telemetry hygiene | `observability-and-instrumentation` |
 | README, ADRs, changelog | `documentation-and-adrs` |
-| CI green (skip if `ci: none`) | `ci-cd-and-automation` |
+| Required CI checks passed and merge enforcement verified (skip if `ci: none`) | `ci-cd-and-automation` — inspect existing PR/MR results and protection; do not set up checks during SHIP |
 | Atomic commits, clean history | `git-workflow-and-versioning` |
 | Security hardening | `security-and-hardening` |
 | **SPEC↔Test traceability (hard gate)** | Use the spec's Traceability Matrix to connect each required AC to behavioral checks that actually ran. Mapping syntax, mock tautologies, boilerplate and label-only checks are not evidence. |

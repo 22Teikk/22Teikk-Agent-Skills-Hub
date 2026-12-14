@@ -3,12 +3,12 @@ description = "Set up or modify CI/CD pipelines and quality gates"
 prompt = """
 Read and follow `ci-cd-and-automation`.
 
-Use when adding GitHub Actions, Gradle CI tasks, or deploy automation. For Android DI/build conventions, cross-check `android-di-and-build`.
+Use when wiring remote CI (including during Foundation) or changing deploy automation. Reuse the deterministic checks proven locally; if they are missing, set them up first with the `deterministic-checks-setup` skill. For Android DI/build conventions, cross-check `android-di-and-build`.
 
 Deliverables:
-- Pipeline runs build + test + lint on every PR
-- Failure feedback is actionable (not silent)
-- Feature flags for incomplete features where applicable
+- PR/MR pipeline runs the same committed repo-native lint, compile/build, separate type check if applicable, and test commands on a clean checkout. Do not depend on local `.teikk/` files.
+- Failures are actionable and block merge on the target branch. Do not make required checks optional or skip them via workflow path filters. Include `merge_group` if GitHub merge queue is enabled. On GitLab, use MR pipelines and require a successful pipeline.
+- Feature flags for incomplete features where applicable.
 
-Verify pipeline config locally or via dry-run before committing.
+Verify config locally or via dry-run before committing. Verify required checks on the remote before reporting merge enforcement; if unavailable, report it as unverified separately from local checks.
 """

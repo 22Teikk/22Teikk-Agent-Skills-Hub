@@ -10,13 +10,15 @@ TEST=$(awk '
   /^[[:space:]]*Test:[[:space:]]*/ {
     line = $0
     sub(/^[[:space:]]*Test:[[:space:]]*/, "", line)
-    sub(/^`/, "", line)
-    sub(/`[[:space:]]*$/, "", line)
+    sub(/[[:space:]]+$/, "", line)
+    sub(/^`[[:space:]]*/, "", line)
+    sub(/[[:space:]]*`$/, "", line)
     print line
     exit
   }
 ' "$SPEC")
 [[ -n "$TEST" ]] || { echo "✗ check-phase-tests — SPEC.md must declare Test:"; exit 1; }
+cd -- "$ROOT" || exit 1
 echo "→ Test: $TEST"
-bash -lc "$TEST" || { echo "✗ check-phase-tests — Test command failed"; exit 1; }
+bash -c "$TEST" || { echo "✗ check-phase-tests — Test command failed"; exit 1; }
 echo "✓ check-phase-tests — declared Test suite passed"

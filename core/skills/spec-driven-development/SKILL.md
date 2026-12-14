@@ -3,7 +3,7 @@ name: spec-driven-development
 description: Creates specs before coding. Use when starting a new project, feature, or significant change and no specification exists yet. Use when requirements are unclear, ambiguous, or only exist as a vague idea.
 version: 1.0.0
 platform: generic
-depends-on: [documentation-and-adrs]
+depends-on: [deterministic-checks-setup, documentation-and-adrs]
 ---
 
 # Spec-Driven Development
@@ -116,11 +116,11 @@ When drafting the spec, the agent may hit moments where it doesn't have enough a
 
 4. **Observability** — Existing logging, crash reporting, analytics and tracing relevant to this scope. Specify only missing capabilities required to verify or operate the change.
 
-5. **Commands** — Full executable commands with flags, not just tool names.
+5. **Commands** — Declare full, non-interactive `Build:`, `Lint:`, and `Test:` commands runnable from the repo root (include any subdirectory change). Add `Typecheck:` only for a separate checker; otherwise name the command that already checks types, or explain why static typing does not apply. Use `Build: N/A — <reason>` only when no compile/build step applies. In a new repo, Foundation finalizes and proves the actual commands with the `deterministic-checks-setup` skill; a proposed command is not evidence.
    ```
-   Build: ./gradlew assembleDebug
-   Test: ./gradlew test
-   Lint: ./gradlew lint
+   Build: ./gradlew :app:assembleDebug
+   Test: ./gradlew :app:testDebugUnitTest
+   Lint: ./gradlew :app:lintDebug
    ```
 
 6. **Project Structure** — Where source code lives, where tests go, where docs belong.
@@ -168,7 +168,7 @@ Domain: [finance | health | auth | generic — drives references/domain-guardrai
 [Existing tools and scope-specific evidence — no PII in logs]
 
 ## Commands
-[Build, test, lint, dev — full commands]
+[Build:, Lint:, Test:, and Typecheck: if separate — full repo-root commands and target scope]
 
 ## Project Structure
 [Directory layout with descriptions]
