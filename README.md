@@ -147,8 +147,7 @@ Three guardrails enforced by executable scripts, not just prose — portable acr
 2. **Destructive-command deny-list** — the agent runs `hooks/guardrail-check.sh deny-command "<cmd>"` before running a composed shell command; exit 1 means destructive (e.g. `git push --force`, `git reset --hard`, `rm -rf`, `DROP TABLE`, `kubectl delete`) — surface it to the user instead of auto-running.
 3. **Sensitive-file "Allowed" confirmation gate.**
 
-54 skills total (23 core + 10 Android + 4 iOS + 17 Flutter) + 12 personas across packs + core — commands are entry points; agents also auto-match skills by intent (see `AGENTS.md` for the hub-repo contributor guide).
-54 skills total (23 core + 10 Android + 4 iOS + 17 Flutter) + 12 personas across packs + core — commands are entry points; agents also auto-match skills by intent (see `AGENTS.md` for the hub-repo contributor guide).
+55 skills total (24 core + 10 Android + 4 iOS + 17 Flutter) + 12 personas across packs + core — commands are entry points; agents also auto-match skills by intent (see `AGENTS.md` for the hub-repo contributor guide).
 
 ```bash
 # In an installed project (claude target): hooks land in .claude/hooks/
@@ -202,7 +201,7 @@ node scripts/decisions.js list --json   # machine-readable output
 ## Project layout
 
 ```
-core/skills/     23 platform-neutral workflow skills (SKILL.md each) — always installed
+core/skills/     24 platform-neutral workflow skills (SKILL.md each) — always installed
 core/agents/     7 platform-neutral personas (code-reviewer, adversarial-reviewer, test-engineer,
                  security-auditor, mobile-app-developer, ui-ux-tester, value-critic)
 packs/android/   10 Android skills (ui/data/di/test per Kotlin+Java + e2e-maestro + compose/xml animations) + 2 personas
@@ -213,7 +212,7 @@ packs/flutter/   17 Flutter skills (ui/data/concurrency/di-and-build/testing/err
                  (flutter-expert, flutter-performance-auditor)
                  → install copies core + only the pack matching `.teikk/spec/PROJECT.yaml`
                    `platform:`, copied into each tool's own skills/ + agents/ dir
-                 Total: 54 skills (23 core + 31 pack) + 12 personas across packs + core
+                 Total: 55 skills (24 core + 31 pack) + 12 personas across packs + core
 .cursor/         rules (6) + slash commands (24)
 .claude/         slash commands (24)
 hooks/           session lifecycle hooks (sdd-cache, simplify-ignore)

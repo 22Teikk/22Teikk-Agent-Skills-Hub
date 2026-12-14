@@ -44,7 +44,7 @@ DEFINE ──▶ PLAN ──▶ BUILD ──▶ VERIFY ──▶ REVIEW ──�
 | `/teikk-ios-setup` | New iOS project — SPM, SwiftLint, logging, Crashlytics |
 | `/teikk-flutter-setup` | New Flutter project — flavors, Riverpod/BLoC, GoRouter, logging |
 | `/teikk-observability` | Retrofit logging/analytics/perf traces onto existing code, or scope beyond one task (routine logging is now inline in `/teikk-build`) |
-| `/teikk-ci` | GitHub Actions / quality gates |
+| `/teikk-ci` | Run the verified local checks on PRs/MRs and require them for merge |
 | `/teikk-docs` | ADRs, README updates |
 | `/teikk-code-simplify` | Code works but too complex |
 | `/teikk-androidperf` | Startup / jank audit (Android) |
@@ -66,7 +66,11 @@ DEFINE ──▶ PLAN ──▶ BUILD ──▶ VERIFY ──▶ REVIEW ──�
 | Diagnostics | `/teikk-doctor`, `/teikk-machine-audit` |
 | End-to-end | `/teikk-quick-implement` |
 
-32 skills total in the repo (23 platform-neutral in `core/` + 9 Android in `packs/android/`). Your project only receives `core/` plus the one pack matching `PROJECT.yaml`'s `platform:` — an Android project installs 32, a generic project installs 23. Commands are entry points; agents also auto-match skills by intent (see [AGENTS.md](../AGENTS.md)).
+Your project receives `core/` plus the pack matching `PROJECT.yaml`'s `platform:`. Commands are entry points; agents also auto-match skills by intent (see [AGENTS.md](../AGENTS.md)).
+
+## Foundation checks
+
+Before the first feature slice, prove lint, types, compilation and behavioral tests where applicable. The mobile setup commands and the Phase 0 task in `/teikk-build` use `deterministic-checks-setup`; existing projects reuse proven checks. Declare the commands in `.teikk/spec/SPEC.md`. Run focused checks per task and the declared suite at phase exit. Local Foundation does not wait for a remote: use `/teikk-ci` when available to enforce the same checks on PRs/MRs.
 
 ---
 

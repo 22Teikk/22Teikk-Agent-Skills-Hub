@@ -415,7 +415,9 @@
       "name": "planning-and-task-breakdown",
       "version": "1.0.0",
       "platform": "generic",
-      "dependsOn": [],
+      "dependsOn": [
+        "deterministic-checks-setup"
+      ],
       "description": "Breaks work into ordered tasks. Use when you have a spec or clear requirements and need to break work into implementable tasks. Use when a task feels too large to start, when you need to estimate scope, or when parallel work is possible."
     },
     {
@@ -444,6 +446,7 @@
       "version": "1.0.0",
       "platform": "generic",
       "dependsOn": [
+        "deterministic-checks-setup",
         "documentation-and-adrs"
       ],
       "description": "Creates specs before coding. Use when starting a new project, feature, or significant change and no specification exists yet. Use when requirements are unclear, ambiguous, or only exist as a vague idea."

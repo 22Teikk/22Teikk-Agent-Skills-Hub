@@ -14,26 +14,48 @@ command_for() {
     $0 ~ "^[[:space:]]*" label ":[[:space:]]*" {
       line = $0
       sub("^[[:space:]]*" label ":[[:space:]]*", "", line)
-      sub(/^`/, "", line)
-      sub(/`[[:space:]]*$/, "", line)
+      sub(/[[:space:]]+$/, "", line)
+      sub(/^`[[:space:]]*/, "", line)
+      sub(/[[:space:]]*`$/, "", line)
       print line
+      found = 1
       exit
     }
+    END { if (!found) exit 1 }
   ' "$SPEC"
 }
 
 run_command() {
   local label="$1"
   local command="$2"
-  [[ -n "$command" ]] || { echo "✗ check-phase-build — SPEC.md must declare ${label}:"; exit 1; }
   echo "→ ${label}: $command"
-  bash -lc "$command" || { echo "✗ check-phase-build — ${label} command failed"; exit 1; }
+  bash -c "$command" || { echo "✗ check-phase-build — ${label} command failed"; exit 1; }
 }
 
-BUILD=$(command_for Build)
-LINT=$(command_for Lint)
-TEST=$(command_for Test)
-run_command Build "$BUILD"
+for label in Build Lint Test; do
+  command=$(command_for "$label")
+  [[ -n "$command" ]] || { echo "✗ check-phase-build — SPEC.md must declare ${label}:"; exit 1; }
+  case "$label" in
+    Build) BUILD=$command ;;
+    Lint) LINT=$command ;;
+  esac
+done
+if TYPECHECK=$(command_for Typecheck) && [[ -z "$TYPECHECK" ]]; then
+  echo "✗ check-phase-build — Typecheck: must be an executable command when declared"
+  exit 1
+fi
+
+cd -- "$ROOT" || exit 1
+case "$BUILD" in
+  'N/A — '*)
+    echo "→ Build: $BUILD" ;;
+  N/A|'N/A '*)
+    echo "✗ check-phase-build — Build: N/A — <reason> requires a reason"
+    exit 1 ;;
+  *) run_command Build "$BUILD" ;;
+esac
 run_command Lint "$LINT"
-[[ -n "$TEST" ]] || { echo "✗ check-phase-build — SPEC.md must declare Test:"; exit 1; }
-echo "✓ check-phase-build — Build, Lint, and Test commands are declared; Build and Lint passed"
+if [[ -n "$TYPECHECK" ]]; then
+  run_command Typecheck "$TYPECHECK"
+fi
+echo "✓ check-phase-build — declared build/lint/type checks passed (see any Build: N/A above)"

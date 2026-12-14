@@ -31,11 +31,11 @@ Check whether `.teikk/spec/PROJECT.yaml` exists; fall back to `.teikk/PROJECT.ya
 - Warn: generic project without mobile logging, or pack cannot be checked because no tool dir is installed
 - Fail: missing PROJECT.yaml; invalid/nested schema; legacy ambiguous `platforms:` array; or declared mobile pack absent (run `npx teikk-agents-skills update <target>`)
 
-**4a. Commands contract — Build, Lint, Test declared**
-Only run if SPEC.md exists. Confirm `## Commands` declares non-empty `Build:`, `Lint:`, and `Test:` lines.
-- Pass: all three executable commands are present
-- Fail: any missing command (list exact required `Build:`, `Lint:`, or `Test:` line); phase-exit gates hard-fail without it
-- Next action on fail: update SPEC.md before `/teikk-build`.
+**4a. Commands contract — local checks declared**
+Only run if SPEC.md exists. Confirm `## Commands` declares `Build:`, `Lint:`, and `Test:` and that `Typecheck:` is non-empty if declared. `Build: N/A — <reason>` is valid only when no build applies. When no separate `Typecheck:` is present, check which other command enforces types or whether the spec explains why static typing does not apply.
+- Pass: declarations are present and scoped; this is not proof the checks ran.
+- Fail: missing or empty required declaration; list the exact line to fix.
+- Next action on fail: update the SPEC Commands contract; if checks do not exist, set them up in Foundation.
 
 **5. Open Questions — spec has no unresolved items**
 Only run if a SPEC.md was found in check 3. Read its `## Open Questions` section.

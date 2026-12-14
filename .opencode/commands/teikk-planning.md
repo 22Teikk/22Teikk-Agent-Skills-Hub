@@ -11,7 +11,7 @@ Read the existing spec (`.teikk/spec/SPEC.md` first, fall back to `.teikk/SPEC.m
 1. Enter plan mode — read only, no code changes
 2. Extract **Platform**, **Architecture Decisions**, **Observability** from the spec — if missing, stop and ask user to update spec first
 3. Identify the dependency graph between components
-4. Inspect existing build, CI, DI, state, flavors/schemes, and logging. Reuse them. Add a minimal **Phase 0 Foundation** only for missing capabilities that block this scope; verify those before dependent slices.
+4. Inspect existing build, lint, types, tests, CI and platform tooling. Reuse them. For new projects or missing/unproven local checks, add a blocking **Phase 0 Foundation** task using the `deterministic-checks-setup` skill, after a buildable scaffold and before feature slices. For existing projects with proven checks in scope, record the evidence and skip setup. Add other Foundation work only for capabilities that block this scope. Do not wait for CI to prove local checks.
 5. Slice work vertically (one complete path per task, not horizontal layers)
 6. Write tasks with acceptance criteria linking to **behavioral tests** (not mocks, not labels):
    - Format: `- [ ] [AC] → `TestClass.testMethod` (unit | integration | e2e)`
