@@ -47,7 +47,7 @@ Full install/update/uninstall + `.gitignore` behavior: **[docs/npm-install.md](d
 
 ## Versioning
 
-`package.json` is the version source of truth (currently `5.0.0`) — **humans never bump it manually**. CI handles it on merge:
+`package.json` is the version source of truth — CI bumps it on merge:
 
 | Merge target | Bump | Example |
 |---|---|---|
