@@ -745,9 +745,13 @@ function runPlatformPackSelection() {
 
 function runOmpTarget() {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), `${PACKAGE_NAME}-omp-`));
+  const config = path.join(tmp, '.omp/config.yml');
+  const settings = '# User-owned OMP configuration\n';
 
   try {
     fs.writeFileSync(path.join(tmp, 'package.json'), '{ "name": "fixture-app" }\n');
+    fs.mkdirSync(path.dirname(config), { recursive: true });
+    fs.writeFileSync(config, settings);
 
     const init = spawnSync(
       process.execPath,
@@ -755,6 +759,13 @@ function runOmpTarget() {
       { encoding: 'utf8' },
     );
     assert(init.status === 0, `init omp failed: ${init.stderr}`);
+    assert(fs.readFileSync(config, 'utf8') === settings, 'user-owned OMP config changed');
+    const audit = '.omp/commands/teikk-machine-audit.md';
+    const installedAudit = fs.readFileSync(path.join(tmp, audit), 'utf8');
+    assert(installedAudit === fs.readFileSync(path.join(REPO_ROOT, audit), 'utf8'), 'installed audit differs from OMP command');
+    assert(installedAudit.includes('not supported on OMP'), 'OMP audit must stop');
+    assert(!/@override|claude mcp|~\/\.claude/.test(installedAudit), 'Claude-only instructions leaked to OMP');
+    assert(fs.readFileSync(path.join(REPO_ROOT, '.claude/commands/teikk-machine-audit.md'), 'utf8').includes('claude mcp list'), 'Claude audit lost its instructions');
 
     assert(fs.existsSync(path.join(tmp, '.omp', 'commands')), 'missing .omp/commands');
     assert(
@@ -825,6 +836,7 @@ function runOmpTarget() {
       { encoding: 'utf8' },
     );
     assert(update.status === 0, `update omp failed: ${update.stderr}`);
+    assert(fs.readFileSync(config, 'utf8') === settings, 'user-owned OMP config changed');
     assert(
       fs.existsSync(path.join(tmp, '.omp', 'skills', 'android-ui-kotlin', 'SKILL.md')),
       'missing Android skill in .omp/skills after update',
@@ -841,6 +853,7 @@ function runOmpTarget() {
       { encoding: 'utf8' },
     );
     assert(uninstall.status === 0, `uninstall failed: ${uninstall.stderr}`);
+    assert(fs.readFileSync(config, 'utf8') === settings, 'user-owned OMP config changed');
     assert(!fs.existsSync(path.join(tmp, MANIFEST_FILE)), 'manifest not removed');
     assert(!fs.existsSync(path.join(tmp, '.omp', 'commands')), 'uninstall left .omp/commands behind');
     assert(!fs.existsSync(path.join(tmp, '.omp', 'skills')), 'uninstall left .omp/skills behind');

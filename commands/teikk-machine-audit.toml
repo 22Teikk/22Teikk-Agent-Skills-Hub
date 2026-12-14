@@ -33,4 +33,8 @@ A findings report in the conversation (flag → evidence → fix). This command 
 - /teikk-machine-audit — audits your Claude Code environment (global settings, MCP scope, hooks)
 
 Run /teikk-doctor first. If it's green but something still feels wrong, run this command next.
+
+<!-- @override-prompt:omp -->
+This command audits Claude Code only; it is not supported on OMP. Use /teikk-doctor for project setup. Stop without reading Claude configuration or running Claude commands.
+<!-- @end -->
 """
