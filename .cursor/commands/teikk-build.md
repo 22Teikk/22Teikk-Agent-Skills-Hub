@@ -53,7 +53,7 @@ Read `.teikk/tasks/todo.md` first — its `**Current task:**` line is the source
 
 ## Phase exit (after the final task in every `### Phase N`)
 
-Record the phase-start HEAD before its first task in `.teikk/tasks/phase-state.json` as `{ "Phase N": { "startSha": "<sha>" } }`; `/teikk-review` uses it to review committed phase work. At phase exit run one coherent sequence: `bash scripts/phase-status.sh "Phase N"` and make any pending/deferred work visible in `.teikk/PARKING-LOT.md` (soft) → `bash scripts/check-traceability.sh "Phase N"` (hard) → `bash scripts/check-phase-build.sh` (hard) → `bash scripts/check-phase-tests.sh` (hard) → advance. Missing `Build:`, `Lint:`, or `Test:` is a hard failure: update SPEC.md, do not bypass the gate. In ultra mode, run this sequence after all phase commits have merged.
+Record the phase-start HEAD before its first task in `.teikk/tasks/phase-state.json` as `{ "Phase N": { "startSha": "<sha>" } }`; `/teikk-review` uses it to review committed phase work. At phase exit run one coherent sequence: `bash scripts/phase-status.sh "Phase N"` and make any pending/deferred work visible in `.teikk/PARKING-LOT.md` (soft) → `bash scripts/check-traceability.sh "Phase N"` (hard) → `bash scripts/check-phase-build.sh` (hard) → `bash scripts/check-phase-tests.sh` (hard) → advance. Traceability checks mapping syntax only; confirm the mapped behavior ran. Missing `Build:`, `Lint:`, or `Test:` is a hard failure: update SPEC.md, do not bypass the gate. In ultra mode, run this sequence after all phase commits have merged.
 
 For inline mode, use `auto` rather than accumulating a large phase in one context window; per-task workers keep the orchestrator context flat.
 

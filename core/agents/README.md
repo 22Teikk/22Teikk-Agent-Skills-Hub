@@ -5,7 +5,7 @@ Specialist personas that play a single role with a single perspective. Each pers
 | Persona | Role | Best for | Phase |
 |---------|------|----------|-------|
 | [code-reviewer](code-reviewer.md) | Senior Staff Engineer | Five-axis review before merge | REVIEW |
-| [adversarial-reviewer](adversarial-reviewer.md) | Red Team | Falsify each AC, find ≥1 Critical — banned from approving | REVIEW / SHIP |
+| [adversarial-reviewer](adversarial-reviewer.md) | Red Team | Try to falsify each AC; separate failures from missing proof. Never approves. | REVIEW / SHIP |
 | [security-auditor](security-auditor.md) | Security Engineer | Vulnerability detection, OWASP-style audit | REVIEW |
 | [test-engineer](test-engineer.md) | QA Engineer | Test-quality audit (bug-catching, not counting), coverage gaps | VERIFY |
 | [android-performance-auditor](android-performance-auditor.md) | Android Performance Engineer | App Startup, frame jank, memory profiling, benchmarks | VERIFY |

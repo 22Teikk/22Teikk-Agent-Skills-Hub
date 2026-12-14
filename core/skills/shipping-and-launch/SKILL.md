@@ -28,7 +28,7 @@ If `.teikk/tasks/todo.md` exists, read it first — it's a fast O(1) glance, not
 
 ### 1. Code Quality & Build
 - [ ] All unit, integration, and Compose/Espresso tests pass locally and in CI.
-- [ ] **Every acceptance criterion maps to a behavioral test** (SPEC Traceability Matrix). Mock-only, boilerplate (`ExampleUnitTest`/`ExampleInstrumentedTest`), and label-only tests do **not** count — an AC without a real test is a blocker, not "PARTIAL pass".
+- [ ] **Every required AC is backed by a relevant behavioral check that ran.** A traceability mapping, mock tautology, boilerplate or label-only test is not evidence.
 - [ ] Boilerplate template tests (`ExampleUnitTest`, `ExampleInstrumentedTest`) are deleted, not counted as coverage.
 - [ ] Build succeeds in release mode with no warnings or errors.
 - [ ] Proguard/R8 rules are tested to ensure no classes or models are incorrectly stripped.
@@ -65,17 +65,13 @@ If `.teikk/tasks/todo.md` exists, read it first — it's a fast O(1) glance, not
 
 A build can be good enough to demo and nowhere near safe to ship to real users. Do not emit a single ambiguous "GO" that reads like production approval when the work is only demo-ready. Classify explicitly:
 
-- **GO (production)** — 0 production blockers. Safe for real users and the store.
-- **GO (demo / portfolio)** — presentable, but list every **PRODUCTION BLOCKER** that still stands. The reader must not mistake this for production-ready.
-- **NO-GO** — a blocker prevents even a safe demo, or a required acceptance criterion is unproven.
+Use `references/ship-decision-template.md`. AC `PASS` requires executed evidence; `FAIL` requires disproof; otherwise mark `UNPROVEN`. `NOT RUN` describes a check, not an AC verdict.
 
-**Production blockers** (each forces at most GO-demo, never GO-production) include, non-exhaustively:
-- A domain invariant violated — e.g. money stored as `Double`/`Float`, `SUM()` returning `Flow<Double>` (references/domain-guardrails.md).
-- `exportSchema = false` with no `Migration` path → user data loss on update.
-- An acceptance criterion with no behavioral test (mock-only/boilerplate/label-only does not count).
-- The data layer with no Room in-memory DAO test.
+- **NO-GO** — any required AC `FAIL` or `UNPROVEN`, safety blocker or demonstrated Critical defect. Applies to demos too.
+- **GO (production)** — all required ACs passed, adversarial pass `UNREFUTED` with an attack log, no production blockers.
+- **GO (demo/portfolio)** — explicitly requested, all required ACs passed, no safety blocker. List each missing production-only check or artifact.
 
-Even when you grant GO-demo, enumerate these blockers in the decision so the gap to production is explicit and honest.
+Data loss and violated domain invariants are defects, not production-only evidence gaps (references/domain-guardrails.md).
 
 ---
 
