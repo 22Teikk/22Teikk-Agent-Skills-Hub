@@ -5,12 +5,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); this project adh
 
 ## Release automation
 
-Releases are cut automatically by GitHub Actions from branch pushes — no manual tagging. The version source of truth is the latest repo-wide `v*` git tag (both branches share one monotonic counter); `package.json` is never bumped.
+GitHub Actions cuts releases from branch pushes. It reads the current version from `package.json`; existing tags are not a version base.
 
 - **Push/merge to `main`** → **major** bump (e.g. `3.2.0` → `4.0.0`).
 - **Push/merge to `uat`** → **minor** bump (e.g. `4.0.0` → `4.1.0`).
 
-Each run computes the next tag, then publishes a git tag + GitHub Release (`--generate-notes`) targeting that commit. A commit already carrying an exact `v*` tag is skipped, so re-runs never duplicate a release. Install a specific release with `npm install github:22Teikk/22Teikk-Agent-Skills-Hub#vX.Y.Z`.
+The workflow commits and pushes the bumped `package.json`, then tags the bump commit and publishes a GitHub Release. It refuses to overwrite an existing tag. Pin a release with `npm install github:22Teikk/22Teikk-Agent-Skills-Hub#vX.Y.Z`.
 
 **Skipping a version bump.** A merge to `main`/`uat` normally publishes a new tag. To land a change WITHOUT a release:
 - Put `[skip release]` (or `[skip-release]`, case-insensitive) in the merge commit message — skips even if code changed.
