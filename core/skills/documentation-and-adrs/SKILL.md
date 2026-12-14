@@ -309,6 +309,18 @@ Special consideration for AI agent context:
 - **ADRs** — Help agents understand why past decisions were made (prevents re-deciding)
 - **Inline gotchas** — Prevent agents from falling into known traps
 
+## Documentation Drift
+
+For each related code/doc path pair, classify committed history, not semantic correctness. If either path has staged, unstaged or untracked changes (`git status --porcelain=v1 --untracked-files=all -- <code> <doc>`), report `UNKNOWN`. Do not fetch or guess.
+
+Get each last-touch commit with `git log -1 --format=%H -- <path>`. If either commit is missing, or either equals a boundary in `git rev-parse --git-path shallow` (when that file exists), report `UNKNOWN` before comparing them. Otherwise:
+
+- `CURRENT`: same commit, or `git merge-base --is-ancestor <code-sha> <doc-sha>` succeeds.
+- `STALE`: `git merge-base --is-ancestor <doc-sha> <code-sha>` succeeds.
+- `UNKNOWN`: neither ancestry relation is established, including truncated history or Git errors.
+
+Report paths, commits and reason. Inspect `CURRENT` docs for actual accuracy; timing alone proves no contract. Correct stale docs prospectively; append new decision entries instead of rewriting history.
+
 ## Common Rationalizations
 
 | Rationalization | Reality |
