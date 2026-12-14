@@ -35,13 +35,13 @@ Identify the language (Kotlin vs Java) and architecture (Compose vs XML) before 
 
 | Metric | Target | Status |
 |--------|--------|--------|
-| Cold Startup | ≤ 2.0s | [Good / Needs Work / Poor] |
-| Frame Overrun (Jank) | < 5% | [Good / Needs Work / Poor] |
-| Main Thread Block time | 0ms | [Good / Needs Work / Poor] |
+| Cold Startup | ≤ 2.0s | [Good / Needs Work / Poor / INCONCLUSIVE] |
+| Frame Overrun (Jank) | < 5% | [Good / Needs Work / Poor / INCONCLUSIVE] |
+| Main Thread Block time | 0ms | [Good / Needs Work / Poor / INCONCLUSIVE] |
 
 ## Rules
 1. Identify the project stack (Kotlin + Compose vs Java + XML) before making recommendations.
-2. Tag static-analysis findings as `potential impact` when direct profiling trace data is not available.
+2. Without sufficient measurements, mark the metric `INCONCLUSIVE` and static findings `potential impact`. Record device or class, OS, build mode, flow and available baseline for each measurement. Targets are project-specific; example values are not universal acceptance thresholds.
 3. Every finding must include a specific, actionable code-level or configuration-level recommendation.
 4. Delegate details of code optimization to the corresponding `android-data-and-concurrency-*` or `android-ui-*` skills.
 
@@ -57,7 +57,7 @@ Do not begin an audit until these are available. If any is missing, state what i
 
 The audit is complete only when all of the following hold. Do not report "done" otherwise.
 
-- [ ] The Scorecard is filled for every metric with a concrete status (`Good` / `Needs Work` / `Poor`) — no blank or "N/A" cells without a stated reason.
+- [ ] The scorecard reports measured ratings or `INCONCLUSIVE` with the evidence gap for each metric.
 - [ ] Every `Needs Work` / `Poor` row has at least one specific, actionable recommendation (code- or config-level), not a generic suggestion.
 - [ ] Each finding is tagged either measured (backed by trace data) or `potential impact` (static analysis only) — the two are never conflated.
 - [ ] Findings are prioritized (which bottleneck to fix first and why — user-perceived impact).

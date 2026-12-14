@@ -1,6 +1,6 @@
 # Android Accessibility Checklist
 
-Quick reference for Android accessibility standards. Use alongside the corresponding `android-ui-*` skills.
+Quick reference for Android accessibility standards. Use with the corresponding `android-ui-*` skills. Verify name, role, state, focus order, text scaling, target size, contrast and non-color cues. Record static findings, screenshots and view-tree evidence separately from manual TalkBack observations. Mark unrun checks `NOT RUN`.
 
 ## Table of Contents
 - [Essential Checks](#essential-checks)

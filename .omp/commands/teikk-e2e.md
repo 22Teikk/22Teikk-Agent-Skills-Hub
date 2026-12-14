@@ -2,7 +2,7 @@
 description: Write and verify E2E tests for critical user journeys (opt-in). Platform-aware: Maestro (Android), XCUITest (iOS), integration_test (Flutter).
 ---
 
-**Opt-in only — part of the optional `/teikk-qa` pass, not the core verify loop.** E2E can run for minutes on a device/emulator. Do not run unless SPEC declares an E2E strategy or the user explicitly requests a flow.
+**Opt-in only.** Run only a platform-matched strategy declared in SPEC or explicitly requested. `E2E: none`, missing opt-in, unknown platform or mismatch → `NOT RUN` with reason. Do not substitute another platform's runner.
 
 Read `.teikk/spec/SPEC.md` (fall back to `.teikk/SPEC.md`) to detect platform + E2E opt-in value, then route to the matching skill/persona:
 
@@ -14,9 +14,11 @@ Read `.teikk/spec/SPEC.md` (fall back to `.teikk/SPEC.md`) to detect platform + 
 
 Read and follow the platform-matched E2E skill from the routing table: Android/Maestro → `android-e2e-maestro`; iOS/XCUITest → `swift-expert`; Flutter/integration_test → `flutter-e2e`.
 
-Common flow across platforms: 1. **Gate** — confirm SPEC E2E value matches platform; 2. **Gather identifiers** — `testTag` from Composable / `.accessibilityIdentifier` from SwiftUI / `Key`/`find.byType` from widget; 3. **Write flow file** — `.teikk/maestro/flows/<snake>.yaml` (with `appId` from `build.gradle.kts`) / `<Feature>UITests.swift` in UI test target / `integration_test/<feature>_test.dart` via `IntegrationTestWidgetsFlutterBinding`; 4. **Run** — `maestro test <flow>.yaml` / `xcodebuild test -scheme <Scheme> -destination 'platform=iOS Simulator,name=iPhone 16'` / `flutter test integration_test/<test>.dart` on device or emulator; 5. **Report** — criterion covered, file path, command run, pass/fail.
+Reuse the project runner and identifiers; do not install a runner or dependency just to verify. Write a flow only when requested. `all` runs existing flows only. Default commands: `maestro test <flow>.yaml`, `flutter test integration_test/<test>.dart`, or the XCUITest command below.
 
-If Xcode / simulator unavailable: write the test file, document verify command, stop without claiming pass.
+For XCUITest use the CI workspace/project and shared scheme, checked with `xcodebuild -list`. Use the CI destination if available; otherwise select the first available iOS Simulator with a real ID from `xcodebuild -showdestinations -scheme <Scheme>`. Run `xcodebuild test -scheme <Scheme> -destination 'platform=iOS Simulator,id=<UDID>'` with the actual scheme and ID, including the repo's `-workspace` or `-project` where applicable. Never run with placeholders.
+
+If runner, scheme, flow or destination is unavailable, report `NOT RUN (<reason>)` and the verify command. Report AC, file, command, actual build/device/OS and result. Use real hardware for camera, Bluetooth or sensors when simulators cannot represent the flow.
 
 ## Arguments
 

@@ -23,11 +23,11 @@ Quick reference checklist for Android application performance. Use alongside the
   - Wrap unstable parameters in `remember` or derived states.
   - Use `key` in `LazyColumn`/`LazyRow` items to prevent full recomposition of lists.
 - [ ] **XML Layouts**:
-  - Keep layout hierarchies flat. Use `ConstraintLayout` as the root to avoid nested layout passes.
+  - Avoid unnecessary nesting. Choose the simplest container that fits the constraints; measure layout cost before asserting a gain.
   - Avoid layout weights in long lists or deeply nested structures.
   - Use `<merge>` and `<include>` tags to optimize layout recycling.
 - [ ] **Image Rendering**:
-  - Load images asynchronously using Coil with memory and disk cache configured.
+  - Load images asynchronously. Honor cache directives; persist sensitive images only when allowed. Scope private cached content by user/session and invalidate on logout or account change without weakening the app's offline contract.
   - Set explicit dimension limits on image holders to prevent size re-measurements.
 
 ## Data & DB Performance
@@ -40,7 +40,7 @@ Quick reference checklist for Android application performance. Use alongside the
   - For Java: Use RxJava `subscribeOn(Schedulers.io())` and `observeOn(AndroidSchedulers.mainThread())`.
 
 ## Network & Serialization Performance
-- [ ] **OkHttp Client**: Configure connection pooling, read/write timeouts, and cache interceptors.
+- [ ] **OkHttp Client**: Configure connection pooling and timeouts. Respect HTTP cache directives and user/session boundaries; do not cache sensitive responses unless permitted.
 - [ ] **Data Serialization**:
   - Prefer `kotlinx.serialization` (Kotlin) or optimized JSON parsers over slow reflection-based libraries.
 - [ ] **Data Payloads**: Use gzip compression on APIs and ensure response bodies only contain required fields.
@@ -54,6 +54,6 @@ Quick reference checklist for Android application performance. Use alongside the
 | Anti-Pattern | Impact | Fix |
 |---|---|---|
 | Main Thread Disk/Network I/O | ANR (App Not Responding) crashes | Route calls to `Dispatchers.IO` / `Schedulers.io()` |
-| Deeply Nested Views (XML) | Slow layout passes, dropped frames | Flat layouts using `ConstraintLayout` |
+| Deeply Nested Views (XML) | Slow layout passes, dropped frames | Simpler layout verified by measurement |
 | Broad Compose Recompositions | High CPU usage, battery drain | Stabilize models, use `key` in lists, lift state |
 | Memory Leaks (static context) | OOM (Out of Memory) crashes | Avoid storing references to `Activity` or `Context` statically |

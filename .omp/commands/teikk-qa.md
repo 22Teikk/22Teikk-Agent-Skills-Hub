@@ -8,11 +8,12 @@ Run two stages in order; skip either when it does not apply, and state which you
 
 ## Stage 1 — E2E (if SPEC declares non-`none`)
 
-Read `.teikk/spec/SPEC.md` (fall back to `.teikk/SPEC.md`) for platform + `E2E:` value. If `E2E: none`, skip this stage. Otherwise follow `/teikk-e2e`'s platform routing: Android/Maestro → `android-e2e-maestro`; iOS/XCUITest → `swift-expert`; Flutter/integration_test → `flutter-e2e`. Report each flow: criterion covered, file path, command run, pass/fail.
+Read `.teikk/spec/SPEC.md` (fall back to `.teikk/SPEC.md`) for platform and `E2E:`. Follow `/teikk-e2e`: Android/Maestro → `android-e2e-maestro`; iOS/XCUITest → `swift-expert`; Flutter/integration_test → `flutter-e2e`. `none`, missing opt-in, mismatch or unavailable runner: report `NOT RUN` with reason. Run existing journeys only. Report AC, flow, command, build/device/OS and actual result.
+
 
 ## Stage 2 — UI/UX testing
 
-Read and follow `ui-ux-tester`. Run exhaustive flow validation, visual spacing audit, edge/negative-path checks. Mobile via mobile-mcp (iOS/Android on simulator/emulator/device); web via browser-automation MCP. Produce a severity-classified defect report with specific fixes and visual evidence.
+Read and follow `ui-ux-tester`. Discover available UI tools for the platform before choosing one; do not install tools as part of QA. Exercise the scoped flows on the actual surface. Record untested flows, runtime accessibility gaps and device limitations as `NOT RUN`. Report defects with evidence and fixes.
 
 ## Arguments
 
@@ -23,6 +24,6 @@ Read and follow `ui-ux-tester`. Run exhaustive flow validation, visual spacing a
 
 ## Report
 
-Merge into one QA summary: E2E results (flows, pass/fail) followed by UI/UX defect report (Critical → Low). End with a QA verdict: **ready** or **blockers found** (list them).
+Merge E2E results (`PASS`/`FAIL`/`NOT RUN`) and scoped UI/UX findings. Verdict: **blockers found** for a demonstrated blocker; **not verified** for missing required coverage; **ready** only when all required checks ran and passed.
 
 Do not run during `/teikk-build` or the TDD loop — too slow. Pre-release gate, not inner-loop check.

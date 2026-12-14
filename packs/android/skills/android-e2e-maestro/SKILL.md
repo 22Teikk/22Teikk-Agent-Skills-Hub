@@ -28,11 +28,11 @@ Maestro runs black-box user-journey tests on a real device or emulator. Flows li
 
 Before generating or running flows:
 
-1. **Maestro CLI** installed: `curl -Ls "https://get.maestro.mobile.dev" | bash` (or see [Maestro docs](https://maestro.mobile.dev)).
+1. **Maestro CLI** available. Prefer the existing project runner; do not install it during verification. See [Maestro docs](https://maestro.mobile.dev) for separate setup.
 2. **Emulator or device** running with the debug app installed: `./gradlew installDebug`.
 3. **`applicationId`** known from `app/build.gradle.kts` (namespace / applicationId).
 
-If Maestro CLI or a device is unavailable, generate the YAML but stop before claiming verification — report what the user must run locally.
+If Maestro or a suitable device is unavailable, report `NOT RUN` and the verify command. Only write YAML when requested; `all` only runs existing flows.
 
 ## Core Process
 
