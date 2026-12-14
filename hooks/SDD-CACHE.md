@@ -58,6 +58,8 @@ The stored body is not raw HTML — `WebFetch` post-processes each response thro
 
 ## How it works
 
+Revalidation uses HTTPS HEAD to the original named host only, without following redirects, with a five-second timeout. Redirects, unsupported URLs, and network failures bypass the cache. Cache writes require a 2xx origin response with a validator. The hostname filter is lexical; it does not certify public DNS resolution or replace network egress restrictions.
+
 One cache entry per URL, stored as JSON in `.teikk/cache/sdd/<sha>.json`:
 
 | Event | Action |
