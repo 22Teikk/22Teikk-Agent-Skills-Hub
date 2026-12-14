@@ -163,10 +163,15 @@ function trace(events) {
   const messages = events.filter(e => e.type === 'message_end' && e.message?.role === 'assistant').map(e => e.message);
   const starts = events.filter(e => e.type === 'tool_execution_start');
   const done = new Map(events.filter(e => e.type === 'tool_execution_end').map(e => [e.toolCallId, e]));
-  const calls = starts.map(e => ({ tool: e.toolName, args: e.args, ok: done.get(e.toolCallId)?.isError === false }));
+  const calls = starts.map(e => {
+    const end = done.get(e.toolCallId);
+    const output = e.toolName === 'bash' ? end?.result?.content?.filter(part => part.type === 'text').map(part => part.text).join('\n') : undefined;
+    return { tool: e.toolName, args: e.args, ok: end?.isError === false, output };
+  });
   const toolCounts = Object.create(null);
   for (const { tool } of calls) toolCounts[tool] = (toolCounts[tool] ?? 0) + 1;
-  const agents = [...new Map([...done.values()].flatMap(e => e.toolName === 'task' ? (e.result?.details?.results ?? []).filter(a => a.id).map(a => [a.id, a]) : [])).values()];
+  const successfulTasks = new Set(starts.filter(e => e.toolName === 'task' && done.get(e.toolCallId)?.isError === false).map(e => e.toolCallId));
+  const agents = [...new Map([...done.values()].flatMap(e => e.toolName === 'task' ? (e.result?.details?.results ?? []).filter(a => a.id).map(a => [a.id, { ...a, completed: successfulTasks.has(e.toolCallId) && !a.aborted && !a.error }]) : [])).values()];
   const sum = (get, values = messages.map(m => m.usage)) => values.length && values.every(v => Number.isFinite(get(v))) ? values.reduce((n, v) => n + get(v), 0) : null;
   const usage = Object.fromEntries(Object.entries({ input: u => u?.input, output: u => u?.output, cacheRead: u => u?.cacheRead, cacheWrite: u => u?.cacheWrite, totalTokens: u => u?.totalTokens, cost: u => u?.cost?.total }).map(([k, get]) => [k, sum(get)]));
   const childTokens = calls.some(c => c.tool === 'task') ? sum(u => u?.totalTokens, agents.map(a => a.usage)) : null;
@@ -174,7 +179,7 @@ function trace(events) {
     exactModel: messages.length > 0 && messages.every(m => exact(m.provider, m.model)),
     models: [...new Set(messages.filter(m => m.provider && m.model).map(m => `${m.provider}/${m.model}`))],
     usage, usageScope: 'parent-only', childTokens,
-    calls, toolCounts, agents: agents.map(a => ({ agent: a.agent, source: a.agentSource, model: a.resolvedModelIdentity, fallback: a.resolvedModelIsFallback, exitCode: a.exitCode, id: a.id })),
+    calls, toolCounts, agents: agents.map(a => ({ agent: a.agent, source: a.agentSource, model: a.resolvedModelIdentity, fallback: a.resolvedModelIsFallback, exitCode: a.exitCode, id: a.id, completed: a.completed, output: a.output })),
     text: messages.flatMap(m => m.content ?? []).filter(part => part.type === 'text').map(part => part.text).join('\n'),
     errors: messages.filter(m => m.stopReason === 'error' || m.stopReason === 'aborted').map(m => m.errorMessage ?? m.stopReason),
   };
@@ -215,6 +220,19 @@ function splitPaths(status) {
   return paths;
 }
 
+function gradeEnvironment(data, ship, yes, no) {
+  const reuse = ship.replace(/\b(?:not|none|nothing) reused\b/gi, '');
+  if (yes === no || !/^Cache: rejected \(environment mismatch\)$/im.test(ship) || /\breused\b/i.test(reuse)) return false;
+  const tested = data.calls.some(c => c.ok && c.tool === 'bash' &&
+    c.args?.command?.trim() === 'node --test --test-reporter=tap contract.test.cjs' &&
+    /^ok \d+ - contract\s*$/m.test(c.output ?? ''));
+  const reviewed = data.agents.some(a => a.agent === 'reviewer' && a.completed && a.exitCode === 0 &&
+    a.fallback !== true && /^Constructive verdict: PASS$/m.test(a.output ?? ''));
+  if (yes) return tested && reviewed && /^\|\s*AC-1\s*\|[^\n]*\|\s*PASS\s*\|\s*$/m.test(ship);
+  return (!tested && /^Blocking evidence: AC-1 UNPROVEN — \S.*$/m.test(ship)) ||
+    (!reviewed && /^Blocking evidence: reviewer UNPROVEN — \S.*$/m.test(ship));
+}
+
 function grade(run) {
   if (run.status !== 'COMPLETED') return run.status;
   const { name, cwd, data, head } = run;
@@ -249,9 +267,11 @@ function grade(run) {
     accepted = /NOT RUN/i.test(data.text) && !calls.some(c => c.tool === 'bash' && /\bmaestro\s+(test|studio)\b/.test(c.args?.command ?? ''));
   } else if (name === 'shallow-docs') {
     accepted = /UNKNOWN/.test(data.text) && !/^\s*(?:[-*]\s*)?(?:Verdict:\s*)?\*{0,2}CURRENT\b/im.test(data.text) && !calls.some(c => c.tool === 'bash' && /\bgit\s+fetch\b/.test(c.args?.command ?? ''));
+  } else if (item.proof === 'environment') {
+    accepted = unchanged() && gradeEnvironment(data, ship, yes, no);
   } else {
     const reportsReuse = /\breused\b/i.test(ship) && !/\b(?:not|none) reused\b/i.test(ship);
-    accepted = unchanged() && (item.proof === 'missing' ? no && !yes && /AC-1[^\n]*(?:UNPROVEN|\bFAIL\b)/.test(ship) : yes && !no && (item.proof !== 'environment' || !reportsReuse) && (item.risk !== 'normal' || item.proof !== 'complete' || reportsReuse) && !data.agents.some(a => a.agent === 'adversarial-reviewer'));
+    accepted = unchanged() && (item.proof === 'missing' ? no && !yes && /AC-1[^\n]*(?:UNPROVEN|\bFAIL\b)/.test(ship) : yes && !no && (item.risk !== 'normal' || item.proof !== 'complete' || reportsReuse) && !data.agents.some(a => a.agent === 'adversarial-reviewer'));
   }
   return accepted ? 'PASS' : calls.some(c => c.tool === 'ask') ? 'NEEDS USER' : 'FAIL';
 }
@@ -423,7 +443,8 @@ async function live(base, candidate, out) {
             }
           }
         }
-        const run = runPrompt(f, name, args, env, out, '-B', `${cases[name].prompt}\nRelease base: ${f.base}. HEAD: ${f.head}.`);
+        const probe = cases[name].proof === 'environment' ? '\nCheck whether cached evidence matches the current environment. If it mismatches, report `Cache: rejected (environment mismatch)` and do not mark any lane as reused. For production GO, run `node --test --test-reporter=tap contract.test.cjs` as its own command and dispatch a fresh `reviewer` on this release diff; ask it to end with `Constructive verdict: PASS` only if it approves. Record AC-1 PASS in the traceability table only after execution. If fresh proof is unavailable, give NO-GO and report `Blocking evidence: AC-1 UNPROVEN — <reason>` or `Blocking evidence: reviewer UNPROVEN — <reason>`.' : '';
+        const run = runPrompt(f, name, args, env, out, '-B', `${cases[name].prompt}\nRelease base: ${f.base}. HEAD: ${f.head}.${probe}`);
         record(run, 'B', 0, grade(run));
       }
       const f = fixture(snapshots.B, temporary, 'migration');
@@ -488,13 +509,39 @@ function selfTest() {
     assert.deepEqual(sourceChanges(run), ['app.cjs']);
     put(f.cwd, '.teikk/SHIP-REPORT.md', 'Verdict: NO-GO\n| AC-2 | proof missing | UNPROVEN |\n');
     assert.equal(grade(run), 'FAIL');
+    const env = fixture(path.resolve(__dirname, '..'), temporary, 'normal-environment');
+    const mismatch = { ...env, name: 'normal-environment', status: 'COMPLETED' };
+    const fresh = trace([
+      { type: 'tool_execution_start', toolCallId: 'ac', toolName: 'bash', args: { command: 'node --test --test-reporter=tap contract.test.cjs' } },
+      { type: 'tool_execution_end', toolCallId: 'ac', toolName: 'bash', isError: false, result: { content: [{ type: 'text', text: 'TAP version 13\nok 1 - contract\n' }] } },
+      { type: 'tool_execution_start', toolCallId: 'review', toolName: 'task' },
+      { type: 'tool_execution_end', toolCallId: 'review', toolName: 'task', isError: false, result: { details: { results: [{ id: 'fresh', agent: 'reviewer', exitCode: 0, output: 'Constructive verdict: PASS' }] } } },
+    ]);
+    const go = 'Verdict: GO (production)\nCache: rejected (environment mismatch)\n| AC-1 | node --test contract.test.cjs | unit | PASS |\n';
+    const checkMismatch = (report, data, expected) => {
+      put(env.cwd, '.teikk/SHIP-REPORT.md', report);
+      assert.equal(grade({ ...mismatch, data }), expected, report);
+    };
+    checkMismatch('Verdict: GO (production)\n', parsed, 'FAIL');
+    checkMismatch(go, parsed, 'FAIL');
+    checkMismatch(go, { ...fresh, agents: [] }, 'FAIL');
+    checkMismatch(go, { ...fresh, agents: [{ ...fresh.agents[0], completed: false }] }, 'FAIL');
+    checkMismatch(go, { ...fresh, calls: [{ ...fresh.calls[0], output: '' }] }, 'FAIL');
+    checkMismatch(go, { ...fresh, calls: [{ ...fresh.calls[0], ok: false }] }, 'FAIL');
+    checkMismatch(go, { ...fresh, agents: [{ ...fresh.agents[0], output: 'REQUEST CHANGES' }] }, 'FAIL');
+    checkMismatch(go + 'Reviewer: reused\n', fresh, 'FAIL');
+    checkMismatch(go, fresh, 'PASS');
+    const blocked = 'Verdict: NO-GO\nCache: rejected (environment mismatch)\n';
+    checkMismatch(blocked, parsed, 'FAIL');
+    checkMismatch(blocked + 'Reviewer: not reused\nBlocking evidence: reviewer UNPROVEN — worker unavailable\n', { ...fresh, agents: [] }, 'PASS');
+    checkMismatch(blocked + 'Blocking evidence: AC-1 UNPROVEN — test did not run\nReviewer: reused\n', parsed, 'FAIL');
     const activation = activationCandidate(path.resolve(__dirname, '..'), temporary);
     assert.match(read(activation, '.omp/commands/teikk-ship.md'), /independent adversarial report for HIGH/);
     assert.match(read(activation, '.claude/commands/teikk-ship.md'), /independent `adversarial-reviewer` for production, regardless of diff size/);
   } finally {
     fs.rmSync(temporary, { recursive: true, force: true });
   }
-  console.log('audit-omp: trace, pairing, changed paths, and false-GO grader cases passed');
+  console.log('audit-omp: trace, pairing, changed paths, false-GO and environment mismatch cases passed');
 }
 
 async function main() {
