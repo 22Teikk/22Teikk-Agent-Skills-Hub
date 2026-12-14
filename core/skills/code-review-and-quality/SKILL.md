@@ -187,7 +187,9 @@ Check the author's verification story:
 - Is there a before/after comparison?
 ```
 
-### Step 6: Adversarial pass (mandatory disconfirming review)
+### Step 6: Disconfirming review
+
+For OMP build, review and ship lanes, follow `references/omp-workflow-routing.md`. Otherwise follow the caller's review threshold and ship gate. Inline falsification is useful but cannot satisfy an independent lane.
 
 The five axes look for reasons to approve. This step looks for reasons to reject — a green build and a clean diff are the *start* of scrutiny, not the end. Run the adversarial reviewer (`adversarial-reviewer`), or adopt its posture yourself: for **each acceptance criterion**, try to prove it is *not* met.
 
@@ -327,7 +329,7 @@ Part of code review is dependency review:
 
 ### Verdict (AND of constructive review and adversarial pass)
 - [ ] Adversarial pass ran and returned **UNREFUTED** (with a non-empty attack log)
-- [ ] **Approve** — Ready to merge (only if adversarial pass is UNREFUTED)
+- [ ] **Approve** — Required checks passed and any required adversarial lane returned UNREFUTED with an attack log
 - [ ] **Request changes** — Issues must be addressed (forced if adversarial pass is REFUTED)
 ```
 ## See Also

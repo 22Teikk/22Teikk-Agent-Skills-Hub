@@ -790,6 +790,12 @@ function runOmpTarget() {
       ),
       'missing bundled reference in .omp/skills',
     );
+    const routing = 'references/omp-workflow-routing.md';
+    assert(
+      fs.readFileSync(path.join(tmp, '.omp', 'skills', 'code-review-and-quality', routing), 'utf8') ===
+        fs.readFileSync(path.join(REPO_ROOT, routing), 'utf8'),
+      'OMP review routing reference was not bundled intact',
+    );
     assert(
       fs.existsSync(path.join(tmp, '.omp', 'agents', 'code-reviewer.md')),
       '.omp/agents must be physically copied',

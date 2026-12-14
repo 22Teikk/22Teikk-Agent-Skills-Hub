@@ -44,7 +44,7 @@ is a check status, not an AC verdict. A mapping or `UNREFUTED` is not proof.
 - **NO-GO** for any required AC `FAIL` or `UNPROVEN`, safety blocker,
   or demonstrated Critical defect, including for demos.
 - **GO (production)** requires all required ACs `PASS`, an `UNREFUTED`
-  adversarial pass with an attack log, and no production blockers.
+  independent adversarial pass with an attack log, and no production blockers.
 - **GO (demo/portfolio)** only when explicitly requested, all required ACs
   `PASS`, and no safety blocker exists. List every missing production-only
   check or artifact. A defect is not missing production evidence.
@@ -100,7 +100,4 @@ Verdict: <GO (production) | GO (demo/portfolio) | NO-GO>
 <reproduce from `.teikk/cache/ship-reports.md`'s `## ui-ux-tester` section>
 ```
 
-After writing `.teikk/SHIP-REPORT.md`, `.teikk/cache/ship-reports.md` has
-served its purpose (its content is now durably captured in the persisted
-report) — leave it in place for debugging a re-run, but do not treat it as
-an artifact to reference outside this command.
+List each review lane as ran, reused, not applicable, or not run with the reason and provenance. The report is authoritative; the cache is not approval. OMP may reuse matching evidence only under the review skill's bundled routing reference.

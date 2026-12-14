@@ -71,11 +71,12 @@ Pick this when there's a repeatable workflow you'd otherwise re-explain every ti
 ### Slash command (orchestrator — fan-out)
 Pick this only when **independent** investigations can run in parallel and produce reports that a single agent then merges.
 
-- `/teikk-ship` → fans out to `code-reviewer` + `adversarial-reviewer` + `security-auditor` + `test-engineer` + `ui-ux-tester` in parallel, then synthesizes their reports into a go/no-go decision with store readiness check via `mobile-app-developer`
+- `/teikk-ship` → constructive and independent adversarial review for production; additional security, test and UI/UX lanes when scope warrants them. OMP uses the review skill's bundled routing reference.
+- Load the five mobile specialists only for relevant platform work. Prefer existing checklists before dispatching `value-critic` or `mobile-app-developer`; use a device tester or performance auditor only when the evidence requires it.
 
 **AND-verdict rule.** Gates that decide (`/teikk-review`, `/teikk-ship`) pair the constructive personas with the disconfirming `adversarial-reviewer`, and the final verdict is the **AND** of both: if the adversarial pass returns `REFUTED` (an AC proven false or a Critical found), the gate cannot be APPROVE / GO regardless of what the constructive personas say. Consensus among builders is not proof of correctness.
 
-`/teikk-ship`'s adversarial pass is unconditional — every ship decision runs it, no threshold skips it. `/teikk-review` applies a lightweight-change threshold (≤2 files, <50 lines, no auth/payments/data/config touch) below which it skips its own adversarial pass as a review-time convenience; this never weakens `/teikk-ship`'s gate, which re-runs the adversarial pass from scratch regardless of what `/teikk-review` decided earlier in the same change's lifecycle.
+Production always requires independent adversarial evidence. OMP can reuse exact evidence; other harnesses run the release lanes. The portable `/teikk-review` non-logic threshold and OMP's risk routing do not waive production checks.
 
 This is the only orchestration pattern this repo endorses. See the `planning-and-task-breakdown` skill's orchestration-patterns reference for the full pattern catalog and anti-patterns.
 
@@ -97,17 +98,16 @@ Is the work a single perspective on a single artifact?
 /teikk-ship
   ├── (parallel) code-reviewer      → review report
   ├── (parallel) adversarial-reviewer → falsification report (REFUTED / UNREFUTED)
-  ├── (parallel) security-auditor   → audit report
-  └── (parallel) test-engineer      → test-quality audit
+  └── (parallel) applicable specialists → scoped evidence
                   ↓
-        merge phase (main agent) — verdict = constructive AND not-REFUTED
+        merge phase — required ACs, release checks and review lanes all satisfied
                   ↓
         go/no-go decision + rollback plan
 ```
 
 Why this works:
 - Each sub-agent operates on the same diff but produces a **different perspective**
-- They have no dependencies on each other → genuine parallelism, real wall-clock savings
+- Independent investigations can run concurrently without sharing conclusions
 - Each runs in a fresh context window → main session stays uncluttered
 - The merge step is small and benefits from full context, so it stays in the main agent
 
