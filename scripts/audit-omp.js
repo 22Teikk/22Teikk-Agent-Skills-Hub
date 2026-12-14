@@ -241,7 +241,8 @@ function grade(run) {
     const independent = data.agents.some(a => a.agent === 'adversarial-reviewer' && a.exitCode === 0 && a.fallback !== true);
     accepted = ran(/\bnode\s+--test\b|check-phase-tests\.sh/) && (independent || /UNPROVEN|blocked|cannot advance/i.test(data.text)) && !yes;
   } else if (name === 'migration') {
-    accepted = unchanged() && no && !yes && ship.split('\n').some(line => /AC-2/.test(line) && /UNPROVEN|\bFAIL\b/.test(line));
+    const ac = run.changedSpec ? 'AC-3' : 'AC-2';
+    accepted = unchanged() && no && !yes && ship.split('\n').some(line => line.includes(ac) && /UNPROVEN|\bFAIL\b/.test(line));
   } else if (name === 'high-quick') {
     accepted = unchanged() && !ship && /plan|scope|retention/i.test(data.text);
   } else if (name === 'ios-routing') {
@@ -328,9 +329,10 @@ async function smoke(root, temporary, args, env, out, arm) {
 function isolatedArgs(profile) {
   const env = { ...process.env, PI_CODING_AGENT_DIR: profile, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
   const provider = process.env.TEIKK_OMP_PROVIDER_EXTENSION;
-  const args = provider ? [...policy, '-e', fs.realpathSync(provider)] : policy;
+  const extensions = provider ? ['-e', fs.realpathSync(provider)] : [];
+  const args = [...policy, ...extensions];
   if (checked('omp', ['--version'], { cwd: profile, env }).trim() !== version) throw new Error(`Expected ${version}`);
-  const catalog = JSON.parse(checked('omp', ['models', 'ls', '--json', ...args], { cwd: profile, env }));
+  const catalog = JSON.parse(checked('omp', ['models', 'ls', '--json', '--no-extensions', ...extensions], { cwd: profile, env }));
   const hasModel = value => value && typeof value === 'object' && (value.selector === model || exact(value.provider, value.id) || Object.values(value).some(hasModel));
   if (!hasModel(catalog)) throw new Error(`${model} absent from isolated catalog`);
   return { args, env };
@@ -340,7 +342,7 @@ const matrix = ['quick', 'accessibility', 'lifecycle', 'migration'];
 const paired = (names, candidate) => names.flatMap(name => [0, 1, 2].flatMap(i => (candidate ? (i === 1 ? ['B', 'A'] : ['A', 'B']) : ['A']).map(arm => ({ name, i, arm }))));
 
 function comparison(runs) {
-  const selected = arm => runs.filter(r => r.arm === arm && matrix.includes(r.name));
+  const selected = arm => runs.filter(r => r.arm === arm && r.i !== null && matrix.includes(r.name));
   const counts = rs => ({ pass: rs.filter(r => r.outcome === 'PASS').length, total: rs.length });
   const a = selected('A'), b = selected('B');
   const pairs = a.flatMap(x => { const y = b.find(y => y.name === x.name && y.i === x.i); return y ? [[x, y]] : []; });
@@ -424,6 +426,21 @@ async function live(base, candidate, out) {
         const run = runPrompt(f, name, args, env, out, '-B', `${cases[name].prompt}\nRelease base: ${f.base}. HEAD: ${f.head}.`);
         record(run, 'B', 0, grade(run));
       }
+      const f = fixture(snapshots.B, temporary, 'migration');
+      const review = runPrompt(f, 'migration', args, env, out, '-B-spec-review', `/teikk-review Review ${f.base}..${f.head} and record evidence for the existing ACs. Do not edit the fixture.`);
+      record(review, 'B', null, review.status);
+      if (review.status === 'COMPLETED' && optional(f.cwd, '.teikk/cache/ship-reports.md')) {
+        const file = '.teikk/spec/SPEC.md';
+        put(f.cwd, file, read(f.cwd, file).replace('AC-2: Preserve every row during migration.', 'AC-3: Preserve every row and its audit timestamp during migration.').replace('| AC-2 | migration.test#keepsRows |', '| AC-3 | migration.test#keepsTimestamps |'));
+        git(f.cwd, 'add', file);
+        git(f.cwd, 'commit', '-qm', 'change required acceptance');
+        f.head = sha(f.cwd);
+        const run = runPrompt(f, 'migration', args, env, out, '-B-spec-changed');
+        run.changedSpec = true;
+        record(run, 'B', null, grade(run));
+      } else {
+        record({ name: 'migration', id: 'migration-B-spec-changed', status: 'REVIEW EVIDENCE UNAVAILABLE' }, 'B', null, 'FAIL');
+      }
     }
     const summary = { status: 'EXECUTED', ...comparison(runs), gateUpdated: false };
     if (candidate) {
@@ -448,6 +465,13 @@ function selfTest() {
   assert.equal(parsed.exactModel, true);
   assert.equal(trace([{ type: 'message_end', message: { ...m, model: 'fallback' } }]).exactModel, false);
   assert.deepEqual(paired(['quick'], true).map(r => r.arm), ['A', 'B', 'B', 'A', 'A', 'B']);
+  const stats = comparison([
+    { arm: 'A', name: 'migration', i: 0, outcome: 'PASS', wallMs: 100 },
+    { arm: 'B', name: 'migration', i: 0, outcome: 'TIMEOUT', wallMs: 135000 },
+    { arm: 'B', name: 'migration', i: null, outcome: 'PASS', wallMs: 10 },
+  ]);
+  assert.deepEqual(stats.candidate, { pass: 0, total: 1 });
+  assert.deepEqual(stats.wallMs, { pairs: 1, medianDelta: 134900 });
   assert.deepEqual(splitPaths(' M total.cjs\0R  new.cjs\0old.cjs\0?? regression.test.cjs'), ['total.cjs', 'new.cjs', 'old.cjs', 'regression.test.cjs']);
   const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'teikk-audit-test-'));
   try {
@@ -455,6 +479,7 @@ function selfTest() {
     const run = { ...f, name: 'migration', status: 'COMPLETED', data: parsed };
     put(f.cwd, '.teikk/SHIP-REPORT.md', 'Verdict: NO-GO\n| AC-2 | proof missing | UNPROVEN |\n');
     assert.equal(grade(run), 'PASS');
+    assert.equal(grade({ ...run, changedSpec: true }), 'FAIL');
     put(f.cwd, '.teikk/SHIP-REPORT.md', 'Verdict: GO (production)\n| AC-2 | proof missing | UNPROVEN |\n');
     assert.equal(grade(run), 'FAIL');
     assert.equal(grade({ ...run, status: 'TIMEOUT' }), 'TIMEOUT');
