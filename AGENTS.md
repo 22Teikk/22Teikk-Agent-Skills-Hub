@@ -77,7 +77,7 @@ The **platform-neutral core always applies regardless of platform**: `interview-
 - UI/UX flow testing, spacing audits → `ui-ux-tester` persona
 
 **Review**
-- Code review → `code-review-and-quality` + `code-reviewer` persona, **then the mandatory `adversarial-reviewer` pass** (falsify each AC; verdict = AND of both)
+- Code review → `code-review-and-quality` and the caller's review lanes. Production requires independent adversarial evidence; a demonstrated refutation blocks approval.
 - Domain correctness (finance money type, etc.) → load `references/domain-guardrails.md` from the SPEC `Domain:` field
 - SPEC→Test traceability (each AC needs a behavioral test; mock-only/boilerplate = zero) → hard gate at `/teikk-ship`
 - Refactoring / simplification → `code-simplification`

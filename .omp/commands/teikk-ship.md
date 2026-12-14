@@ -1,49 +1,9 @@
 ---
-description: Run the pre-launch checklist via parallel fan-out to specialist personas, then synthesize a go/no-go decision
+description: Verify release evidence and synthesize a go/no-go decision
 ---
 
-Read and follow `shipping-and-launch`.
+Read `shipping-and-launch`, its bundled `references/ship-decision-template.md`, and `code-review-and-quality` with its bundled `references/omp-workflow-routing.md` and applicable domain guardrails. Establish release scope, base, HEAD, SPEC/REQUEST/plan and current environment. Surface incomplete tasks. Do not change source to obtain a passing verdict.
 
-`/teikk-ship` is a **fan-out orchestrator**: 5 personas in parallel → merge → skill-based ship checks → go/no-go. Issue all fan-out Task calls in a single assistant turn (per the `planning-and-task-breakdown` skill's `references/orchestration-patterns.md` Pattern 3).
+Use exact evidence reuse per the routing reference. For production, require constructive review and an independent adversarial report at every risk tier. Run missing or mismatched lanes; report ran, reused, not applicable and not run with reasons. Do not infer acceptance from reviewer agreement or mapping syntax. Confirm all required ACs with relevant executed checks; run scoped CI, security, logging, docs, history, release rollout/rollback and applicable data/device/store checks from the launch skill. Run E2E only when opted in for the selected platform. Missing required evidence fails closed. Verify clean unchanged HEAD before a production GO.
 
-## Phase A — Parallel fan-out
-
-Spawn the five personas concurrently by name. Each report → append to `.teikk/cache/ship-reports.md` under `## <persona>` heading as it lands (keep only verdict + Critical count in active context, not the full report — survives mid-fan-out compaction). On a missing report, record `FAILED: <reason>` rather than silently proceeding with four.
-
-## Phase B — Skill-based ship checks
-
-Read `.teikk/spec/PROJECT.yaml` (fall back to `.teikk/PROJECT.yaml`) for `domain`, `e2e`, `platform`; otherwise read from `.teikk/spec/SPEC.md`.
-
-**Task Index sanity:** `.teikk/tasks/todo.md` should have only `[x]` lines — any `[ ]`/`[~]` means the plan isn't finished; surface immediately (does NOT replace the traceability gate below).
-
-Run each check by loading the named skill — don't paraphrase the check, the skill is the source of truth:
-
-| Concern | Skill |
-|---------|-------|
-| Logging / telemetry hygiene | `observability-and-instrumentation` |
-| README, ADRs, changelog | `documentation-and-adrs` |
-| CI green (skip if `ci: none`) | `ci-cd-and-automation` |
-| Atomic commits, clean history | `git-workflow-and-versioning` |
-| Security hardening | `security-and-hardening` |
-| **SPEC↔Test traceability (hard gate)** | Use the spec's Traceability Matrix to connect each required AC to behavioral checks that actually ran. Mapping syntax, mock tautologies, boilerplate and label-only checks are not evidence. |
-| Store readiness | `mobile-app-developer` — privacy manifest, targetSdkVersion, 64-bit, crash-free ≥ 99.9% |
-
-E2E (opt-in, per spec `E2E:` field): Maestro → `android-e2e-maestro`; XCUITest → `swift-expert`; `integration_test` → `flutter-e2e`; `none` → skip silently.
-
-## Phase C — Decision and rollback
-
-Read full persona reports back from `.teikk/cache/ship-reports.md` (do not rely on live conversation — compaction may have happened).
-
-Use the `shipping-and-launch` skill's bundled `references/ship-decision-template.md` for both Phase C verdict and Phase D persisted report verbatim — it owns the canonical structure (two-tier verdict: GO production / GO demo / NO-GO).
-
-**Verdict semantics this prompt adds:**
-- Final verdict = AND of constructive personas AND adversarial pass. A required AC `FAIL` or `UNPROVEN`, a safety blocker, or `REFUTED` means `NO-GO` in either tier. `UNREFUTED` alone proves no AC.
-- Skip fan-out only if ≤2 files, <50 lines, no auth/payments/data/config touch.
-
-## Phase D — Persistent ship report
-
-Write `.teikk/SHIP-REPORT.md` from the appendix template (overwrite — latest run is authoritative). Leave `.teikk/cache/ship-reports.md` in place for re-run debugging only.
-
-## Telemetry (opt-in)
-
-If `TEIKK_TELEMETRY=on` and an emit helper exists in the current tool's installed hooks directory, source it and emit `verification_passed ok` / `verification_failed failed` with verdict + blocker count. On cross-persona duplicate findings emit `duplicate_detected ok`. Otherwise skip telemetry; it always fails open. See the `observability-and-instrumentation` skill's `references/observability-and-benchmark.md`.
+Write `.teikk/SHIP-REPORT.md` using the ship template, with AC verdicts, blockers, lane provenance, and rollback plan. Demo GO must be explicit, with all required ACs proven, no safety blocker, and every missing production-only check listed. An unproven required AC or REFUTED never permits GO.

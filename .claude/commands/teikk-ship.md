@@ -1,14 +1,14 @@
 ---
-description: Run the pre-launch checklist via parallel fan-out to specialist personas, then synthesize a go/no-go decision
+description: Verify release evidence and synthesize a go/no-go decision
 ---
 
 Invoke the teikk-agents-skills:shipping-and-launch skill.
 
-`/teikk-ship` is a **fan-out orchestrator**: 5 personas in parallel → merge → skill-based ship checks → go/no-go. Issue all fan-out Task calls in a single assistant turn (per the `planning-and-task-breakdown` skill's `references/orchestration-patterns.md` Pattern 3).
+Run independent review lanes in one parallel batch, then merge their reports and verify the release checks.
 
 ## Phase A — Parallel fan-out
 
-Spawn the five personas concurrently by name. Each report → append to `.teikk/cache/ship-reports.md` under `## <persona>` heading as it lands (keep only verdict + Critical count in active context, not the full report — survives mid-fan-out compaction). On a missing report, record `FAILED: <reason>` rather than silently proceeding with four.
+Run `code-reviewer` and an independent `adversarial-reviewer` for production, regardless of diff size. Add `security-auditor`, `test-engineer` or `ui-ux-tester` when trust boundaries, cross-layer proof or UI/device checks warrant them. Append reports to `.teikk/cache/ship-reports.md` under `## <persona>`; record unavailable required lanes and reasons. Never substitute self-review for independence.
 
 ## Phase B — Skill-based ship checks
 
@@ -26,7 +26,7 @@ Run each check by loading the named skill — don't paraphrase the check, the sk
 | Atomic commits, clean history | `git-workflow-and-versioning` |
 | Security hardening | `security-and-hardening` |
 | **SPEC↔Test traceability (hard gate)** | Use the spec's Traceability Matrix to connect each required AC to behavioral checks that actually ran. Mapping syntax, mock tautologies, boilerplate and label-only checks are not evidence. |
-| Store readiness | `mobile-app-developer` — privacy manifest, targetSdkVersion, 64-bit, crash-free ≥ 99.9% |
+| Store readiness (mobile store releases) | `mobile-app-developer` — applicable current store policies and project release-health requirements |
 
 E2E (opt-in, per spec `E2E:` field): Maestro → `android-e2e-maestro`; XCUITest → `swift-expert`; `integration_test` → `flutter-e2e`; `none` → skip silently.
 
@@ -37,8 +37,7 @@ Read full persona reports back from `.teikk/cache/ship-reports.md` (do not rely 
 Use the `shipping-and-launch` skill's bundled `references/ship-decision-template.md` for both Phase C verdict and Phase D persisted report verbatim — it owns the canonical structure (two-tier verdict: GO production / GO demo / NO-GO).
 
 **Verdict semantics this prompt adds:**
-- Final verdict = AND of constructive personas AND adversarial pass. A required AC `FAIL` or `UNPROVEN`, a safety blocker, or `REFUTED` means `NO-GO` in either tier. `UNREFUTED` alone proves no AC.
-- Skip fan-out only if ≤2 files, <50 lines, no auth/payments/data/config touch.
+- A required AC `FAIL` or `UNPROVEN`, a safety blocker, or `REFUTED` means `NO-GO` in either tier. `UNREFUTED` alone proves no AC. Missing independent review blocks production regardless of diff size.
 
 ## Phase D — Persistent ship report
 

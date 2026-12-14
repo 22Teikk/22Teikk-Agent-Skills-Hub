@@ -119,6 +119,13 @@
       "description": "Manages deprecation and migration. Use when removing old systems, APIs, or features. Use when migrating users from one implementation to another. Use when deciding whether to maintain or sunset existing code."
     },
     {
+      "name": "deterministic-checks-setup",
+      "version": "1.0.0",
+      "platform": "generic",
+      "dependsOn": [],
+      "description": "Set up and prove lint, type checking, compilation and behavioral tests before feature work. Use for Phase 0 Foundation, new scaffolds, or existing projects missing deterministic checks."
+    },
+    {
       "name": "documentation-and-adrs",
       "version": "1.0.0",
       "platform": "generic",
@@ -520,7 +527,7 @@
       "name": "security-auditor",
       "version": "1.0.0",
       "platform": "generic",
-      "description": "Security engineer focused on vulnerability detection, threat modeling, and secure coding practices for Android applications. Use for security-focused code review, threat analysis, or hardening recommendations."
+      "description": "Reviews trust boundaries, access controls, sensitive data handling, and dependencies. Use for defensive security review, threat modeling, or hardening."
     },
     {
       "name": "swift-expert",

@@ -6,7 +6,7 @@ prompt = """
 Read and follow `incremental-implementation` alongside `test-driven-development` and `observability-and-instrumentation`.
 <!-- @override:claude,opencode,antigravity -->Invoke the teikk-agents-skills:incremental-implementation skill alongside `test-driven-development` and `observability-and-instrumentation`.<!-- @end -->
 
-For platform-specific work: read `platform:` from `.teikk/spec/PROJECT.yaml`, then load the matching platform skill/persona based on task type — Android (`android-ui-kotlin` / `compose-animations` when Compose motion is in scope / `android-ui-java` / `xml-animations` when View motion is in scope / `android-data-and-concurrency-kotlin` / `android-di-and-build` + `kotlin-specialist`); iOS (`swift-expert`); Flutter (`flutter-expert` + `flutter-animations` when Flutter motion is in scope). Phase 0 Foundation (Hilt+observability / SPM+SwiftLint / flavor+logging) must complete before feature slices. Instrument logging inline as part of GREEN per `observability-and-instrumentation` — do not defer to `/teikk-observability`.
+For platform-specific work: read `platform:` from `.teikk/spec/PROJECT.yaml`, then load the matching platform skill/persona based on task type — Android (`android-ui-kotlin` / `compose-animations` when Compose motion is in scope / `android-ui-java` / `xml-animations` when View motion is in scope / `android-data-and-concurrency-kotlin` / `android-di-and-build` + `kotlin-specialist`); iOS (`swift-expert`); Flutter (`flutter-expert` + `flutter-animations` when Flutter motion is in scope). Verify any missing foundation capability before its dependent slices; reuse the existing stack. Instrument logging inline as part of GREEN per `observability-and-instrumentation` — do not defer to `/teikk-observability`.
 
 **Test first, always.** The cycle is RED → confirm the test actually FAILS (run it, read the output) → GREEN → REFACTOR. Writing the code first and the test after produces a test shaped to the implementation's bugs. A test never observed failing does not count as RED.
 
@@ -62,4 +62,14 @@ For inline mode, use `auto` rather than accumulating a large phase in one contex
 ## Telemetry (opt-in)
 
 If `TEIKK_TELEMETRY=on` and an emit helper exists in the current tool's installed hooks directory, source it and emit `verification_passed ok` / `verification_failed failed` per task. Otherwise skip telemetry; it always fails open. See the `observability-and-instrumentation` skill's `references/observability-and-benchmark.md`.
+
+<!-- @override-prompt:omp -->
+Run `bash scripts/check-open-questions.sh`; if missing, apply the equivalent spec skill gate. Stop for unresolved questions. Read `incremental-implementation`, `test-driven-development`, and `code-review-and-quality` with its bundled `references/omp-workflow-routing.md`. Read the selected SPEC, REQUEST, and PROJECT (use documented fallbacks), and load skills for the task's platform. Ignore legacy model tier hints. Preserve existing build, CI, DI, state and logging.
+
+Use `.teikk/tasks/todo.md` Current task, then its section in `plan.md`; resume `[~]` or take the next `[ ]` when no current task is set. If todo is missing, derive it from the plan. Respect dependencies, approvals and explicit scope. Single mode runs one task; `auto` runs ready tasks sequentially inline; `ultra` batches only declared, dependency-free, disjoint waves with native filesystem isolation. If none qualify, report sequential fallback. Never use a conversation checkpoint to roll back files.
+
+Record the phase-start HEAD before the first task in `.teikk/tasks/phase-state.json` as `{ "Phase N": { "startSha": "<sha>" } }`. For each task, mark progress, verify its ACs, affected callers and edge cases, then record outcome and atomic task commit. Stop for failed or missing required evidence; do not mark failed work done. In a wave, integrate verified patches in dependency order and recheck affected behavior after integration. Do not revert user work or expand approval scope.
+
+At phase exit, apply `phase-status.sh` (surface deferred work), `check-traceability.sh "Phase N"` (mapping syntax only), `check-phase-build.sh` and `check-phase-tests.sh` via `bash scripts/<name>`; missing required Build/Lint/Test commands block advancement. Confirm mapped behavior actually ran. Review the integrated phase diff once using the routing reference; a Critical, REFUTED, or missing required review/check blocks advancement. Record reusable evidence only for an exact clean snapshot per the reference. Report commits, tests and lane outcomes; a phase pass is not a ship verdict.
+<!-- @end -->
 """
