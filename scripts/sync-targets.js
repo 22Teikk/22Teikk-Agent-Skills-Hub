@@ -53,6 +53,17 @@ function parseCommandToml(content) {
   return { description, prompt };
 }
 
+function extractFullOmpOverride(prompt) {
+  const markers = [...prompt.matchAll(/<!--\s*@override-prompt\b/g)];
+  if (!markers.length) return { defaultPrompt: prompt, ompPrompt: null };
+  const match = /^<!-- @override-prompt:omp -->\r?\n([\s\S]+?)\r?\n<!-- @end -->$/m.exec(prompt);
+  if (markers.length !== 1 || !match || match.index + match[0].length !== prompt.length ||
+      !match[1].trim() || /<!--\s*@(?:override|end)\b/.test(match[1]) || !prompt.slice(0, match.index).trim()) {
+    throw new Error('invalid whole-prompt OMP override');
+  }
+  return { defaultPrompt: prompt.slice(0, match.index).trimEnd(), ompPrompt: match[1].trim() };
+}
+
 /**
  * Strip override marker blocks from raw TOML content so the Gemini target stays
  * verbatim-without-internal-comments. Handles both single-line markers and
@@ -176,8 +187,8 @@ function toOpencodeMd({ description, prompt }) {
   return `---\ndescription: ${description}\n---\n\n${body}\n`;
 }
 
-function toOmpMd({ description, prompt }) {
-  const body = extractForTarget(prompt, 'omp');
+function toOmpMd({ description, prompt, ompPrompt }) {
+  const body = ompPrompt ?? extractForTarget(prompt, 'omp');
   return `---\ndescription: ${description}\n---\n\n${body}\n`;
 }
 // ─── Main ────────────────────────────────────────────────────────────────────
@@ -198,8 +209,21 @@ function main() {
       continue;
     }
 
+    let portableRaw = srcRaw;
+    try {
+      const { defaultPrompt, ompPrompt } = extractFullOmpOverride(parsed.prompt);
+      if (ompPrompt !== null) {
+        portableRaw = srcRaw.replace(/(prompt\s*=\s*"""\r?\n)[\s\S]*?(\r?\n""")/, (_, begin, end) => begin + defaultPrompt + end);
+        parsed.prompt = defaultPrompt;
+        parsed.ompPrompt = ompPrompt;
+      }
+    } catch (error) {
+      drift.push(`commands/${file}: ${error.message}`);
+      continue;
+    }
+
     const targets = [
-      { file: path.join(GEMINI_DIR, `${name}.toml`), want: stripMarkersFromToml(srcRaw), label: `.gemini/commands/${name}.toml` },
+      { file: path.join(GEMINI_DIR, `${name}.toml`), want: stripMarkersFromToml(portableRaw), label: `.gemini/commands/${name}.toml` },
       { file: path.join(CURSOR_DIR, `${name}.md`),   want: toCursor(parsed),             label: `.cursor/commands/${name}.md`   },
       { file: path.join(CLAUDE_DIR, `${name}.md`),   want: toClaudeMd(parsed),           label: `.claude/commands/${name}.md`   },
       { file: path.join(OPENCODE_DIR, `${name}.md`), want: toOpencodeMd(parsed),         label: `.opencode/commands/${name}.md` },
@@ -220,7 +244,7 @@ function main() {
     }
   }
 
-  if (write) {
+  if (write && drift.length === 0) {
     console.log(`\nsync-targets — ${synced} file(s) up to date across ${sources.length} commands × 6 targets`);
     return;
   }

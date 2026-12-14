@@ -1,6 +1,6 @@
 # Oh My Pi (omp) Setup
 
-This guide explains how to use Agent Skills with the **Oh My Pi (`omp`)** coding harness. Oh My Pi reaches full parity with Claude Code and OpenCode: the same 24 `/teikk-*` slash commands, 54 skills, and 12 agent personas — all discovered natively.
+Teikk installs commands, skills and personas for **Oh My Pi (`omp`)**. Matching command names do not imply matching behavior. Installer tests check files and updates, not runtime discovery or invocation. OMP does not install the Claude lifecycle hooks. `/teikk-machine-audit` is Claude-only; use `/teikk-doctor` for project setup.
 
 ## Overview
 
@@ -13,7 +13,7 @@ Oh My Pi discovers project **commands**, **skills**, and **agents** from `.omp/`
 | Agents | `.omp/agents/*.md` (physically copied) | persona definitions for specialized agents |
 | Shared scripts | `scripts/` (e.g. `benchmark.js`, `rollback.sh`, `decisions.js`) | CLI helpers executable directly in-project |
 
-The command bodies invoke skills **by name** (`Invoke the teikk-agents-skills:<skill> skill`), so `/teikk-*` commands are true entry points.
+Commands direct OMP to installed skills. Agent selection and model roles (`modelRoles`) are controlled by the operator; portable personas do not set OMP models. Enforce tool restrictions with OMP `tools` and MCP restrictions separately with `mcp`. A persona saying “read-only” does not enforce either restriction.
 
 ---
 
@@ -131,7 +131,7 @@ Follow the spec-driven development process...
 | **Review** | `/teikk-review`, `/teikk-code-simplify` | `code-review-and-quality`, `code-simplification` |
 | **Ship** | `/teikk-ship`, `/teikk-ci`, `/teikk-docs` | `shipping-and-launch`, `ci-cd-and-automation` |
 | **QA** | `/teikk-qa`, `/teikk-e2e`, `/teikk-ux-test` | `android-e2e-maestro`, `ui-ux-tester` |
-| **Diagnostics** | `/teikk-doctor`, `/teikk-machine-audit` | Project health & environment audits |
+| **Diagnostics** | `/teikk-doctor` | Project health |
 
 ---
 
@@ -141,7 +141,7 @@ After installation, verify the setup:
 
 ```bash
 find .omp/commands -maxdepth 1 -name '*.md' | wc -l   # Expect: 24
-find .omp/skills -name SKILL.md | wc -l              # Expect: 54+ (core + platform)
+find .omp/skills -name SKILL.md | wc -l              # Count depends on selected platform packs
 find .omp/agents -maxdepth 1 -name '*.md' | wc -l    # Expect: 7+ (core + platform)
 ```
 
