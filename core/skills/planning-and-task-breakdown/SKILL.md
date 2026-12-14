@@ -139,10 +139,10 @@ Each task follows this structure:
 **Description:** One paragraph explaining what this task accomplishes.
 
 **Acceptance criteria → behavioral test (each AC names the test that proves it):**
-- [ ] [Specific, testable condition] → `FeatureTest.method` — [unit | integration (Room in-memory) | e2e flow]
+- [ ] [Specific, testable condition] → `FeatureTest.method` — [unit | integration | e2e flow]
 - [ ] [Specific, testable condition] → `OtherTest.method` — [level]
 
-  A mock-only, boilerplate, or label-only test does NOT satisfy an AC. Data-layer ACs require a real Room in-memory test, not a mocked repository.
+  Mapping syntax alone does not prove behavior. Run the relevant test. Use the project's actual data layer for persistence ACs; a mock repository cannot prove persistence. Boundary mocks are valid when the asserted behavior runs; tautologies, boilerplate and label-only tests are not.
 
 **Verification:**
 - [ ] Tests pass: `./gradlew test --tests "FeatureTestClass"`

@@ -25,7 +25,7 @@ Run each check by loading the named skill — don't paraphrase the check, the sk
 | CI green (skip if `ci: none`) | `ci-cd-and-automation` |
 | Atomic commits, clean history | `git-workflow-and-versioning` |
 | Security hardening | `security-and-hardening` |
-| **SPEC↔Test traceability (hard gate)** | Spec's Traceability Matrix — every AC needs a behavioral test. Mock-only / `ExampleUnitTest` / label-only = ZERO. Any AC without behavioral test → blocker. No "PARTIAL = pass". |
+| **SPEC↔Test traceability (hard gate)** | Use the spec's Traceability Matrix to connect each required AC to behavioral checks that actually ran. Mapping syntax, mock tautologies, boilerplate and label-only checks are not evidence. |
 | Store readiness | `mobile-app-developer` — privacy manifest, targetSdkVersion, 64-bit, crash-free ≥ 99.9% |
 
 E2E (opt-in, per spec `E2E:` field): Maestro → `android-e2e-maestro`; XCUITest → `swift-expert`; `integration_test` → `flutter-e2e`; `none` → skip silently.
@@ -37,8 +37,7 @@ Read full persona reports back from `.teikk/cache/ship-reports.md` (do not rely 
 Use the `shipping-and-launch` skill's bundled `references/ship-decision-template.md` for both Phase C verdict and Phase D persisted report verbatim — it owns the canonical structure (two-tier verdict: GO production / GO demo / NO-GO).
 
 **Verdict semantics this prompt adds:**
-- Final verdict = AND of constructive personas AND adversarial pass. REFUTED / PROVEN-FALSE / any AC without behavioral test → not GO (production).
-- Critical finding → default NO-GO unless user accepts risk explicitly.
+- Final verdict = AND of constructive personas AND adversarial pass. A required AC `FAIL` or `UNPROVEN`, a safety blocker, or `REFUTED` means `NO-GO` in either tier. `UNREFUTED` alone proves no AC.
 - Skip fan-out only if ≤2 files, <50 lines, no auth/payments/data/config touch.
 
 ## Phase D — Persistent ship report

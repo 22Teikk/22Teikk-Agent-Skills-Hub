@@ -161,6 +161,8 @@ For each file changed:
 
 ### Step 4: Categorize Findings
 
+For each candidate finding, verify the path, triggering input, guards and affected caller. Inspect and run the related tests where possible; name what was not run. Compare against the selected base: label pre-existing issues `[base]` and unrelated issues `[out of scope]`, not regressions. Report zero findings if none hold.
+
 Label every comment with its severity so the author knows what's required vs optional:
 
 | Prefix | Meaning | Author Action |
@@ -189,7 +191,7 @@ Check the author's verification story:
 
 The five axes look for reasons to approve. This step looks for reasons to reject — a green build and a clean diff are the *start* of scrutiny, not the end. Run the adversarial reviewer (`adversarial-reviewer`), or adopt its posture yourself: for **each acceptance criterion**, try to prove it is *not* met.
 
-- Is there a **behavioral** test that executes the AC (not a mock returning the expected value, not a boilerplate template, not a label-only check)? If not, the AC is unproven → treat as a Critical/blocking finding, not "probably fine".
+- Is there a **behavioral** check that executed the AC? Tautological mocks, boilerplate and label-only checks prove nothing. Absent adequate evidence, mark the AC `UNPROVEN` without inventing a defect; required ACs cannot pass on that basis.
 - Attack the domain failure modes from references/domain-guardrails.md (finance: rounding, float money, timezone/day boundary; etc.).
 - Try boundary/persistence/concurrency/empty-state inputs against every entry point.
 

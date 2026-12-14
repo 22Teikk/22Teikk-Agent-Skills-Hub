@@ -25,6 +25,8 @@ Automate quality gates so that no change reaches production without passing test
 
 ## The Quality Gate Pipeline
 
+Never turn a check green by deleting tests, disabling checks, loosening thresholds or suppressing failures. Fix the failure or report it. Changes to the quality bar require separate user approval.
+
 Every change goes through these gates before merge:
 
 ```
