@@ -14,10 +14,7 @@ You just completed `/teikk-spec`. This decision tree helps you pick the next com
 /teikk-planning    # Creates .teikk/tasks/plan.md + todo.md
 ```
 
-Then:
-- For Android projects: Phase 0 sets up Hilt + Timber (do this before features)
-- For iOS projects: Phase 0 sets up SPM + SwiftLint + logging
-- For Flutter projects: Phase 0 sets up flavors + Riverpod/BLoC + logging
+Reuse the project's build, CI, DI, state and logging. Plan Phase 0 only for missing capabilities that block the requested work.
 
 ---
 
@@ -100,5 +97,5 @@ If **NO-GO**: fix the blockers and re-run `/teikk-review` + `/teikk-ship`.
 
 - **Don't skip `/teikk-test` or `/teikk-review`** — they catch issues early
 - **Commit after each task** — one commit per task makes history clean and rollback easy
-- **Use Phase 0 first** — platform foundation (Hilt, SPM, BLoC) before features
+- **Verify missing prerequisites first** — no separate Phase 0 if the existing stack supports the work
 - **If stuck:** run `/teikk-doctor` to rule out setup issues, then `/teikk-machine-audit` to rule out environment issues

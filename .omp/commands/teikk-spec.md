@@ -33,11 +33,6 @@ budgets:                    # omit block for generic (non-mobile) projects
 logging:                    # omit block for generic projects
   library: <platform default or spec value>
 
-model_tiers:                # tier names; concrete model values are user's override
-  low: haiku
-  medium: sonnet
-  high: opus
-  ultra: fable
 ```
 
 After PROJECT.yaml is written, inspect installed tool directories (`.claude`, `.opencode`, `.omp`, `.cursor`, `.gemini`, `.agents`). If exactly one is present, run `npx teikk-agents-skills update <that-target>` so its platform pack is installed. If none or multiple are present, print the exact `npx teikk-agents-skills update <target>` command(s) and do not guess or update `all`.
@@ -48,7 +43,7 @@ Platform defaults (apply unless spec overrode them):
 - Flutter budgets: 2000/120/5; logging: `logger` | `logging` | `print` (discouraged)
 - Generic: omit budgets + logging blocks
 
-`logging.library` is what `/teikk-build` reads for inline instrumentation — set it once here so build never has to ask again. `model_tiers` defaults give personas a concrete model per self-classified tier; override any value by editing `PROJECT.yaml` directly. On harnesses with different model catalogs, the lookup is best-effort and falls back to session default — `PROJECT.yaml` is the single source of truth for model names per tier (see the personas README (`agents/README.md`) tiering guidance; this prompt intentionally does not name models — that decision belongs to the user's project).
+Set `logging.library` to the project's existing logger when present. OMP uses operator-managed model roles; do not add or consult legacy model tier hints. Preserve existing user keys.
 
 ## Architecture decision → DECISIONS.md
 

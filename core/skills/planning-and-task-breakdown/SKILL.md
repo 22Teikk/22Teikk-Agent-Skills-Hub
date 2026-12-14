@@ -94,20 +94,7 @@ Implementation order follows the dependency graph bottom-up: build foundations f
 
 Instead of building all the database, then all the API, then all the UI — build one complete feature path at a time.
 
-**For Android projects, Phase 0 (Foundation) must complete before feature slices.** Derive tasks from the spec's Architecture and Observability sections:
-
-```
-Phase 0: Foundation (blocking)
-  - Hilt setup (@HiltAndroidApp, modules, Version Catalog)
-  - Timber + ReleaseLoggingTree (debug strip in release)
-  - Crashlytics init + non-fatal pattern
-  - Room/Retrofit modules (if applicable)
-
-Phase 1+: Vertical feature slices
-  - Each slice: data + domain + UI + tests
-```
-
-Do not start feature UI until Phase 0 passes its checkpoint (build clean, DI graph compiles, Timber planted).
+Inspect the existing build, CI, DI, state, flavors/schemes, and logging against the spec. Reuse them. Add Phase 0 only when a missing capability blocks a slice; implement the minimum and verify it before dependent work. Otherwise start with a vertical feature slice.
 
 **Bad (horizontal slicing):**
 ```
@@ -322,12 +309,8 @@ If a task is L or larger, it should be broken into smaller tasks. An agent perfo
 
 ## Task List
 
-### Phase 0: Foundation (Android / new projects)
-- [ ] Task 0: DI + build (Hilt, Version Catalog) — skill: `android-di-and-build`
-- [ ] Task 1: Observability (Timber, Crashlytics) — skill: `observability-and-instrumentation`
-
-### Checkpoint: Foundation
-- [ ] Hilt compiler clean, Timber planted, build succeeds
+### Phase 0: Foundation (only if blocked)
+- [ ] Task 0: Establish the missing capability — name the dependent slice and runnable checkpoint
 
 ### Phase 1: Core Features
 - [ ] Task 3: ...

@@ -18,7 +18,7 @@ DEFINE ──▶ PLAN ──▶ BUILD ──▶ VERIFY ──▶ REVIEW ──�
 /teikk-interview     ← ask unclear? skip if you know what you want
 /teikk-idea          ← exploring options? skip if direction is clear
 /teikk-spec          ← lock WHAT + platform (Android/iOS/Flutter) + stack + arch + observability + E2E opt-in
-/teikk-planning      ← break into tasks (Phase 0: platform foundation first)
+/teikk-planning      ← reuse the stack; plan a foundation only for blocking gaps
 /teikk-build         ← one task at a time
 /teikk-build auto    ← approve plan once, agent runs all tasks
 /teikk-build ultra   ← same as auto, plus runs independent tasks in parallel git worktrees

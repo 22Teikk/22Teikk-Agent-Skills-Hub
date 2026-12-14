@@ -28,7 +28,7 @@ Fields consumed by `/teikk-build`, `/teikk-ship`:
 - `name`, `platform`, `domain`, `ci`, `e2e`
 - `budgets.startup_cold_ms`, `budgets.memory_mb`, `budgets.jank_frames`
 - `logging.library` — `timber` (Android), `oslog` (iOS), `logger` (Flutter)
-- `model_tiers.{low,medium,high,ultra}` — optional per-tier model selection
+- `model_tiers.{low,medium,high,ultra}` — optional hints on harnesses supporting per-call selection; ignored on OMP, where operator-managed roles control routing
 
 ## Tasks
 
