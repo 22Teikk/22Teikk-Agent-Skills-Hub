@@ -776,6 +776,11 @@ function runOmpTarget() {
       fs.existsSync(path.join(tmp, '.omp', 'commands', 'teikk-ship.md')),
       'missing .omp/commands/teikk-ship.md',
     );
+    const buildPrompt = fs.readFileSync(path.join(tmp, '.omp', 'commands', 'teikk-build.md'), 'utf8');
+    assert(
+      /\*\*Foundation gate:\*\* Before [^\n]*first feature slice[^\n]*require proven local checks[^\n]*`deterministic-checks-setup`[^\n]*\n\nSingle mode/.test(buildPrompt),
+      'installed OMP build prompt must require Foundation proof before scheduling feature work',
+    );
     assert(
       fs.existsSync(path.join(tmp, '.omp', 'skills', 'spec-driven-development', 'SKILL.md')),
       'missing .omp/skills — skills must be physically copied into .omp/skills',
