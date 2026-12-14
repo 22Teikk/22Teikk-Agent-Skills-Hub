@@ -18,7 +18,7 @@ Specialist personas that play a single role with a single perspective. Each pers
 
 ## Model tiering (project-local, provider-agnostic)
 
-No persona hardcodes a model name. Instead, each persona self-classifies the complexity of the specific call it's about to make, then looks up `.teikk/spec/PROJECT.yaml`'s `model_tiers` block (written by `/teikk-spec` with sensible defaults — see the generated `PROJECT.yaml` for the concrete model names per tier) for the model to use at that tier. If the block is missing, empty, or the harness doesn't support per-call model selection, the persona simply runs at the session default — this lookup is best-effort, never a hard requirement. The defaults give every tier a concrete model so the tier classification isn't silently erased by session-default fallback; users can override any value by editing `PROJECT.yaml` directly. Framework files (skills, commands, this README) intentionally do not name specific models — the only authoritative source for the model name at any tier is the user's own `PROJECT.yaml`.
+Personas describe responsibilities; they do not switch models. On OMP, operator-managed model roles and task permissions control dispatch; ignore legacy `model_tiers`. Elsewhere, the caller may use `.teikk/spec/PROJECT.yaml` tier hints if the harness supports per-call selection; otherwise use its configured default.
 
 | Tier | When a persona should self-classify here | Typical personas at this tier |
 |------|-------------------------------------------|-------------------------------|
@@ -29,7 +29,7 @@ No persona hardcodes a model name. Instead, each persona self-classifies the com
 
 **This is per-call, not per-persona.** The same persona (e.g. `code-reviewer`) might self-classify `medium` for a routine PR and `high` for a security-sensitive diff — the tier reflects the task's actual difficulty, decided fresh each invocation, not a fixed label stamped on the persona file.
 
-**Why no model name lives in this repo:** this package targets five different harnesses (Claude Code, Antigravity, OpenCode, Cursor, Gemini CLI) with different model catalogs and naming schemes. A model name hardcoded into a persona file would be meaningless or wrong on at least four of the five. `model_tiers` in the user's own `PROJECT.yaml` is the only place a concrete model name should ever be written — see `spec-driven-development`'s Output Location section for the exact field format.
+Keep concrete model names out of portable personas; model availability and permissions belong to the harness.
 
 ## How personas relate to skills and commands
 

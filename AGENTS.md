@@ -41,9 +41,7 @@ The **platform-neutral core always applies regardless of platform**: `interview-
 
 **Plan**
 - Spec exists, need tasks → `planning-and-task-breakdown`
-- Android projects: Phase 0 = Hilt + observability before features
-- iOS projects: Phase 0 = SPM setup + SwiftLint + logging before features
-- Flutter projects: Phase 0 = flavor config + Riverpod/BLoC + logging before features
+- Reuse existing build, CI, DI, state and logging. Phase 0 covers only missing capabilities that block the scope.
 
 **Build**
 - Implementing code → `incremental-implementation` + `test-driven-development`
@@ -102,11 +100,7 @@ Instead, the agent must internally follow this lifecycle. **Apply the platform-r
 
 - **DEFINE** → `interview-me` (if unclear) → `idea-refine` (if exploring) → `mobile-app-developer` persona (**mobile platforms only**, if native-vs-cross-platform choice needed) → `spec-driven-development`
 - **PLAN** → `planning-and-task-breakdown`
-  - Platform Phase 0 (applies only to the selected mobile platform):
-    - Android: Hilt + observability before features
-    - iOS: SPM + SwiftLint + logging before features
-    - Flutter: flavor config + state management + logging before features
-  - Generic/non-mobile: no mandated mobile Phase 0 — establish the project's own foundation (build tooling, DI/config, logging) as the plan's first tasks.
+  - Across platforms, add minimal Phase 0 tasks only for capabilities missing from the existing stack that block the requested slices.
 - **BUILD** → `incremental-implementation` + `test-driven-development` + (platform-selected domain skills/personas):
   - Android: `android-ui-kotlin`, `compose-animations` when Compose motion is in scope, `android-ui-java`, `xml-animations` when View motion is in scope, `android-data-and-concurrency-kotlin`, `android-di-and-build`, `kotlin-specialist`
   - iOS: `swift-expert`

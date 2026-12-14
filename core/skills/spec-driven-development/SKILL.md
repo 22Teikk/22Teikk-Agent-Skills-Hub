@@ -112,9 +112,9 @@ When drafting the spec, the agent may hit moments where it doesn't have enough a
 
 2. **Tech Stack** — Language, framework, key libraries with versions. For Android: Kotlin vs Java, Compose vs XML, min/target SDK.
 
-3. **Architecture** — Layering (e.g. MVVM + Clean Architecture), module layout, DI approach (Hilt default for Kotlin Android), navigation pattern. **For a new project, this must be the option the human confirmed at the architecture gate above — never one you chose silently.**
+3. **Architecture** — Layers, modules, DI, state, navigation, build variants and CI. Reuse the existing stack; justify scope-driven changes. **For a new project, record the option confirmed at the architecture gate.**
 
-4. **Observability** — Logging (Timber release hygiene), crash reporting (Crashlytics), analytics events, performance traces. Define before feature work — not at ship time.
+4. **Observability** — Existing logging, crash reporting, analytics and tracing relevant to this scope. Specify only missing capabilities required to verify or operate the change.
 
 5. **Commands** — Full executable commands with flags, not just tool names.
    ```
@@ -161,11 +161,11 @@ Domain: [finance | health | auth | generic — drives references/domain-guardrai
 [Framework, language, key dependencies with versions]
 
 ## Architecture
-[Layers, modules, DI (Hilt), navigation, data flow]
+[Layers, modules, DI, state, navigation, build variants, CI, data flow]
 [New project: the option the human confirmed at the architecture gate + a one-line note on the alternatives that were rejected and why. Existing project: the inherited architecture, named.]
 
 ## Observability
-[Timber setup, Crashlytics breadcrumbs/custom keys, analytics events, perf traces — no PII in logs]
+[Existing tools and scope-specific evidence — no PII in logs]
 
 ## Commands
 [Build, test, lint, dev — full commands]
