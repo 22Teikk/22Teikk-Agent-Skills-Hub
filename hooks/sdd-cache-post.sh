@@ -31,7 +31,23 @@ dbg "fired, input=$(printf '%s' "$INPUT" | head -c 400)"
 
 URL=$(printf '%s'    "$INPUT" | jq -r '.tool_input.url    // empty' 2>/dev/null || true)
 PROMPT=$(printf '%s' "$INPUT" | jq -r '.tool_input.prompt // empty' 2>/dev/null || true)
-if [ -z "$URL" ]; then dbg "no url in tool_input, exit"; exit 0; fi
+# Keep this lexical filter in sync with the pre hook; it does not verify DNS.
+url_is_public_https() {
+  local authority host label='[a-z0-9]([a-z0-9-]*[a-z0-9])?'
+  [[ "$1" == https://* ]] || return 1
+  authority="${1#https://}"
+  authority="${authority%%[/?#]*}"
+  authority=$(printf '%s' "$authority" | tr '[:upper:]' '[:lower:]')
+  [[ "$authority" =~ ^($label\.)+$label\.?(:[0-9]+)?$ ]] || return 1
+  host="${authority%%:*}"
+  case "${host%.}" in
+    *.localhost|*.local|*.internal|metadata.*|0x*|*.0x*) return 1 ;;
+  esac
+  [[ "$host" == *[a-z]* ]]
+}
+url_is_public_https "$URL" || exit 0
+RESPONSE_URL=$(printf '%s' "$INPUT" | jq -r 'try (.tool_response.url // empty) catch empty' 2>/dev/null || true)
+[[ -z "$RESPONSE_URL" || "$RESPONSE_URL" == "$URL" ]] || exit 0
 dbg "url=$URL prompt=$(printf '%s' "$PROMPT" | head -c 80)"
 
 # WebFetch tool_response shape (Claude Code as of 2026-04): an object with
@@ -76,13 +92,10 @@ CACHE_DIR="${CLAUDE_PROJECT_DIR:-$PWD}/.teikk/cache/sdd"
 mkdir -p "$CACHE_DIR"
 CACHE_FILE="$CACHE_DIR/$(hash_key "$URL").json"
 
-# Capture validators from the origin. Follow redirects so they match the
-# URL the agent actually talked to. Strip CR so awk's paragraph mode
-# recognises blank separators between response blocks on a redirect chain.
-HEAD_OUT=$(curl -sI -L --max-time 5 "$URL" 2>/dev/null | tr -d '\r' || true)
+HEAD_OUT=$(curl -q -sI -g --max-time 5 --proto '=https' --max-redirs 0 "$URL" 2>/dev/null) || exit 0
+HEAD_OUT=$(printf '%s' "$HEAD_OUT" | tr -d '\r')
 
-# Take only the final response's headers (last paragraph) to avoid picking
-# up validators from intermediate 301/302 hops.
+# Ignore proxy CONNECT and informational response headers.
 FINAL_HEADERS=$(printf '%s' "$HEAD_OUT" | awk '
   BEGIN { RS = ""; last = "" }
   { last = $0 }
@@ -101,6 +114,8 @@ extract_header() {
     }
   '
 }
+
+[[ "$FINAL_HEADERS" =~ ^HTTP/[^[:space:]]+[[:space:]]+2[0-9][0-9]([[:space:]]|$) ]] || exit 0
 
 ETAG=$(extract_header "ETag")
 LAST_MOD=$(extract_header "Last-Modified")

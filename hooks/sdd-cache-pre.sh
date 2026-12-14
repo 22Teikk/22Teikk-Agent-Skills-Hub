@@ -35,7 +35,21 @@ dbg() {
 dbg "fired"
 
 URL=$(printf '%s' "$INPUT" | jq -r '.tool_input.url // empty' 2>/dev/null || true)
-if [ -z "$URL" ]; then dbg "no url in tool_input, exit"; exit 0; fi
+# Keep this lexical filter in sync with the post hook; it does not verify DNS.
+url_is_public_https() {
+  local authority host label='[a-z0-9]([a-z0-9-]*[a-z0-9])?'
+  [[ "$1" == https://* ]] || return 1
+  authority="${1#https://}"
+  authority="${authority%%[/?#]*}"
+  authority=$(printf '%s' "$authority" | tr '[:upper:]' '[:lower:]')
+  [[ "$authority" =~ ^($label\.)+$label\.?(:[0-9]+)?$ ]] || return 1
+  host="${authority%%:*}"
+  case "${host%.}" in
+    *.localhost|*.local|*.internal|metadata.*|0x*|*.0x*) return 1 ;;
+  esac
+  [[ "$host" == *[a-z]* ]]
+}
+url_is_public_https "$URL" || exit 0
 dbg "url=$URL"
 
 # Cache key is sha256(URL), truncated to 128 bits.
@@ -68,8 +82,8 @@ HEADERS=()
 [ -n "$ETAG" ]     && HEADERS+=(-H "If-None-Match: $ETAG")
 [ -n "$LAST_MOD" ] && HEADERS+=(-H "If-Modified-Since: $LAST_MOD")
 
-STATUS=$(curl -sI -o /dev/null -w "%{http_code}" \
-  --max-time 5 -L \
+STATUS=$(curl -q -sI -g -o /dev/null -w "%{http_code}" \
+  --max-time 5 --proto '=https' --max-redirs 0 \
   "${HEADERS[@]}" \
   "$URL" 2>/dev/null || echo "000")
 dbg "revalidation HEAD status=$STATUS"
