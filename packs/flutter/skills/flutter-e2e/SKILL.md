@@ -38,7 +38,7 @@ depends-on: [ci-cd-and-automation]
    ```
 
 2. **Device or emulator** running. List targets with `flutter devices`; iOS needs `flutter emulators --launch apple_ios_simulator`, Android needs an AVD up.
-3. **`flutter_test`** already present (it is, in every Flutter project's `pubspec.yaml`).
+3. Verify `flutter_test` and `integration_test` are configured by the project. Reuse its runner; if a prerequisite or suitable device is unavailable, report `NOT RUN` with the verify command instead of installing dependencies during verification. `all` only runs existing flows.
 4. **Stable selectors** — `Key`s added to the widgets in the journey (see Core Process Step 2).
 
 If no device is available, write the test but stop before claiming verification — report what the user must run locally.

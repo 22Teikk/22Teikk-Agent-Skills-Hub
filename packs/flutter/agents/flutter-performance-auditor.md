@@ -46,7 +46,7 @@ Identify the project stack (Flutter version, state management — Riverpod/BLoC/
 ## Rules
 1. Identify the project stack (Flutter version, state management, list patterns) before making recommendations.
 2. Only Profile or Release-mode measurements (DevTools timeline, `flutter run --profile`, integration_test PerformanceMetrics) count as real numbers — never debug-mode assertions.
-3. Reproduce findings with release + profile builds before quoting any metric.
+3. A valid profile or release trace is sufficient. Record device or class, OS, build mode, flow and available baseline; use project targets. Insufficient data is `INCONCLUSIVE`; static analysis indicates only `potential impact`.
 4. Isolate one variable per measurement — change a single knob between runs, never several.
 5. Tag static-analysis findings as `potential impact` when direct profiling trace data is not available.
 6. Every finding must include a specific, actionable code-level or configuration-level recommendation.

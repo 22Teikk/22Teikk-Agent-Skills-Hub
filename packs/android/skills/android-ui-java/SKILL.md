@@ -23,7 +23,7 @@ Build high-quality, responsive, accessible, and performant Android user interfac
 ## Core Process
 
 ### 1. ViewBinding & MVVM Setup
-- **XML Layout**: Bindings are generated automatically. Use `ConstraintLayout` to keep view hierarchies flat.
+- **XML Layout**: Bindings are generated automatically. Prefer the simplest layout for the constraints; measure before changing a container for performance.
 - **ViewModel + LiveData**: ViewModels expose `LiveData` or `MutableLiveData` to update the UI reactively.
 
 ```java
@@ -96,8 +96,8 @@ public class TaskListActivity extends AppCompatActivity {
 }
 ```
 
-### 2. Flat Layout Hierarchies with ConstraintLayout
-- Avoid nested layouts (nested `LinearLayout` or `RelativeLayout`). Use `ConstraintLayout` as the root container to optimize layout passes.
+### 2. Layout Hierarchies
+- Keep unnecessary nesting out. Use `ConstraintLayout` when constraints simplify the hierarchy; compare layout cost in the affected flow before claiming improvement. Follow references/accessibility-checklist.md for Android accessibility.
 - Use `<merge>` and `<include>` tags to reuse layouts efficiently.
 
 ### 3. Optimized RecyclerView with ListAdapter (DiffUtil)

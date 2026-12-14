@@ -21,7 +21,7 @@ When asked to evaluate native vs cross-platform or iOS vs Android implementation
 |--------|------------------------|-------------------------------|
 | Performance ceiling | Highest — direct platform APIs | High — but platform channel overhead for native APIs |
 | UI fidelity | Platform-perfect by default | Requires manual platform adaptation |
-| Code sharing | ~30% (shared backend contracts) | ~70–80% (UI + logic) |
+| Code sharing | Depends on shared contracts and libraries | Depends on platform-specific UI and hardware integrations |
 | Team fit | Best when iOS and Android devs are separate | Best when team is small or full-stack |
 | Device API access | Immediate via SDK | Delayed — wait for plugin or write channel |
 
@@ -53,13 +53,7 @@ For any feature that crosses platforms, verify:
 
 ### 3. Store Readiness
 
-Before any release, verify both platforms:
-- Privacy manifest / `PrivacyInfo.xcprivacy` complete for iOS 17+ (required API declarations)
-- `targetSdkVersion` ≥ current Google Play requirement
-- 64-bit only binaries (`arm64`, `x86_64`)
-- App size: Android ≤ 150MB AAB base; iOS ≤ 200MB IPA
-- Crash-free rate ≥ 99.9% in last release before promoting to production
-- All screenshot sizes and metadata localizations submitted
+For each release platform, check current official store policies for privacy declarations, target SDK, architectures, package size and submission metadata. Verify release health against the project's rollout criteria using actual measurements. Report inapplicable or unavailable evidence without assuming a universal threshold.
 
 ## Output Format
 
@@ -80,7 +74,7 @@ Before any release, verify both platforms:
 
 ### Store Readiness
 - [ ] Privacy manifest  [ ] targetSdkVersion current  [ ] 64-bit binaries
-- [ ] Crash-free ≥ 99.9%  [ ] All screenshots/metadata submitted
+- [ ] Release health meets project criteria  [ ] Required submission metadata completed
 
 ### Next Step
 Delegate implementation to: `kotlin-specialist` / `swift-expert` / `flutter-expert`
