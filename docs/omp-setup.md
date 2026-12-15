@@ -130,8 +130,12 @@ Follow the spec-driven development process...
 | **Verify** | `/teikk-test` | `test-driven-development`, `debugging-and-error-recovery` |
 | **Review** | `/teikk-review`, `/teikk-code-simplify` | `code-review-and-quality`, `code-simplification` |
 | **Ship** | `/teikk-ship`, `/teikk-ci`, `/teikk-docs` | `shipping-and-launch`, `ci-cd-and-automation` |
-| **QA** | `/teikk-qa`, `/teikk-e2e`, `/teikk-ux-test` | `android-e2e-maestro`, `ui-ux-tester` |
+| **QA** | `/teikk-qa`, `/teikk-e2e`, `/teikk-ux-test` | Platform-matched E2E runner (opt-in), `ui-ux-tester` |
 | **Diagnostics** | `/teikk-doctor` | Project health |
+
+- Use `/teikk-quick-implement` for one clear, bounded change. It runs inline with scoped checks, does not require a new plan and does not automatically ship or commit. Use the planned workflow for high-risk or unclear work.
+- `/teikk-build auto` runs ready tasks inline. `ultra` batches declared, dependency-free, disjoint waves only with native filesystem isolation; otherwise it runs sequentially. Both honor the Foundation and phase gates.
+- `/teikk-review` selects lanes by risk. `/teikk-ship` still requires constructive and independent adversarial evidence at every production risk tier. Reuse only evidence matching a clean snapshot, acceptance inputs, scope, risk and environment. See the [OMP routing rules](../references/omp-workflow-routing.md).
 
 ---
 
@@ -144,6 +148,8 @@ find .omp/commands -maxdepth 1 -name '*.md' | wc -l   # Expect: 24
 find .omp/skills -name SKILL.md | wc -l              # Count depends on selected platform packs
 find .omp/agents -maxdepth 1 -name '*.md' | wc -l    # Expect: 7+ (core + platform)
 ```
+
+File counts check installation only. To smoke-test discovery, run `/teikk-doctor` in OMP and inspect `.teikk/DOCTOR.md`. A doctor report does not prove review workers or QA ran.
 
 To update after framework releases:
 

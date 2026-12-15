@@ -10,6 +10,8 @@ This hook caches fetched content on disk, but **revalidates with the origin serv
 
 ## Setup
 
+Opt in only where network egress rules enforce the destinations you allow. The hostname filter does not verify the resolved address. If you cannot enforce the needed egress restrictions, leave both cache hooks unconfigured or remove their entries. Normal `WebFetch` still works without them.
+
 1. Add hooks to `.claude/settings.json` (or `.claude/settings.local.json` for personal use):
 
 ```json

@@ -1,6 +1,6 @@
 # OpenCode Setup
 
-This guide explains how to use Agent Skills with OpenCode. As of the current release, OpenCode reaches full parity with Claude Code: the same `/teikk-*` slash commands, the same skills, and the same agent personas — all discovered natively.
+Teikk installs the shared `/teikk-*` command names, skills and personas for OpenCode. Command behavior and runtime capabilities vary by harness; Claude Code hooks do not run on OpenCode.
 
 ## Overview
 
@@ -168,7 +168,7 @@ If you opted in to `AGENTS.md`, these rules are also enforced there. If you did 
 - Lifecycle hooks (telemetry, guardrails) are Claude-only — they're Bash scripts wired via `.claude/settings.json`. OpenCode's equivalent is its TypeScript plugin API (`.opencode/plugins/`); this framework does not ship an OpenCode plugin.
 - Auto skill-invocation still depends on model compliance (the explicit `/teikk-*` commands do not).
 
-Otherwise the workflow reaches full parity with Claude Code: same commands, skills, and agents.
+`/teikk-machine-audit` diagnoses Claude Code settings, not OpenCode. Use `/teikk-doctor` for project diagnostics.
 
 ---
 

@@ -21,7 +21,7 @@ DEFINE ──▶ PLAN ──▶ BUILD ──▶ VERIFY ──▶ REVIEW ──�
 /teikk-planning      ← reuse the stack; plan a foundation only for blocking gaps
 /teikk-build         ← one task at a time
 /teikk-build auto    ← approve plan once, agent runs all tasks
-/teikk-build ultra   ← same as auto, plus runs independent tasks in parallel git worktrees
+/teikk-build ultra   ← parallelize declared independent waves when supported
 /teikk-test          ← VERIFY: TDD unit + Compose/XCTest/widget tests (fast, core loop)
 /teikk-review        ← before merge
 /teikk-ship          ← go/no-go + store readiness
@@ -31,8 +31,8 @@ DEFINE ──▶ PLAN ──▶ BUILD ──▶ VERIFY ──▶ REVIEW ──�
 /teikk-e2e           ← E2E only: Maestro (Android) | XCUITest (iOS) | integration_test (Flutter)
 /teikk-ux-test       ← UI/UX only: exhaustive flow testing + defect report
 
-── faster when context allows — build + test + review + ship in one session ──
-/teikk-quick-implement  ← implement one task end-to-end with auto context compaction
+── bounded work; behavior depends on the harness ──
+/teikk-quick-implement  ← see the OMP and portable paths below
 ```
 
 ## Setup & specialists
@@ -51,7 +51,7 @@ DEFINE ──▶ PLAN ──▶ BUILD ──▶ VERIFY ──▶ REVIEW ──�
 
 ---
 
-## All commands (23)
+## All commands (24)
 
 | Phase | Command |
 |-------|---------|
@@ -62,8 +62,8 @@ DEFINE ──▶ PLAN ──▶ BUILD ──▶ VERIFY ──▶ REVIEW ──�
 | Review | `/teikk-review`, `/teikk-code-simplify` |
 | Ship | `/teikk-ship`, `/teikk-ci`, `/teikk-docs` |
 | QA _(optional, slow)_ | `/teikk-qa`, `/teikk-e2e`, `/teikk-ux-test` |
-| Audit | `/teikk-androidperf` |
-| Diagnostics | `/teikk-doctor`, `/teikk-machine-audit` |
+| Audit | `/teikk-androidperf`, `/teikk-flutterperf` |
+| Diagnostics | `/teikk-doctor`, `/teikk-machine-audit` (Claude only) |
 | End-to-end | `/teikk-quick-implement` |
 
 Your project receives `core/` plus the pack matching `PROJECT.yaml`'s `platform:`. Commands are entry points; agents also auto-match skills by intent (see [AGENTS.md](../AGENTS.md)).
@@ -76,7 +76,7 @@ Before the first feature slice, prove lint, types, compilation and behavioral te
 
 ## Test Traceability — AC → Test Mapping
 
-Every acceptance criterion must map to a **behavioral test** (not a mock, not boilerplate). `/teikk-planning` includes a **traceability checklist** that validates this before you write code:
+During planning, map each acceptance criterion (AC) to a behavioral test. The traceability script checks mapping syntax only; a named test must still exist and run to provide evidence. Boundary mocks are fine when the test exercises the actual behavior. Boilerplate, assertions that only echo mocked values, and label-only checks do not count.
 
 **Valid mappings:**
 - ✓ `AC: Users can save → SaveViewModelTest.save_updatesDatabase (unit)`
@@ -88,7 +88,7 @@ Every acceptance criterion must map to a **behavioral test** (not a mock, not bo
 - ✗ `AC: Button appears → mock repository returns true` (mock-only, not real implementation)
 - ✗ `AC: User can login → assertVisible("Login Button")` (label-only, no value assertion)
 
-**SHIP-REPORT.md traceability matrix** lists every AC and whether it has a behavioral test. Any AC without a test is a **production blocker** at `/teikk-ship` time.
+**`.teikk/SHIP-REPORT.md`** records the observed evidence and AC verdicts: `PASS` for demonstrated behavior, `FAIL` for disproved behavior, `UNPROVEN` for insufficient evidence. `NOT RUN` describes a check, not an AC verdict. Any required AC at `FAIL` or `UNPROVEN` blocks production and demo. Production also requires independent adversarial evidence; see [release verdict rules](../references/ship-decision-template.md).
 
 ---
 
@@ -96,9 +96,9 @@ Every acceptance criterion must map to a **behavioral test** (not a mock, not bo
 
 E2E and UI/UX testing are pulled **out of the core verify loop** because they can run for minutes on a device/emulator. Run them deliberately before a release via `/teikk-qa` (or the two commands individually):
 
-- `/teikk-qa` — umbrella pass: runs E2E (if SPEC declares it) **then** exhaustive UI/UX testing, and merges one QA verdict. Args: `e2e` | `ux` | a flow name.
-- `/teikk-e2e` — E2E only. Platform-aware: Maestro YAML (Android), XCUITest Swift (iOS), `integration_test` Dart (Flutter).
-- `/teikk-ux-test` — UI/UX only, via the `ui-ux-tester` persona (mobile-mcp for mobile; browser-automation MCP for web).
+- `/teikk-qa` — runs opted-in, platform-matched E2E and scoped UI/UX checks. Args: `e2e` | `ux` | a flow name. A mismatch or unavailable runner is `NOT RUN`; missing required coverage means `not verified`, not `ready`.
+- `/teikk-e2e` — Maestro YAML (Android), XCUITest Swift (iOS), `integration_test` Dart (Flutter). Reuses the project's runner; `all` runs existing flows only.
+- `/teikk-ux-test` — UI/UX only, via the `ui-ux-tester` persona and available automation for the target. A screenshot alone does not prove screen-reader behavior.
 
 E2E opt-in is declared in SPEC: `E2E: none` (default) | `E2E: Maestro` | `E2E: XCUITest` | `E2E: integration_test`. None of these run inside `/teikk-build` or `/teikk-test`.
 
@@ -108,7 +108,9 @@ Android Maestro skill: `packs/android/skills/android-e2e-maestro/SKILL.md` (inst
 
 ## End-to-end implementation
 
-`/teikk-quick-implement` **chains build → test → review → ship in one session** with automatic context compaction if running low on tokens. Use when you have a single, well-scoped task and want a final verdict without multiple command invocations. Estimated cost: 33–56k tokens. **Not recommended for exploratory work or when token budget is tight** — use individual commands instead.
+On **OMP**, `/teikk-quick-implement` handles one clear change inline, checks the affected behavior and callers, and reports what ran. It does not require a new SPEC or plan and does not automatically commit or ship. Use `/teikk-planning` or the high-risk workflow when the request is ambiguous or touches security, payments, migrations, destructive data operations or critical concurrency.
+
+Other harnesses retain the portable build → test → review → ship path for a single scoped task. Use individual commands if you want to stop before ship.
 
 ---
 
