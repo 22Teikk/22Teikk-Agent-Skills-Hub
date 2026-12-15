@@ -561,6 +561,14 @@ function runClaudeHooksWiring() {
       `manifest.claudeHooks length mismatch — expected ${expectedHookCount} from hooks/hooks.json, got ${manifest.claudeHooks?.length}`,
     );
 
+    const retiredHooks = ['.claude/hooks/sdd-cache-pre.sh', '.claude/hooks/sdd-cache-post.sh'];
+    for (const rel of retiredHooks) {
+      assert(!fs.existsSync(path.join(tmp, rel)), `fresh install shipped retired hook ${rel}`);
+      fs.writeFileSync(path.join(tmp, rel), '# older package managed this file\n');
+      manifest.files.push(rel);
+    }
+    fs.writeFileSync(path.join(tmp, MANIFEST_FILE), `${JSON.stringify(manifest, null, 2)}\n`);
+
     // Re-running install (update) must not duplicate hook entries.
     const update = spawnSync(
       process.execPath,
@@ -568,6 +576,9 @@ function runClaudeHooksWiring() {
       { encoding: 'utf8' },
     );
     assert(update.status === 0, `claude-hooks update failed: ${update.stderr}`);
+    for (const rel of retiredHooks) {
+      assert(!fs.existsSync(path.join(tmp, rel)), `update left retired hook ${rel}`);
+    }
     const settingsAfterUpdate = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
     assert(
       settingsAfterUpdate.hooks.Stop.length === 1,
