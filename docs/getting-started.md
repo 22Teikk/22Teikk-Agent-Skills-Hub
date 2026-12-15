@@ -138,7 +138,7 @@ The `.claude/commands/` directory contains 23 slash commands for Claude Code. Th
 | `/teikk-ship` | shipping-and-launch |
 | `/teikk-androidperf` | android-performance-auditor (specialist agent, Android apps only) |
 
-See **[workflow.md](workflow.md)** for all 23 commands grouped by phase, and **[prompting-guide.md](prompting-guide.md)** for the best prompt to give each one.
+See **[workflow.md](workflow.md)** for all 24 commands grouped by phase, and **[prompting-guide.md](prompting-guide.md)** for the best prompt to give each one.
 
 ## Using References
 

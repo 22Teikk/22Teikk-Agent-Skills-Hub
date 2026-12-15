@@ -1,6 +1,6 @@
 # Workflow — which command when
 
-The full lifecycle map: what each of the 23 commands does and when to reach for it. For copy-paste prompt templates per phase, see [prompting-guide.md](prompting-guide.md).
+The full lifecycle map: what each of the 24 commands does and when to reach for it. For copy-paste prompt templates per phase, see [prompting-guide.md](prompting-guide.md).
 
 ```
 DEFINE ──▶ PLAN ──▶ BUILD ──▶ VERIFY ──▶ REVIEW ──▶ SHIP
