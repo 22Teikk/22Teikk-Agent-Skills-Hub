@@ -50,8 +50,6 @@ Fields consumed by `/teikk-build`, `/teikk-ship`:
 - `.teikk/cache/ship-reports.md` — `/teikk-ship` Phase A scratch state, only
   used during the current ship run; durable copy lives in
   `.teikk/SHIP-REPORT.md`
-- `.teikk/cache/sdd-cache.json` — SDD section cache (see
-  `hooks/sdd-cache-post.sh`)
 
 ## Ship report
 

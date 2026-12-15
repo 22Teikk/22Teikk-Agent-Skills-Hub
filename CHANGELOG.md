@@ -27,7 +27,7 @@ If the pushed range can't be determined (first push, force-push), the guard fail
 - **Review and documentation guidance:** Verify findings against the base and affected callers. Report documentation drift as `UNKNOWN` when committed history cannot establish it.
 
 ### Security
-- **Claude docs cache:** Automatic HEAD requests use HTTPS and do not follow redirects. The hostname filter is lexical, not a public-network boundary. See [docs-cache setup and egress limits](hooks/SDD-CACHE.md#setup).
+- **Claude docs cache:** Removed the optional WebFetch cache hooks that made separate outbound HEAD requests. Normal WebFetch still works. If you configured the old hooks manually, [remove their entries](hooks/SDD-CACHE.md#remove-old-settings).
 
 ## [11.0.0] — 2026-08-09
 

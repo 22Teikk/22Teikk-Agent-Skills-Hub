@@ -215,7 +215,7 @@ packs/flutter/   17 Flutter skills (ui/data/concurrency/di-and-build/testing/err
                  Total: 55 skills (24 core + 31 pack) + 12 personas across packs + core
 .cursor/         rules (6) + slash commands (24)
 .claude/         slash commands (24)
-hooks/           session lifecycle hooks (sdd-cache, simplify-ignore)
+hooks/           session lifecycle hooks (checkpoint, telemetry, simplify-ignore)
 .agents/         Antigravity rules (6) + workflows (24)
 commands/        OpenCode-dialect TOML command sources (24)
 references/      testing, security, performance, accessibility checklists

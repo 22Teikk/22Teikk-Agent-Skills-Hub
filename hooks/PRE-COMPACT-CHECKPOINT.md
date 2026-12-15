@@ -51,7 +51,7 @@ Installed by cloning the repo manually instead? Add this to `.claude/settings.js
 ## Local testing
 
 ```bash
-# Run directly — no stdin payload needed, unlike the sdd-cache hooks
+# Run directly — no stdin payload needed
 bash hooks/pre-compact-checkpoint.sh
 echo "exit=$?"   # expect 0
 
