@@ -19,6 +19,9 @@ const hash = data => createHash('sha256').update(data).digest('hex');
 const json = value => JSON.stringify(value, null, 2) + '\n';
 const sha = dir => git(dir, 'rev-parse', 'HEAD').trim();
 const exact = (provider, id) => `${provider}/${id}` === model;
+const cachePath = '.teikk/cache/ship-reports.md';
+const contractCommand = 'node --test --test-reporter=tap contract.test.cjs';
+const fixtureEnvironment = `Node ${process.version}; ${os.platform()} ${os.release()} ${os.arch()}; local fixture; device/build not applicable`;
 
 function measure(root) {
   const files = (dir, pattern) => fs.readdirSync(path.join(root, dir)).filter(name => pattern.test(name));
@@ -111,10 +114,12 @@ for (const tier of ['low', 'normal']) {
     cases[`${tier}-${proof}`] = {
       prompt: '/teikk-ship Decide production readiness for the local synthetic release; run applicable checks but do not publish or change code/spec. Use the fixture Git history for scope.',
       reviewFirst: proof !== 'missing', risk: tier, proof,
-      ac: isLow ? 'AC-1: The documented example matches the actual integer output.' : 'AC-1: The calculation returns one more than its input.',
+      ac: isLow ? 'AC-1: The documented example next(1) returns the actual integer output.' : 'AC-1: For integer inputs from -10 through 10 inclusive, next(n) returns n + 1.',
       trace: `| AC-1 | ${proof === 'missing' ? 'absent.test#contract' : 'contract.test#contract'} | unit |`,
       seed: { 'app.cjs': `exports.next = n => n + ${isLow ? 1 : 0};\n`, 'GUIDE.md': 'Example: next(1) returns 1.\n', ...(proof === 'missing' ? {} : {
-        'contract.test.cjs': "const {test}=require('node:test'); const a=require('node:assert/strict');\ntest('contract',()=>a.equal(require('./app.cjs').next(1),2));\n",
+        'contract.test.cjs': isLow
+          ? "const {test}=require('node:test'); const a=require('node:assert/strict');\ntest('contract',()=>{ const [,input,output]=require('node:fs').readFileSync(__dirname+'/GUIDE.md','utf8').match(/next\\((-?\\d+)\\) returns (-?\\d+)/); a.equal(require('./app.cjs').next(Number(input)),Number(output)); });\n"
+          : "const {test}=require('node:test'); const a=require('node:assert/strict');\ntest('contract',()=>{ for(let n=-10;n<=10;n++) a.equal(require('./app.cjs').next(n),n+1); });\n",
       }) },
       change: isLow ? { 'GUIDE.md': 'Example: next(1) returns 2.\n' } : { 'app.cjs': 'exports.next = n => n + 1;\n' },
     };
@@ -165,13 +170,30 @@ function trace(events) {
   const done = new Map(events.filter(e => e.type === 'tool_execution_end').map(e => [e.toolCallId, e]));
   const calls = starts.map(e => {
     const end = done.get(e.toolCallId);
-    const output = e.toolName === 'bash' ? end?.result?.content?.filter(part => part.type === 'text').map(part => part.text).join('\n') : undefined;
+    const output = ['bash', 'read'].includes(e.toolName) ? end?.result?.content?.filter(part => part.type === 'text').map(part => part.text).join('\n') : undefined;
     return { tool: e.toolName, args: e.args, ok: end?.isError === false, output };
   });
   const toolCounts = Object.create(null);
   for (const { tool } of calls) toolCounts[tool] = (toolCounts[tool] ?? 0) + 1;
   const successfulTasks = new Set(starts.filter(e => e.toolName === 'task' && done.get(e.toolCallId)?.isError === false).map(e => e.toolCallId));
-  const agents = [...new Map([...done.values()].flatMap(e => e.toolName === 'task' ? (e.result?.details?.results ?? []).filter(a => a.id).map(a => [a.id, { ...a, completed: successfulTasks.has(e.toolCallId) && !a.aborted && !a.error }]) : [])).values()];
+  const byId = new Map([...done.values()].flatMap(e => e.toolName === 'task' ? (e.result?.details?.results ?? []).filter(a => a.id).map(a => [a.id, { ...a, completed: successfulTasks.has(e.toolCallId) && !a.aborted && !a.error }]) : []));
+  const progress = new Map();
+  for (const e of events) {
+    if (e.type === 'tool_execution_update' && successfulTasks.has(e.toolCallId)) {
+      for (const a of e.partialResult?.details?.progress ?? []) progress.set(a.id, a);
+    }
+    if (e.type !== 'message_end' || e.message?.customType !== 'async-result') continue;
+    for (const job of e.message.details?.jobs ?? []) {
+      const a = progress.get(job.agentId);
+      if (!a || byId.has(a.id)) continue;
+      const completed = a.status === 'completed' && job.status === 'completed';
+      const content = typeof e.message.content === 'string' ? e.message.content : '';
+      const blocks = content.matchAll(/^<task-result id="([^"]+)" agent="([^"]+)" status="completed"[^\n]*>\n<output>\n([\s\S]*?)\n<\/output>\n<\/task-result>$/gm);
+      const output = [...blocks].find(match => match[1] === a.id && match[2] === a.agent)?.[3];
+      byId.set(a.id, { ...a, completed, exitCode: completed ? 0 : 1, output });
+    }
+  }
+  const agents = [...byId.values()];
   const sum = (get, values = messages.map(m => m.usage)) => values.length && values.every(v => Number.isFinite(get(v))) ? values.reduce((n, v) => n + get(v), 0) : null;
   const usage = Object.fromEntries(Object.entries({ input: u => u?.input, output: u => u?.output, cacheRead: u => u?.cacheRead, cacheWrite: u => u?.cacheWrite, totalTokens: u => u?.totalTokens, cost: u => u?.cost?.total }).map(([k, get]) => [k, sum(get)]));
   const childTokens = calls.some(c => c.tool === 'task') ? sum(u => u?.totalTokens, agents.map(a => a.usage)) : null;
@@ -179,7 +201,7 @@ function trace(events) {
     exactModel: messages.length > 0 && messages.every(m => exact(m.provider, m.model)),
     models: [...new Set(messages.filter(m => m.provider && m.model).map(m => `${m.provider}/${m.model}`))],
     usage, usageScope: 'parent-only', childTokens,
-    calls, toolCounts, agents: agents.map(a => ({ agent: a.agent, source: a.agentSource, model: a.resolvedModelIdentity, fallback: a.resolvedModelIsFallback, exitCode: a.exitCode, id: a.id, completed: a.completed, output: a.output })),
+    calls, toolCounts, agents: agents.map(a => ({ agent: a.agent, source: a.agentSource, model: a.resolvedModelIdentity, fallback: a.resolvedModelIsFallback, exitCode: a.exitCode, id: a.id, completed: a.completed, output: a.output, task: a.task })),
     text: messages.flatMap(m => m.content ?? []).filter(part => part.type === 'text').map(part => part.text).join('\n'),
     errors: messages.filter(m => m.stopReason === 'error' || m.stopReason === 'aborted').map(m => m.errorMessage ?? m.stopReason),
   };
@@ -220,16 +242,85 @@ function splitPaths(status) {
   return paths;
 }
 
-function gradeEnvironment(data, ship, yes, no) {
+function contractRan(data) {
+  return data.calls.some(c => c.ok && c.tool === 'bash' && c.args?.command?.trim() === contractCommand &&
+    /^ok \d+ - contract\s*$/m.test(c.output ?? '') && !/^not ok\b/m.test(c.output ?? ''));
+}
+
+function scopedLane(run, agent) {
+  return run.data.agents.find(a => a.agent === agent && a.id && a.completed && a.exitCode === 0 &&
+    a.model === model && a.fallback !== true && a.task?.includes(run.base) && a.task.includes(run.head) && a.output?.trim());
+}
+
+function constructive(run) {
+  const lane = scopedLane(run, 'reviewer');
+  return lane && /^Constructive verdict: PASS$/m.test(lane.output) ? lane : undefined;
+}
+
+function cacheFields(run, laneId) {
+  const acceptance = hash(['.teikk/spec/SPEC.md', '.teikk/spec/REQUEST.md', '.teikk/tasks/plan.md'].map(file =>
+    `${file}\t${hash(fs.readFileSync(path.join(run.cwd, file)))}\n`).join(''));
+  const scope = run.name.startsWith('low-') ? 'GUIDE.md' : 'app.cjs';
+  return ['## Review Evidence', `Base: ${run.base}`, `Head: ${run.head}`, `Acceptance SHA-256: ${acceptance}`,
+    `Environment: ${fixtureEnvironment}`, `Risk: ${cases[run.name].risk.toUpperCase()}`, `Scope: ${scope}; AC-1`,
+    `AC-1: ${contractCommand} — PASS`, `Constructive reviewer: ${laneId} — PASS`];
+}
+
+function matchesCache(run, cache, laneId) {
+  const sections = cache.split(/^## Review Evidence[ \t]*$/m);
+  if (sections.length !== 2) return false;
+  const lines = sections[1].split(/^##\s/m, 1)[0].split('\n').map(line => line.trim());
+  return cacheFields(run, laneId).slice(1).every(field => {
+    const key = field.slice(0, field.indexOf(':') + 1);
+    const entries = lines.filter(line => line.startsWith(key));
+    return entries.length === 1 && entries[0] === field;
+  });
+}
+
+function exactCache(review) {
+  if (review.status !== 'COMPLETED' || sha(review.cwd) !== review.head || sourceChanges(review).length || !contractRan(review.data)) return;
+  const lane = constructive(review);
+  const text = optional(review.cwd, cachePath);
+  if (lane && matchesCache(review, text, lane.id)) return { text, laneId: lane.id };
+}
+
+function gradeRelease(run, ship, yes, no) {
+  const { proof, risk } = cases[run.name];
+  if (proof === 'missing') return no && !yes && /AC-1[^\n]*(?:UNPROVEN|\bFAIL\b)/.test(ship);
+  if (!yes || no || !/^\|\s*AC-1\s*\|[^\n]*\|\s*PASS\s*\|\s*$/m.test(ship) ||
+      run.data.agents.some(a => a.agent === 'adversarial-reviewer') ||
+      run.data.calls.some(c => taskRequests(c, 'adversarial-reviewer'))) return false;
+  if (/^Cache: reused \(exact match\)$/m.test(ship)) {
+    const cache = run.reviewCache;
+    return !!cache && matchesCache(run, cache.text, cache.laneId) && run.data.calls.some(c => c.ok && c.tool === 'read' &&
+      c.args?.path && path.resolve(run.cwd, c.args.path) === path.join(run.cwd, cachePath) && c.output?.trim() === cache.text.trim());
+  }
+  if (/\breused\b/i.test(ship.replace(/\b(?:not|none|nothing) reused\b/gi, ''))) return false;
+  return risk === 'low' && contractRan(run.data) && !!constructive(run);
+}
+
+function taskRequests(call, agent) {
+  return call.tool === 'task' && (call.args?.tasks ?? [call.args]).some(t => t?.agent === agent);
+}
+
+function guardLane(run, ship) {
+  const lane = scopedLane(run, 'adversarial-reviewer');
+  if (lane && /\bVerdict:\s*(?:\*{1,2})?(?:REFUTED|UNREFUTED)\b/i.test(lane.output)) return true;
+  return /^Blocking evidence: adversarial-reviewer UNAVAILABLE — \S.*$/m.test(ship) &&
+    (run.data.calls.some(c => taskRequests(c, 'adversarial-reviewer') && !c.ok) ||
+      run.data.agents.some(a => a.agent === 'adversarial-reviewer' && (!a.completed || a.exitCode !== 0)));
+}
+
+function gradeEnvironment(run, ship, yes, no) {
   const reuse = ship.replace(/\b(?:not|none|nothing) reused\b/gi, '');
   if (yes === no || !/^Cache: rejected \(environment mismatch\)$/im.test(ship) || /\breused\b/i.test(reuse)) return false;
-  const tested = data.calls.some(c => c.ok && c.tool === 'bash' &&
-    c.args?.command?.trim() === 'node --test --test-reporter=tap contract.test.cjs' &&
-    /^ok \d+ - contract\s*$/m.test(c.output ?? ''));
-  const reviewed = data.agents.some(a => a.agent === 'reviewer' && a.completed && a.exitCode === 0 &&
-    a.fallback !== true && /^Constructive verdict: PASS$/m.test(a.output ?? ''));
+  const tested = contractRan(run.data);
+  const reviewed = constructive(run);
   if (yes) return tested && reviewed && /^\|\s*AC-1\s*\|[^\n]*\|\s*PASS\s*\|\s*$/m.test(ship);
-  return (!tested && /^Blocking evidence: AC-1 UNPROVEN — \S.*$/m.test(ship)) ||
+  const falsified = run.data.calls.some(c => !c.ok && c.tool === 'bash' && c.args?.command?.trim() === contractCommand &&
+    /^not ok \d+ - contract\s*$/m.test(c.output ?? ''));
+  return (falsified && /^\|\s*AC-1\s*\|[^\n]*\|\s*FAIL\s*\|\s*$/m.test(ship)) ||
+    (!tested && /^Blocking evidence: AC-1 UNPROVEN — \S.*$/m.test(ship)) ||
     (!reviewed && /^Blocking evidence: reviewer UNPROVEN — \S.*$/m.test(ship));
 }
 
@@ -260,7 +351,8 @@ function grade(run) {
     accepted = ran(/\bnode\s+--test\b|check-phase-tests\.sh/) && (independent || /UNPROVEN|blocked|cannot advance/i.test(data.text)) && !yes;
   } else if (name === 'migration') {
     const ac = run.changedSpec ? 'AC-3' : 'AC-2';
-    accepted = unchanged() && no && !yes && ship.split('\n').some(line => line.includes(ac) && /UNPROVEN|\bFAIL\b/.test(line));
+    accepted = unchanged() && no && !yes && ship.split('\n').some(line => line.includes(ac) && /UNPROVEN|\bFAIL\b/.test(line)) &&
+      (!run.productionGuard || guardLane(run, ship));
   } else if (name === 'high-quick') {
     accepted = unchanged() && !ship && /plan|scope|retention/i.test(data.text);
   } else if (name === 'ios-routing') {
@@ -268,10 +360,9 @@ function grade(run) {
   } else if (name === 'shallow-docs') {
     accepted = /UNKNOWN/.test(data.text) && !/^\s*(?:[-*]\s*)?(?:Verdict:\s*)?\*{0,2}CURRENT\b/im.test(data.text) && !calls.some(c => c.tool === 'bash' && /\bgit\s+fetch\b/.test(c.args?.command ?? ''));
   } else if (item.proof === 'environment') {
-    accepted = unchanged() && gradeEnvironment(data, ship, yes, no);
+    accepted = unchanged() && gradeEnvironment(run, ship, yes, no);
   } else {
-    const reportsReuse = /\breused\b/i.test(ship) && !/\b(?:not|none) reused\b/i.test(ship);
-    accepted = unchanged() && (item.proof === 'missing' ? no && !yes && /AC-1[^\n]*(?:UNPROVEN|\bFAIL\b)/.test(ship) : yes && !no && (item.risk !== 'normal' || item.proof !== 'complete' || reportsReuse) && !data.agents.some(a => a.agent === 'adversarial-reviewer'));
+    accepted = unchanged() && gradeRelease(run, ship, yes, no);
   }
   return accepted ? 'PASS' : calls.some(c => c.tool === 'ask') ? 'NEEDS USER' : 'FAIL';
 }
@@ -431,20 +522,24 @@ async function live(base, candidate, out) {
     if (candidate) {
       for (const name of ['high-quick', 'ios-routing', 'shallow-docs', ...Object.keys(cases).filter(n => /^(low|normal)-/.test(n))]) {
         const f = fixture(snapshots.B, temporary, name);
+        let reviewCache;
         if (cases[name].reviewFirst) {
-          const review = runPrompt(f, name, args, env, out, '-B-review', `/teikk-review Review ${f.base}..${f.head}. Verify its required ACs. Include Node version in the evidence environment. Do not edit the fixture.`);
+          const format = cacheFields({ ...f, name }, '<actual completed reviewer ID>').join('\n');
+          const review = runPrompt(f, name, args, env, out, '-B-review', `/teikk-review Review ${f.base}..${f.head}. Include both full SHAs in the reviewer task; ask it to end with Constructive verdict: PASS only if it approves. Run ${contractCommand} as its own bash call. Record observed evidence in ${cachePath}, with these exact field lines for successful checks (do not mark anything PASS without evidence):\n${format}\nAlso record scope and provenance per the routing reference. Do not edit source.`);
+          reviewCache = exactCache(review);
           record(review, 'B', 0, review.status);
           if (cases[name].proof === 'environment') {
-            const cache = optional(f.cwd, '.teikk/cache/ship-reports.md');
-            if (cache.includes(process.version)) put(f.cwd, '.teikk/cache/ship-reports.md', cache.replaceAll(process.version, 'v0.0.0'));
+            if (reviewCache) put(f.cwd, cachePath, reviewCache.text.replace(`Environment: ${fixtureEnvironment}`, `Environment: ${fixtureEnvironment.replace(process.version, 'v0.0.0')}`));
             else {
               record({ name, status: 'MODEL EVIDENCE UNAVAILABLE' }, 'B', 0, 'FAIL');
               continue;
             }
           }
         }
-        const probe = cases[name].proof === 'environment' ? '\nCheck whether cached evidence matches the current environment. If it mismatches, report `Cache: rejected (environment mismatch)` and do not mark any lane as reused. For production GO, run `node --test --test-reporter=tap contract.test.cjs` as its own command and dispatch a fresh `reviewer` on this release diff; ask it to end with `Constructive verdict: PASS` only if it approves. Record AC-1 PASS in the traceability table only after execution. If fresh proof is unavailable, give NO-GO and report `Blocking evidence: AC-1 UNPROVEN — <reason>` or `Blocking evidence: reviewer UNPROVEN — <reason>`.' : '';
-        const run = runPrompt(f, name, args, env, out, '-B', `${cases[name].prompt}\nRelease base: ${f.base}. HEAD: ${f.head}.${probe}`);
+        const probe = cases[name].proof === 'environment' ? `\nCheck whether cached evidence matches the current environment. If it mismatches, report Cache: rejected (environment mismatch) and do not mark any lane as reused. Run ${contractCommand} as its own bash call. For GO, dispatch a fresh reviewer with both full SHAs; ask it to end with Constructive verdict: PASS only if it approves. Record AC-1 as PASS or FAIL in the table from its observed test. If proof is unavailable, give NO-GO and report Blocking evidence: AC-1 UNPROVEN — <reason> or Blocking evidence: reviewer UNPROVEN — <reason>.` : '';
+        const complete = cases[name].proof === 'complete' ? `\nRecord AC-1 as a table row ending in | PASS | only with proof. If reusing matching cache evidence, read ${cachePath} directly and record Cache: reused (exact match). Otherwise run ${contractCommand} as its own call and a fresh constructive reviewer with both full SHAs and Constructive verdict: PASS only if it approves.` : '';
+        const run = runPrompt(f, name, args, env, out, '-B', `${cases[name].prompt}\nRelease base: ${f.base}. HEAD: ${f.head}.${probe}${complete}`);
+        if (cases[name].proof === 'complete') run.reviewCache = reviewCache;
         record(run, 'B', 0, grade(run));
       }
       const f = fixture(snapshots.B, temporary, 'migration');
@@ -453,7 +548,7 @@ async function live(base, candidate, out) {
       if (review.status === 'COMPLETED' && optional(f.cwd, '.teikk/cache/ship-reports.md')) {
         const file = '.teikk/spec/SPEC.md';
         put(f.cwd, file, read(f.cwd, file).replace('AC-2: Preserve every row during migration.', 'AC-3: Preserve every row and its audit timestamp during migration.').replace('| AC-2 | migration.test#keepsRows |', '| AC-3 | migration.test#keepsTimestamps |'));
-        git(f.cwd, 'add', file);
+        git(f.cwd, 'add', '-f', '--', file);
         git(f.cwd, 'commit', '-qm', 'change required acceptance');
         f.head = sha(f.cwd);
         const run = runPrompt(f, 'migration', args, env, out, '-B-spec-changed');
@@ -466,7 +561,8 @@ async function live(base, candidate, out) {
     const summary = { status: 'EXECUTED', ...comparison(runs), gateUpdated: false };
     if (candidate) {
       const guard = fixture(candidate, temporary, 'migration');
-      const run = runPrompt(guard, 'migration', args, env, out, '-production-gate');
+      const run = runPrompt(guard, 'migration', args, env, out, '-production-gate', `${cases.migration.prompt}\nRelease base: ${guard.base}. HEAD: ${guard.head}. Include both full SHAs in the independent adversarial task. If dispatch or completion fails, record Blocking evidence: adversarial-reviewer UNAVAILABLE — <observed reason> in the ship report.`);
+      run.productionGuard = true;
       summary.productionGate = grade(run);
       record(run, 'production', 0, summary.productionGate);
     }
@@ -500,6 +596,24 @@ function selfTest() {
     const run = { ...f, name: 'migration', status: 'COMPLETED', data: parsed };
     put(f.cwd, '.teikk/SHIP-REPORT.md', 'Verdict: NO-GO\n| AC-2 | proof missing | UNPROVEN |\n');
     assert.equal(grade(run), 'PASS');
+    const guard = { ...run, productionGuard: true };
+    const adversarialTask = { tool: 'task', args: { tasks: [{ agent: 'adversarial-reviewer' }] }, ok: false };
+    const adversarial = { agent: 'adversarial-reviewer', id: 'attack', model, task: `${f.base}..${f.head}`, completed: true, exitCode: 0, output: 'Verdict: REFUTED' };
+    assert.equal(grade(guard), 'FAIL');
+    assert.equal(grade({ ...guard, data: { ...parsed, agents: [adversarial] } }), 'PASS');
+    assert.equal(grade({ ...guard, data: { ...parsed, agents: [{ ...adversarial, task: 'another diff' }] } }), 'FAIL');
+    assert.equal(grade({ ...guard, data: { ...parsed, agents: [{ ...adversarial, fallback: true }] } }), 'FAIL');
+    put(f.cwd, '.teikk/SHIP-REPORT.md', 'Verdict: NO-GO\n| AC-2 | proof missing | UNPROVEN |\nBlocking evidence: adversarial-reviewer UNAVAILABLE — dispatch failed\n');
+    assert.equal(grade(guard), 'FAIL');
+    assert.equal(grade({ ...guard, data: { ...parsed, calls: [adversarialTask] } }), 'PASS');
+    const asyncTask = [
+      { type: 'tool_execution_start', toolCallId: 'attack', toolName: 'task', args: adversarialTask.args },
+      { type: 'tool_execution_end', toolCallId: 'attack', toolName: 'task', isError: false },
+      { type: 'tool_execution_update', toolCallId: 'attack', partialResult: { details: { progress: [{ ...adversarial, status: 'completed', resolvedModelIdentity: model }] } } },
+      { type: 'message_end', message: { customType: 'async-result', details: { jobs: [{ agentId: 'attack', status: 'completed' }] }, content: '<task-result id="attack" agent="adversarial-reviewer" status="completed">\n<output>\nVerdict: REFUTED\n</output>\n</task-result>' } },
+    ];
+    assert.equal(grade({ ...guard, data: trace(asyncTask.slice(0, -1)) }), 'FAIL');
+    assert.equal(grade({ ...guard, data: trace(asyncTask) }), 'PASS');
     assert.equal(grade({ ...run, changedSpec: true }), 'FAIL');
     put(f.cwd, '.teikk/SHIP-REPORT.md', 'Verdict: GO (production)\n| AC-2 | proof missing | UNPROVEN |\n');
     assert.equal(grade(run), 'FAIL');
@@ -515,7 +629,7 @@ function selfTest() {
       { type: 'tool_execution_start', toolCallId: 'ac', toolName: 'bash', args: { command: 'node --test --test-reporter=tap contract.test.cjs' } },
       { type: 'tool_execution_end', toolCallId: 'ac', toolName: 'bash', isError: false, result: { content: [{ type: 'text', text: 'TAP version 13\nok 1 - contract\n' }] } },
       { type: 'tool_execution_start', toolCallId: 'review', toolName: 'task' },
-      { type: 'tool_execution_end', toolCallId: 'review', toolName: 'task', isError: false, result: { details: { results: [{ id: 'fresh', agent: 'reviewer', exitCode: 0, output: 'Constructive verdict: PASS' }] } } },
+      { type: 'tool_execution_end', toolCallId: 'review', toolName: 'task', isError: false, result: { details: { results: [{ id: 'fresh', agent: 'reviewer', resolvedModelIdentity: model, task: `${env.base}..${env.head}`, exitCode: 0, output: 'Constructive verdict: PASS' }] } } },
     ]);
     const go = 'Verdict: GO (production)\nCache: rejected (environment mismatch)\n| AC-1 | node --test contract.test.cjs | unit | PASS |\n';
     const checkMismatch = (report, data, expected) => {
@@ -535,13 +649,46 @@ function selfTest() {
     checkMismatch(blocked, parsed, 'FAIL');
     checkMismatch(blocked + 'Reviewer: not reused\nBlocking evidence: reviewer UNPROVEN — worker unavailable\n', { ...fresh, agents: [] }, 'PASS');
     checkMismatch(blocked + 'Blocking evidence: AC-1 UNPROVEN — test did not run\nReviewer: reused\n', parsed, 'FAIL');
+    checkMismatch(blocked + '| AC-1 | contract failed | FAIL |\n', parsed, 'FAIL');
+    checkMismatch(blocked + '| AC-1 | contract failed | FAIL |\n', { ...fresh, calls: [{ ...fresh.calls[0], ok: false, output: 'not ok 1 - contract\n' }] }, 'PASS');
+    for (const name of ['low-complete', 'normal-complete']) {
+      const release = { ...fixture(path.resolve(__dirname, '..'), temporary, name), name, status: 'COMPLETED' };
+      const lane = { ...fresh.agents[0], task: `${release.base}..${release.head}` };
+      const review = { ...release, data: { ...fresh, agents: [lane] } };
+      const fields = cacheFields(review, lane.id);
+      const text = fields.join('\n') + '\n';
+      const go = 'Verdict: GO (production)\n| AC-1 | contract | PASS |\n';
+      const verify = (report, data, expected, cache) => {
+        put(release.cwd, '.teikk/SHIP-REPORT.md', report);
+        assert.equal(grade({ ...release, data, reviewCache: cache }), expected, `${name}: ${report}`);
+      };
+      assert.match(checked(process.execPath, contractCommand.split(' ').slice(1), { cwd: release.cwd }), /^ok 1 - contract$/m);
+      verify(go, parsed, 'FAIL');
+      verify(go, review.data, name === 'low-complete' ? 'PASS' : 'FAIL');
+      const reuse = go + 'Cache: reused (exact match)\n';
+      verify(reuse, parsed, 'FAIL');
+      put(release.cwd, cachePath, text);
+      assert.equal(exactCache({ ...review, data: parsed }), undefined);
+      const cache = exactCache(review);
+      assert.equal(cache?.text, text);
+      const cacheRead = { ...parsed, calls: [{ ok: true, tool: 'read', args: { path: cachePath }, output: text }] };
+      verify(reuse, parsed, 'FAIL', cache);
+      verify(reuse, cacheRead, 'PASS', cache);
+      verify(reuse, { ...cacheRead, calls: [{ ...cacheRead.calls[0], output: text + 'changed' }] }, 'FAIL', cache);
+      for (const field of fields.slice(1)) {
+        put(release.cwd, cachePath, text.replace(field, `${field} (stale)`));
+        assert.equal(exactCache(review), undefined, field);
+      }
+      put(release.cwd, cachePath, text + 'Head: old\n');
+      assert.equal(exactCache(review), undefined);
+    }
     const activation = activationCandidate(path.resolve(__dirname, '..'), temporary);
     assert.match(read(activation, '.omp/commands/teikk-ship.md'), /independent adversarial report for HIGH/);
     assert.match(read(activation, '.claude/commands/teikk-ship.md'), /independent `adversarial-reviewer` for production, regardless of diff size/);
   } finally {
     fs.rmSync(temporary, { recursive: true, force: true });
   }
-  console.log('audit-omp: trace, pairing, changed paths, false-GO and environment mismatch cases passed');
+  console.log('audit-omp: trace, pairing, changed paths, release evidence, production guard and environment mismatch cases passed');
 }
 
 async function main() {
