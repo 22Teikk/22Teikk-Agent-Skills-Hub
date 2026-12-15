@@ -9,12 +9,10 @@ Audits the **agent-skills workflow health** in your project. Writes `.teikk/DOCT
 **Checks:**
 1. Gitignore — `.teikk/` in managed block ✓/✗
 2. Manifest — `.teikk-agents-skills.json` present and valid ✓/✗
-3. Spec — `.teikk/SPEC.md` present and complete (all 8 sections) ✓/⚠/✗
-4. PROJECT.yaml — `.teikk/PROJECT.yaml` present ✓/⚠
-5. Mobile-mcp — configured if Android/E2E project ✓/⚠/skip
-6. E2E tooling — maestro/xcodebuild/flutter on PATH ✓/⚠/skip
-7. Tasks — plan.md and todo.md present ✓/⚠/skip
-8. Git tree — clean or dirty (informational) ✓/⚠
+3. Spec and project config — `.teikk/spec/SPEC.md` and `.teikk/spec/PROJECT.yaml`, with legacy root-level `.teikk/` fallbacks; checks structure, platform pack, command declarations and open questions.
+4. Workflow files — decisions log, `plan.md` and `todo.md` as applicable.
+5. Tooling — Android `mobile-mcp` configuration and opted-in E2E runner availability. Availability is not proof of a test run.
+6. Git tree — clean or dirty (informational).
 
 **Run when:**
 - Project feels broken or workflow output is missing
@@ -52,9 +50,8 @@ Diagnoses your **Claude Code configuration and performance**. Run this when a se
 **Typical troubleshooting flow:**
 
 1. Something feels wrong → Run `/teikk-doctor` first (quick project-level check)
-2. Doctor is green but you're still stuck → Run `/teikk-machine-audit` (diagnose the IDE/agent layer)
-3. Both green? → Issue is in your project code, not the workflow or environment
-4. Both red? → You have infrastructure + setup issues to fix first before resuming work
+2. Still stuck on Claude Code → Run `/teikk-machine-audit` for environment checks. On other harnesses, use their own diagnostics.
+3. Use findings to narrow the cause. A green report does not rule out an environment or workflow issue.
 
 **In a new project:**
 

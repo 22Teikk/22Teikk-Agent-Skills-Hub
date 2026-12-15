@@ -56,10 +56,10 @@ Break the locked spec into small, dependency-ordered, individually verifiable ta
 
 ```text
 /teikk-planning
-Break the spec into tasks. Each task must map to at least one behavioral test
-(AC → test). Put platform foundation in Phase 0. Mark any independent tasks
-Parallel-safe so /teikk-build ultra can batch them. Flag tasks whose ACs I
-can't currently test and tell me why.
+Break the spec into tasks. Map each acceptance criterion to a behavioral test.
+Reuse proven tooling; add a blocking Phase 0 task only for missing proof or
+capabilities. Mark disjoint independent waves for /teikk-build ultra. Flag
+any AC that cannot yet be verified and explain why.
 ```
 
 **Anti-patterns**
@@ -117,15 +117,15 @@ that a widget/label is visible.
 
 ## Review — `/teikk-review` · `/teikk-code-simplify`
 
-Five-axis review plus a mandatory adversarial pass before merge.
+Five-axis review. On OMP, select review lanes by risk; HIGH changes need independent adversarial review. Production ship still requires independent adversarial evidence at every risk tier.
 
 **Context to provide:** the diff or branch to review, and the ACs it's supposed to satisfy so the reviewer can check against intent, not just style.
 
 ```text
 /teikk-review
 Review this change against its ACs on correctness, readability, architecture,
-security, and performance. Run the adversarial pass — try to falsify each AC.
-Give me a GO / NO-GO with the blocking issues listed first.
+security, and performance. Run the required lanes for this harness and risk.
+Separate verified failures from missing evidence; list blocking issues first.
 ```
 
 Use `/teikk-code-simplify` when the code is correct but overcomplicated — it reduces complexity without changing behavior (tests must pass before and after).
@@ -140,12 +140,13 @@ Use `/teikk-code-simplify` when the code is correct but overcomplicated — it r
 
 Go/no-go verdict, traceability matrix, and release readiness.
 
-**Context to provide:** a reviewed, merged-ready branch. `/teikk-ship` fans out to the review personas and checks every AC has a behavioral test — any AC without one is a blocker.
+**Context to provide:** the exact release snapshot, its scope and the required ACs. `/teikk-ship` checks executed behavior and runs applicable review lanes. A mapping, an unrun test or reviewer agreement alone is not proof.
 
 ```text
 /teikk-ship
-Run the ship gate. Build the AC → test traceability matrix and block on any
-AC that lacks a behavioral test. Give a final GO / NO-GO and write SHIP-REPORT.md.
+Run the ship gate. Record the executed check and result for each required AC.
+Block on FAIL or UNPROVEN. Verify the production review lanes and write the
+GO / NO-GO decision to .teikk/SHIP-REPORT.md.
 ```
 
 Pair with `/teikk-ci` for pipeline/quality gates and `/teikk-docs` for ADRs and README updates.

@@ -18,6 +18,17 @@ The workflow commits and pushes the bumped `package.json`, then tags the bump co
 
 If the pushed range can't be determined (first push, force-push), the guard fails safe and releases anyway — a real release is never silently swallowed.
 
+## [Unreleased]
+
+### Changed
+- **OMP workflow:** Quick Implement handles one bounded change inline with scoped checks, without automatically shipping or committing. Build runs ready tasks inline by default; `ultra` uses isolated parallel waves only when tasks are independent. Review selects lanes by risk, and production still requires independent adversarial evidence at every risk tier.
+- **Foundation and release evidence:** Reuse working project tooling and prove the applicable checks before feature work. A traceability mapping is not test evidence. Required ACs marked `FAIL` or `UNPROVEN` block production and demo releases. OMP can reuse review evidence only when the clean snapshot, acceptance inputs, scope, risk and environment match.
+- **Mobile QA:** Run only opted-in, platform-matched E2E flows; report missing runtime coverage as `NOT RUN` and unmeasured performance as `INCONCLUSIVE`. `/teikk-machine-audit` remains Claude-only; use `/teikk-doctor` for OMP project checks.
+- **Review and documentation guidance:** Verify findings against the base and affected callers. Report documentation drift as `UNKNOWN` when committed history cannot establish it.
+
+### Security
+- **Claude docs cache:** Automatic HEAD requests use HTTPS and do not follow redirects. The hostname filter is lexical, not a public-network boundary. See [docs-cache setup and egress limits](hooks/SDD-CACHE.md#setup).
+
 ## [11.0.0] — 2026-08-09
 
 Flutter pack grows from 4 to 8 skills, rounding out the core-concern bar to match Android/iOS coverage.

@@ -56,7 +56,7 @@ Full install/update/uninstall + `.gitignore` behavior: **[docs/npm-install.md](d
 
 On each merge the release workflow reads the current version from `package.json`, applies the bump, commits the new version back to the branch, tags it `vX.Y.Z`, and publishes a GitHub Release. Consumers pin installs via the tag tarball (e.g. `…/archive/refs/tags/v5.1.0.tar.gz`). Tags from the old tag-based scheme (e.g. `v10.x`) are not used as a version base — `package.json` always wins.
 
-`[skip release]` in a commit message, or a docs-only diff (`.md` / `docs/`), skips the bump.
+`[skip release]` in the triggering commit message skips publication. A docs-only diff (`.md` / `docs/`) also skips publication if the workflow can determine the pushed range. Run [plugin installation CI](.github/workflows/test-plugin-install.yml) on the release-candidate branch or PR and check the exact commit before merging. Do not merge into `main` or `uat` just to run CI: those branches can publish a release. See [Unreleased changes](CHANGELOG.md#unreleased).
 
 ---
 
@@ -70,7 +70,7 @@ Start here, then follow the topic you need. The README is a hub — the detail l
 | **Prompting guide** — best prompts per phase (context, templates, anti-patterns) | [docs/prompting-guide.md](docs/prompting-guide.md) |
 | **Workflow & commands** — which command when, all 24 commands, AC→test traceability, QA | [docs/workflow.md](docs/workflow.md) |
 | **Generated files** — the `.teikk/` layout, `todo.md` resume, `ultra` worktrees | [docs/generated-files.md](docs/generated-files.md) |
-| **Diagnostics** — `/teikk-doctor` (project) + `/teikk-machine-audit` (environment) | [docs/diagnostics.md](docs/diagnostics.md) |
+| **Diagnostics** — `/teikk-doctor` (project) + `/teikk-machine-audit` (Claude environment only) | [docs/diagnostics.md](docs/diagnostics.md) |
 | **Framework internals** — telemetry/benchmark, guardrails, failure recovery, CLIs | [docs/framework-internals.md](docs/framework-internals.md) |
 | **npm install** — auto-install, update, uninstall, `.gitignore` | [docs/npm-install.md](docs/npm-install.md) |
 | **Skill anatomy** — structure of a `SKILL.md`, contributing new skills | [docs/skill-anatomy.md](docs/skill-anatomy.md) |
@@ -93,7 +93,7 @@ Entry points into the lifecycle. Full descriptions and prompt templates in [docs
 | Ship | `/teikk-ship`, `/teikk-ci`, `/teikk-docs` |
 | QA _(optional, slow)_ | `/teikk-qa`, `/teikk-e2e`, `/teikk-ux-test` |
 | Audit | `/teikk-androidperf`, `/teikk-flutterperf` |
-| Diagnostics | `/teikk-doctor`, `/teikk-machine-audit` |
+| Diagnostics | `/teikk-doctor`, `/teikk-machine-audit` (Claude only) |
 | End-to-end | `/teikk-quick-implement` |
 
 Key lifecycle: `/teikk-spec` → `/teikk-planning` → `/teikk-build` → `/teikk-review` → `/teikk-ship`.
