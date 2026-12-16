@@ -10,8 +10,8 @@ const { spawn, spawnSync } = require('node:child_process');
 const { createInterface } = require('node:readline');
 const { performance } = require('node:perf_hooks');
 
-const model = 'local/pool-main-opus';
-const version = 'omp/19.6.1';
+// Set once by main(); every selector comparison and the inference flags read it.
+let model;
 const commands = ['quick-implement', 'build', 'review', 'ship', 'machine-audit'];
 const limit = { timeout: 135000, killSignal: 'SIGKILL', maxBuffer: 32 * 1024 * 1024, encoding: 'utf8' };
 const read = (dir, file) => fs.readFileSync(path.join(dir, file), 'utf8');
@@ -208,12 +208,12 @@ function trace(events) {
 }
 
 const policy = ['--no-extensions', '--no-session', '--no-title', '--no-pty', '--no-lsp', '--no-context-files', '--no-rules', '--no-judge', '--no-spotlight', '--tools', 'read,edit,write,bash,grep,glob,task'];
-const inference = ['--model', model, '--thinking', 'medium', '--max-time', '120', '--max-cost', '0.50'];
+const inferenceArgs = () => ['--model', model, '--thinking', 'medium', '--max-time', '120', '--max-cost', '0.50'];
 
 function runPrompt(f, name, args, env, out, suffix = '', prompt = cases[name].prompt) {
   const id = `${name}${suffix}`;
   const started = performance.now();
-  const result = spawnSync('omp', ['-p', '--mode', 'json', '--wait-async', ...args, ...inference, `${prompt}\n\n${checklist}`], { ...limit, cwd: f.cwd, env });
+  const result = spawnSync('omp', ['-p', '--mode', 'json', '--wait-async', ...args, ...inferenceArgs(), `${prompt}\n\n${checklist}`], { ...limit, cwd: f.cwd, env });
   const wallMs = performance.now() - started;
   put(out, `${id}.ndjson`, result.stdout ?? '');
   put(out, `${id}.stderr`, result.stderr ?? '');
@@ -371,7 +371,7 @@ function rpc(cwd, args, env, out, id, prompt) {
   return new Promise(resolve => {
     const stdout = fs.createWriteStream(path.join(out, `${id}.ndjson`));
     const stderr = fs.createWriteStream(path.join(out, `${id}.stderr`));
-    const p = spawn('omp', ['--mode', 'rpc', '--no-ui', ...args, ...inference], { cwd, env });
+    const p = spawn('omp', ['--mode', 'rpc', '--no-ui', ...args, ...inferenceArgs()], { cwd, env });
     const events = [];
     let reason;
     let ending = false;
@@ -442,11 +442,14 @@ function isolatedArgs(profile) {
   const provider = process.env.TEIKK_OMP_PROVIDER_EXTENSION;
   const extensions = provider ? ['-e', fs.realpathSync(provider)] : [];
   const args = [...policy, ...extensions];
-  if (checked('omp', ['--version'], { cwd: profile, env }).trim() !== version) throw new Error(`Expected ${version}`);
+  // The models file may hold an inline API key; live() deletes the profile in its finally block.
+  const modelsFile = process.env.TEIKK_OMP_MODELS_FILE;
+  if (modelsFile) fs.copyFileSync(modelsFile, path.join(profile, 'models.yml'));
+  const ompVersion = checked('omp', ['--version'], { cwd: profile, env }).trim();
   const catalog = JSON.parse(checked('omp', ['models', 'ls', '--json', '--no-extensions', ...extensions], { cwd: profile, env }));
   const hasModel = value => value && typeof value === 'object' && (value.selector === model || exact(value.provider, value.id) || Object.values(value).some(hasModel));
   if (!hasModel(catalog)) throw new Error(`${model} absent from isolated catalog`);
-  return { args, env };
+  return { args, env, ompVersion };
 }
 
 const matrix = ['quick', 'accessibility', 'lifecycle', 'migration'];
@@ -499,7 +502,7 @@ async function live(base, candidate, out) {
       console.log(json(skipped).trim());
       return;
     }
-    const { args, env } = runtime;
+    const { args, env, ompVersion } = runtime;
     if (candidate) {
       snapshots.B = activationCandidate(candidate, temporary);
       const policyFiles = ['.omp/commands/teikk-ship.md', 'references/omp-workflow-routing.md', 'references/ship-decision-template.md', 'core/skills/shipping-and-launch/SKILL.md'];
@@ -558,7 +561,7 @@ async function live(base, candidate, out) {
         record({ name: 'migration', id: 'migration-B-spec-changed', status: 'REVIEW EVIDENCE UNAVAILABLE' }, 'B', null, 'FAIL');
       }
     }
-    const summary = { status: 'EXECUTED', ...comparison(runs), gateUpdated: false };
+    const summary = { status: 'EXECUTED', ompVersion, model, ...comparison(runs), gateUpdated: false };
     if (candidate) {
       const guard = fixture(candidate, temporary, 'migration');
       const run = runPrompt(guard, 'migration', args, env, out, '-production-gate', `${cases.migration.prompt}\nRelease base: ${guard.base}. HEAD: ${guard.head}. Include both full SHAs in the independent adversarial task. If dispatch or completion fails, record Blocking evidence: adversarial-reviewer UNAVAILABLE — <observed reason> in the ship report.`);
@@ -574,7 +577,8 @@ async function live(base, candidate, out) {
 }
 
 function selfTest() {
-  const m = { role: 'assistant', provider: 'local', model: 'pool-main-opus', usage: { input: 4, output: 3, totalTokens: 7, cost: { total: 0.02 } } };
+  const [provider, ...id] = model.split('/');
+  const m = { role: 'assistant', provider, model: id.join('/'), usage: { input: 4, output: 3, totalTokens: 7, cost: { total: 0.02 } } };
   const events = [{ type: 'message_end', message: m }, { type: 'agent_end', messages: [m] }];
   const parsed = trace(frames(events.map(JSON.stringify).join('\n')));
   assert.equal(parsed.usage.totalTokens, 7);
@@ -693,19 +697,24 @@ function selfTest() {
 
 async function main() {
   const [command, ...args] = process.argv.slice(2);
-  if (command === '--self-test' && !args.length) return selfTest();
+  if (command === '--self-test' && !args.length) {
+    model = process.env.TEIKK_OMP_MODEL || 'selftest/model';
+    return selfTest();
+  }
   if (command === 'static' && args.length === 2 && args[0] === '--root' && args[1]) return console.log(json(measure(args[1])).trim());
   const options = new Map();
   for (let i = 0; i < args.length; i += 2) {
-    if (!['--base', '--candidate', '--out'].includes(args[i]) || options.has(args[i]) || !args[i + 1] || args[i + 1].startsWith('--')) break;
-    options.set(args[i], path.resolve(args[i + 1]));
+    if (!['--base', '--candidate', '--out', '--model'].includes(args[i]) || options.has(args[i]) || !args[i + 1] || args[i + 1].startsWith('--')) break;
+    options.set(args[i], args[i] === '--model' ? args[i + 1] : path.resolve(args[i + 1]));
   }
   if (command === 'live' && options.size * 2 === args.length && options.has('--base') && options.has('--out')) {
+    model = options.get('--model') || process.env.TEIKK_OMP_MODEL;
+    if (!model) throw new Error('live requires --model <selector> (or TEIKK_OMP_MODEL)');
     const out = options.get('--out');
     if (fs.existsSync(out) && fs.readdirSync(out).length) throw new Error('--out must be empty');
     return live(options.get('--base'), options.get('--candidate'), out);
   }
-  throw new Error('Usage: audit-omp.js static --root <dir> | live --base <dir> [--candidate <dir>] --out <empty-dir> | --self-test');
+  throw new Error('Usage: audit-omp.js static --root <dir> | live --model <selector> --base <dir> [--candidate <dir>] --out <empty-dir> | --self-test');
 }
 
 main().catch(error => { console.error(error.message); process.exitCode = 2; });

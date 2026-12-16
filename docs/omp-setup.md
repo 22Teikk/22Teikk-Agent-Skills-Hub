@@ -151,6 +151,18 @@ find .omp/agents -maxdepth 1 -name '*.md' | wc -l    # Expect: 7+ (core + platfo
 
 File counts check installation only. To smoke-test discovery, run `/teikk-doctor` in OMP and inspect `.teikk/DOCTOR.md`. A doctor report does not prove review workers or QA ran.
 
+### Runtime audit (maintainers)
+
+`scripts/audit-omp.js` compares two checkouts of this repo against a real `omp` run. Live runs cost money (each run is capped at `--max-cost 0.50`).
+
+```bash
+node scripts/audit-omp.js static --root .                 # command/persona counts only, no model
+node scripts/audit-omp.js --self-test                     # offline unit checks of the grader
+node scripts/audit-omp.js live --model <selector> --base <dir> [--candidate <dir>] --out <empty-dir>
+```
+
+`live` needs `--model <provider/id>` (or `TEIKK_OMP_MODEL`); it runs in an isolated profile and records `omp --version` and the model in `runtime.json`. If the model lives in your own `models.yml`, set `TEIKK_OMP_MODELS_FILE=<path>`; the file is copied into the temporary profile (it may contain an API key) and deleted when the run ends. `TEIKK_OMP_PROVIDER_EXTENSION` loads a provider extension when the model needs one.
+
 To update after framework releases:
 
 ```bash
