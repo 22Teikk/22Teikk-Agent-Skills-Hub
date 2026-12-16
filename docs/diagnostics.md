@@ -4,7 +4,7 @@ Both commands are **standalone, opt-in, not part of the core DEFINE→SHIP workf
 
 ## `/teikk-doctor` — Project setup audit
 
-Audits the **agent-skills workflow health** in your project. Writes `.teikk/DOCTOR.md` with a pass/warn/fail checklist.
+Audits the **agent-skills workflow health** in your project. The command runs `node scripts/doctor.js` (installed with the other shared scripts), which writes `.teikk/DOCTOR.md` with a pass/warn/fail checklist and exits 1 only on a failed check. It also works standalone in CI.
 
 **Checks:**
 1. Gitignore — `.teikk/` in managed block ✓/✗
