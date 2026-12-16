@@ -14,6 +14,12 @@ Select additional lanes by scope: built-in `security-reviewer` for auth/trust bo
 
 Production ship requires constructive review and an independent adversarial pass for **every risk tier**, plus applicable specialist and release checks. Valid evidence may satisfy a lane without repeating it. Demo shipping follows the separate ship decision template.
 
+## Lane dispatch
+
+Static lanes (`code-reviewer`, `security-auditor`, `adversarial-reviewer`, `value-critic`) are installed read-only: no bash, no MCP, no memory. Write the reviewed patch to `local://review-<head>.patch` and pass only base and head SHAs, scope, ACs, the SPEC/REQUEST paths and that patch path. Do not pass constructive conclusions or the implementer's notes to the adversarial lane.
+
+Execution lanes (`test-engineer`, `ui-ux-tester`, platform performance auditors) run with `task` `isolated: true` (or a temporary worktree at the reviewed HEAD) so they cannot change the checkout under review. Their evidence counts only when the main worktree was clean and HEAD unchanged before and after the lane. Record `Environment:` including shared build caches (for example `shared Gradle cache`).
+
 ## Exact-evidence reuse
 
 Use the existing `.teikk/cache/ship-reports.md`, not a new ledger. Before recording or reusing evidence, require an empty `git status --porcelain=v1 --untracked-files=all`; the cache must be ignored, never tracked or exempted from this check. Skip caching if it would dirty the checkout. Explicitly resolve the reviewed base and full HEAD. Phase `startSha` describes scope only. Unknown or ambiguous scope cannot produce reusable evidence.

@@ -820,6 +820,21 @@ function runOmpTarget() {
       !fs.lstatSync(path.join(tmp, '.omp', 'agents')).isSymbolicLink(),
       '.omp/agents should be a real directory, not a symlink',
     );
+    assert(!fs.existsSync(path.join(tmp, '.omp', 'agents', 'README.md')), 'README.md installed as an OMP agent');
+    assert(!fs.existsSync(path.join(tmp, '.omp', 'skills', 'machine-audit')), 'Claude-only machine-audit skill installed on OMP');
+    const ompAgents = path.join(tmp, '.omp', 'agents');
+    const reviewer = fs.readFileSync(path.join(ompAgents, 'code-reviewer.md'), 'utf8');
+    assert(/^mcp: none$/m.test(reviewer) && /^memory: false$/m.test(reviewer), 'OMP code-reviewer must run without MCP and memory');
+    assert(/^tools: read, find, grep, glob, lsp, ast_grep$/m.test(reviewer), 'OMP code-reviewer must be read-only');
+    const execLane = fs.readFileSync(path.join(ompAgents, 'test-engineer.md'), 'utf8');
+    assert(/^memory: false$/m.test(execLane) && !/^(tools|mcp):/m.test(execLane), 'OMP test-engineer keeps tools, drops memory');
+    for (const file of fs.readdirSync(ompAgents)) {
+      assert(!fs.readFileSync(path.join(ompAgents, file), 'utf8').includes('Model tier'), `Model tier hint left in .omp/agents/${file}`);
+    }
+    assert(
+      fs.readFileSync(path.join(REPO_ROOT, 'core', 'agents', 'code-reviewer.md'), 'utf8').startsWith('---\nname: code-reviewer'),
+      'portable persona source must stay host-neutral',
+    );
     for (const script of [
       'benchmark.js',
       'check-open-questions.sh',
