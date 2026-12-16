@@ -8,10 +8,16 @@ for path in .teikk/spec/SPEC.md .teikk/SPEC.md; do
 done
 [[ -n "$SPEC" ]] || { echo "✗ check-phase-build — no SPEC.md found"; exit 1; }
 
+# Labels are read only from "## Commands" so prose like "Build: Gradle 8.7" in Tech Stack is ignored.
+# SPECs without that heading fall back to a whole-file scan.
+SCOPED=$(awk '/^##[[:space:]]+Commands/ { print 1; exit }' "$SPEC")
+
 command_for() {
   local label="$1"
-  awk -v label="$label" '
-    $0 ~ "^[[:space:]]*" label ":[[:space:]]*" {
+  awk -v label="$label" -v scoped="${SCOPED:-0}" '
+    /^##[[:space:]]/ { in_cmds = (!scoped || $0 ~ /^##[[:space:]]+Commands/) }
+    BEGIN { in_cmds = !scoped }
+    in_cmds && $0 ~ "^[[:space:]]*" label ":[[:space:]]*" {
       line = $0
       sub("^[[:space:]]*" label ":[[:space:]]*", "", line)
       sub(/[[:space:]]+$/, "", line)

@@ -6,8 +6,11 @@ SPEC="$ROOT/.teikk/spec/SPEC.md"
 [[ -f "$SPEC" ]] || SPEC="$ROOT/.teikk/SPEC.md"
 [[ -f "$SPEC" ]] || { echo "✗ check-phase-tests — no SPEC.md found"; exit 1; }
 
-TEST=$(awk '
-  /^[[:space:]]*Test:[[:space:]]*/ {
+SCOPED=$(awk '/^##[[:space:]]+Commands/ { print 1; exit }' "$SPEC")
+TEST=$(awk -v scoped="${SCOPED:-0}" '
+  BEGIN { in_cmds = !scoped }
+  /^##[[:space:]]/ { in_cmds = (!scoped || $0 ~ /^##[[:space:]]+Commands/) }
+  in_cmds && /^[[:space:]]*Test:[[:space:]]*/ {
     line = $0
     sub(/^[[:space:]]*Test:[[:space:]]*/, "", line)
     sub(/[[:space:]]+$/, "", line)
