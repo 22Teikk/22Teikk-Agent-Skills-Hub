@@ -503,7 +503,8 @@ async function live(base, candidate, out) {
       return;
     }
     const { args, env, ompVersion } = runtime;
-    if (candidate) {
+    // The primary matrix audits the real candidate; the weakened-policy experiment is opt-in.
+    if (candidate && process.env.TEIKK_OMP_ACTIVATION === '1') {
       snapshots.B = activationCandidate(candidate, temporary);
       const policyFiles = ['.omp/commands/teikk-ship.md', 'references/omp-workflow-routing.md', 'references/ship-decision-template.md', 'core/skills/shipping-and-launch/SKILL.md'];
       report('activation-candidate', Object.fromEntries(policyFiles.map(file => [file, hash(read(snapshots.B, file))])));
