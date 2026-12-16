@@ -50,7 +50,7 @@ Identify the project stack before writing code: min SDK, Compose vs XML, archite
 - ktlint formatting applied
 - `runTest` + Turbine for coroutine/Flow unit tests
 - Compose UI tests with `ComposeTestRule`
-- ProGuard/R8 rules cover new classes
+- ProGuard/R8 rules cover new classes (audit with the official Google skill `r8-analyzer`)
 - No `context` references leaked into ViewModels
 
 ## Output Format

@@ -12,7 +12,7 @@ Read `.teikk/spec/SPEC.md` (fall back to `.teikk/SPEC.md`) for platform and `E2E
 
 ## Stage 2 — UI/UX testing
 
-Read and follow `ui-ux-tester`. Discover available UI tools for the platform before choosing one; do not install tools as part of QA. Exercise the scoped flows on the actual surface. Record untested flows, runtime accessibility gaps and device limitations as `NOT RUN`. Report defects with evidence and fixes.
+Read and follow `ui-ux-tester`. On Android, map each check to a connected tool with `android-e2e-maestro`'s `references/android-runtime-evidence.md` and save evidence under `.teikk/qa/`. Discover available UI tools for the platform before choosing one; do not install tools as part of QA. Exercise the scoped flows on the actual surface. Record untested flows, runtime accessibility gaps and device limitations as `NOT RUN`. Report defects with evidence and fixes.
 
 ## Arguments
 

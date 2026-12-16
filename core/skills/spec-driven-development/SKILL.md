@@ -122,6 +122,7 @@ When drafting the spec, the agent may hit moments where it doesn't have enough a
    Test: ./gradlew :app:testDebugUnitTest
    Lint: ./gradlew :app:lintDebug
    ```
+   Optionally add `Test (scoped): ./gradlew :<module>:test<Variant>UnitTest --tests '<Class>'` for a fast per-task loop (a template, not a gate; phase exit always runs full `Test:`).
 
 6. **Project Structure** — Where source code lives, where tests go, where docs belong.
    ```
@@ -168,7 +169,7 @@ Domain: [finance | health | auth | generic — drives references/domain-guardrai
 [Existing tools and scope-specific evidence — no PII in logs]
 
 ## Commands
-[Build:, Lint:, Test:, and Typecheck: if separate — full repo-root commands and target scope]
+[Build:, Lint:, Test:, and Typecheck: if separate — full repo-root commands and target scope. Optional: `Test (scoped): <single-class command>` for the per-task loop]
 
 ## Project Structure
 [Directory layout with descriptions]

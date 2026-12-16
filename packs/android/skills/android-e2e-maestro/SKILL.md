@@ -11,6 +11,8 @@ platform: android
 
 Maestro runs black-box user-journey tests on a real device or emulator. Flows live as YAML under `.teikk/maestro/flows/`. This skill is **opt-in** — not every project needs E2E. Use `/teikk-test` for TDD (unit + Compose component tests); use this skill only for critical multi-screen journeys.
 
+For runtime proof of non-Maestro criteria (layout, crash, accessibility, prefs/DB, dark mode/font scale/RTL) with PhoneDriver or Oh My Android MCP tools, follow `references/android-runtime-evidence.md`.
+
 ## When to Use
 
 - .teikk/SPEC.md or plan declares `E2E: Maestro` for one or more acceptance criteria.

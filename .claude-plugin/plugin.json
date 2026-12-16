@@ -18,6 +18,7 @@
     "./core/agents/adversarial-reviewer.md",
     "./packs/android/agents/android-performance-auditor.md",
     "./packs/android/agents/kotlin-specialist.md",
+    "./packs/android/agents/android-java-specialist.md",
     "./packs/ios/agents/swift-expert.md",
     "./packs/flutter/agents/flutter-expert.md",
     "./packs/flutter/agents/flutter-performance-auditor.md",

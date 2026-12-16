@@ -22,7 +22,7 @@
       "version": "1.0.0",
       "platform": "android",
       "dependsOn": [],
-      "description": "Configures Android dependency injection and build environments. Use when setting up Hilt injection, editing Gradle Kotlin DSL (KTS) build scripts, adding libraries to the Version Catalog, or defining GitHub Actions/Firebase App Distribution workflows."
+      "description": "Configures Android dependency injection and build environments. Use when setting up Hilt injection, editing Gradle Kotlin DSL (KTS) build scripts, or adding libraries to the Version Catalog. For CI use `deterministic-checks-setup` (`/teikk-ci`)."
     },
     {
       "name": "android-e2e-maestro",
@@ -57,7 +57,7 @@
       "version": "1.0.0",
       "platform": "android",
       "dependsOn": [],
-      "description": "Builds Android user interfaces using Kotlin and Jetpack Compose. Use when creating or modifying Compose screens, Composables, MVVM ViewModels, Navigation Compose routes, or loading images via Coil."
+      "description": "Builds Android user interfaces using Kotlin and Jetpack Compose. Use when creating or modifying Compose screens, Composables, MVVM ViewModels, or loading images via Coil. For recomposition performance use `jetpack-compose-performance`; for navigation use `navigation-3`."
     },
     {
       "name": "api-and-interface-design",
@@ -489,6 +489,12 @@
       "version": "1.0.0",
       "platform": "generic",
       "description": "Red-team reviewer who independently tries to falsify acceptance criteria and reports demonstrated failures or missing evidence. Use for the disconfirming pass in /teikk-review or /teikk-ship. Never approves."
+    },
+    {
+      "name": "android-java-specialist",
+      "version": "1.0.0",
+      "platform": "android",
+      "description": "Android Java specialist for View/XML UI with ViewBinding, MVVM with LiveData/RxJava/Executors, Hilt/Dagger DI, Room persistence, and JUnit/Mockito/Espresso tests. Use when building or reviewing Android feature code in Java, or in a legacy View-based codebase."
     },
     {
       "name": "android-performance-auditor",

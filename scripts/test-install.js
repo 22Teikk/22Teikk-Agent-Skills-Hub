@@ -886,6 +886,16 @@ function runOmpTarget() {
       fs.existsSync(path.join(tmp, '.omp', 'agents', 'kotlin-specialist.md')),
       'missing Android agent in .omp/agents after update',
     );
+    assert(
+      fs.existsSync(path.join(tmp, '.omp', 'agents', 'android-java-specialist.md')),
+      'missing android-java-specialist in .omp/agents after update',
+    );
+    assert(
+      fs.existsSync(
+        path.join(tmp, '.omp', 'skills', 'android-e2e-maestro', 'references', 'android-runtime-evidence.md'),
+      ),
+      'android-runtime-evidence.md not bundled into android-e2e-maestro',
+    );
 
     // Test clean uninstall
     const uninstall = spawnSync(

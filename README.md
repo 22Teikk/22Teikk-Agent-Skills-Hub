@@ -204,9 +204,8 @@ node scripts/decisions.js list --json   # machine-readable output
 core/skills/     24 platform-neutral workflow skills (SKILL.md each) — always installed
 core/agents/     7 platform-neutral personas (code-reviewer, adversarial-reviewer, test-engineer,
                  security-auditor, mobile-app-developer, ui-ux-tester, value-critic)
-packs/android/   10 Android skills (ui/data/di/test per Kotlin+Java + e2e-maestro + compose/xml animations) + 2 personas
-packs/android/   10 Android skills (ui/data/di/test per Kotlin+Java + e2e-maestro + compose/xml animations) + 2 personas
-                 (android-performance-auditor, kotlin-specialist)
+packs/android/   10 Android skills (ui/data/di/test per Kotlin+Java + e2e-maestro + compose/xml animations) + 3 personas
+                 (android-performance-auditor, kotlin-specialist, android-java-specialist)
 packs/ios/       4 iOS skills (ui/data/di/test) + swift-expert persona
 packs/flutter/   17 Flutter skills (ui/data/concurrency/di-and-build/testing/error-handling + state-riverpod/bloc/provider + navigation + networking + persistence + project-structure + theming + localization + e2e + animations) + 2 personas
                  (flutter-expert, flutter-performance-auditor)
