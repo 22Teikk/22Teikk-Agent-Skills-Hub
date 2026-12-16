@@ -72,7 +72,7 @@ derived from this evidence, not from memory. (Follow the read-only discipline of
 **Delegate the scan; keep the digest.** Mapping a codebase you have never seen
 is the single heaviest read in the whole workflow — and every file it touches is
 throwaway once the evidence is extracted. Apply `context-engineering`'s digest
-pattern: spawn `Explore` subagents for the evidence sweeps below (one per
+pattern: spawn host read-only search agents (OMP `scout`, Claude Code `Explore`) for the evidence sweeps below (one per
 concern, or grouped — architecture + structure, commands + CI, testing +
 observability), each returning only `path:line — fact` bullets plus a short
 pattern paragraph. **You** hold the evidence table and write the spec; the
@@ -314,7 +314,7 @@ recording, note it as a *reconstructed observation* — but the default is to sk
 
 - Writing `.teikk/spec/` files before presenting the `ASSUMPTIONS` block and getting confirmation.
 - Choosing an architecture instead of inheriting and naming the one the code already uses.
-- Guessing `domain`/`ci`/`e2e`/`platforms` instead of deriving them from evidence (or using `generic`/`none` when there is none).
+- Guessing `domain`/`ci`/`e2e`/`platform` instead of deriving them from evidence (or using `generic`/`none` when there is none).
 - Inventing `budgets`/`logging` for a generic project instead of omitting the blocks.
 - Marking an acceptance criterion proven without a real behavioral test behind it.
 - Saving with an unresolved `- [ ]` line in `## Open Questions`.
@@ -327,7 +327,7 @@ recording, note it as a *reconstructed observation* — but the default is to sk
 - [ ] Architecture is the inherited one, named from the source layout — not chosen at a gate.
 - [ ] The `ASSUMPTIONS` block was presented and the user confirmed/corrected before any file was written.
 - [ ] `.teikk/spec/SPEC.md` covers all nine areas; the Traceability Matrix maps existing tests to reconstructed ACs.
-- [ ] `.teikk/spec/PROJECT.yaml` matches the schema; `platforms` detected; `budgets`/`logging` are platform defaults for mobile and omitted for generic; `domain`/`ci`/`e2e` derived or `generic`/`none`; `model_tiers` blank.
+- [ ] `.teikk/spec/PROJECT.yaml` matches the schema; `platform` detected; `budgets`/`logging` are platform defaults for mobile and omitted for generic; `domain`/`ci`/`e2e` derived or `generic`/`none`; `model_tiers` blank.
 - [ ] `QUICKSTART.md` and `WORKFLOW.md` written verbatim (or skipped silently because they already existed).
 - [ ] `.teikk/spec/PROJECT-MAP.md` written with one section per code area.
 - [ ] Every `## Open Questions` line is `- [x]` or `- [~]` — no `- [ ]` remains.
