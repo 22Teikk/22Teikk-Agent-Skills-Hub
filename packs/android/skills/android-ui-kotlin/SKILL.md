@@ -1,6 +1,6 @@
 ---
 name: android-ui-kotlin
-description: Builds Android user interfaces using Kotlin and Jetpack Compose. Use when creating or modifying Compose screens, Composables, MVVM ViewModels, Navigation Compose routes, or loading images via Coil.
+description: Builds Android user interfaces using Kotlin and Jetpack Compose. Use when creating or modifying Compose screens, Composables, MVVM ViewModels, or loading images via Coil. For recomposition performance use `jetpack-compose-performance`; for navigation use `navigation-3`.
 version: 1.0.0
 platform: android
 ---
@@ -9,14 +9,14 @@ platform: android
 
 ## Overview
 
-Build high-quality, responsive, accessible, and performant Android user interfaces using Kotlin and Jetpack Compose. Adhere to MVVM + Clean Architecture, modern Compose states, type-safe Navigation Compose, and efficient image loading with Coil.
+Build high-quality, responsive, accessible, and performant Android user interfaces using Kotlin and Jetpack Compose. Adhere to MVVM + Clean Architecture, state hoisting, and efficient image loading with Coil. Recomposition tuning and navigation are covered by the official Google skills `jetpack-compose-performance` and `navigation-3` (install: `android skills add jetpack-compose-performance navigation-3`).
 
 ## When to Use
 
 - Use when developing user interfaces in Kotlin-based Android projects.
 - Use when creating new Compose screens or individual Composable components.
 - Use when setting up MVVM ViewModels that expose screen UI state.
-- Use when implementing application navigation using Navigation Compose.
+- For navigation, use the official Google skill `navigation-3`; for recomposition/jank analysis, use `jetpack-compose-performance`.
 - For motion and animation within Compose screens, use `compose-animations`.
 - Do NOT use when working on traditional Android projects built with Java or XML-only Layouts (use `android-ui-java` instead).
 
@@ -62,10 +62,10 @@ class TaskViewModel @Inject constructor(
 }
 ```
 
-### 2. State Hoisting & Recomposition Optimization
+### 2. State Hoisting
 - **State Hoisting**: Keep Composables stateless by passing state down and events up.
-- **Recomposition Optimization**: Use `@Stable` and `@Immutable` on domain/data classes passed to Composables. Use `remember` and `rememberSaveable` to cache values across recompositions.
 - **Use key in LazyLists**: Always use `key` inside `LazyColumn` or `LazyRow` to prevent unnecessary items recomposition.
+- Deeper recomposition optimization (stability, `derivedStateOf`, deferred reads): use `jetpack-compose-performance`.
 
 ```kotlin
 // Good: Stateless Composable with State Hoisting
@@ -107,31 +107,8 @@ fun TaskListContent(
 }
 ```
 
-### 3. Type-Safe Navigation Compose
-- Define destinations using type-safe routes (via `kotlinx.serialization` integration in Navigation Compose).
-
-```kotlin
-@Serializable
-object TaskListDestination
-
-@Serializable
-data class TaskDetailDestination(val taskId: String)
-
-@Composable
-fun AppNavHost(navController: NavHostController) {
-    NavHost(navController = navController, startDestination = TaskListDestination) {
-        composable<TaskListDestination> {
-            TaskListScreen(onNavigateToDetail = { id ->
-                navController.navigate(TaskDetailDestination(id))
-            })
-        }
-        composable<TaskDetailDestination> { backStackEntry ->
-            val detail: TaskDetailDestination = backStackEntry.toRoute()
-            TaskDetailScreen(taskId = detail.taskId)
-        }
-    }
-}
-```
+### 3. Navigation
+- Use the official Google skill `navigation-3` (type-safe destinations, back stacks, scenes, deep links). Reuse the project's existing navigation library if it is not Navigation 3; do not migrate unasked.
 
 ### 4. Efficient Image Loading with Coil
 - Use `AsyncImage` for asynchronous image loading. Configure crossfade, placeholders, and error fallbacks.
@@ -162,7 +139,7 @@ AsyncImage(
 
 - Composables containing direct database queries or repository calls.
 - Passing `ViewModel` instances to lower-level child Composables (violating state hoisting).
-- Not using `key` in `LazyColumn`/`LazyRow` items (causes performance issues).
+- Not using `key` in `LazyColumn`/`LazyRow` items (causes performance issues); further recomposition problems go to `jetpack-compose-performance`.
 - Modifying State Flow values directly from Compose UI without invoking a ViewModel function.
 - Hardcoded string values for user-visible UI text (use `stringResource(R.string.id)` instead).
 

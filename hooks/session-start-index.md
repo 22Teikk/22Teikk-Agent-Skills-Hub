@@ -12,7 +12,7 @@ Task arrives
     ├── Implementing code? ────────────→ incremental-implementation
     │   ├── Android (Kotlin)? ─────────→ android-ui-kotlin, compose-animations when motion is in scope,
     │   │                                android-data-and-concurrency-kotlin, android-di-and-build, kotlin-specialist
-    │   ├── Android (Java)? ───────────→ android-ui-java, android-data-and-concurrency-java
+    │   ├── Android (Java)? ───────────→ android-ui-java, android-data-and-concurrency-java, android-java-specialist
     │   ├── iOS? ──────────────────────→ agents/swift-expert (skill-stubs: ios-ui, ios-data, ios-di)
     │   ├── Flutter? ──────────────────→ agents/flutter-expert (skill-stubs: flutter-ui, flutter-data, flutter-di)
     │   └── Cross-cutting? ────────────→ api-and-interface-design, context-engineering,

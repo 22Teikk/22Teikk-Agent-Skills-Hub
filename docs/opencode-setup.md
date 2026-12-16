@@ -205,6 +205,7 @@ For Android, these files must exist:
 .opencode/skills/android-ui-kotlin/SKILL.md
 .opencode/skills/android-testing-and-benchmark-kotlin/SKILL.md
 .opencode/agents/kotlin-specialist.md
+.opencode/agents/android-java-specialist.md
 ```
 
 If commands or platform skills are missing, run from the project root:

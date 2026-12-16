@@ -10,6 +10,7 @@ Specialist personas that play a single role with a single perspective. Each pers
 | [test-engineer](test-engineer.md) | QA Engineer | Test-quality audit (bug-catching, not counting), coverage gaps | VERIFY |
 | [android-performance-auditor](android-performance-auditor.md) | Android Performance Engineer | App Startup, frame jank, memory profiling, benchmarks | VERIFY |
 | [kotlin-specialist](kotlin-specialist.md) | Android Kotlin Developer | Compose UI, coroutines/Flow, Hilt DI, Room — Android only | BUILD |
+| [android-java-specialist](android-java-specialist.md) | Android Java Developer | View/XML + ViewBinding, LiveData/RxJava/Executors, Hilt/Dagger, Room — Android Java only | BUILD |
 | [swift-expert](swift-expert.md) | iOS Swift Developer | SwiftUI, async/await, Core Data — iOS/macOS only | BUILD |
 | [flutter-expert](flutter-expert.md) | Flutter Developer | Cross-platform mobile widgets, Riverpod/BLoC, performance | BUILD |
 | [mobile-app-developer](mobile-app-developer.md) | Cross-platform Mobile Architect | Native vs cross-platform decisions, store readiness, shared patterns | DEFINE / SPEC |
@@ -23,7 +24,7 @@ Personas describe responsibilities; they do not switch models. On OMP, operator-
 | Tier | When a persona should self-classify here | Typical personas at this tier |
 |------|-------------------------------------------|-------------------------------|
 | `low` | Mechanical scan/audit work — coverage counting, flow enumeration, pattern matching against a known checklist | `test-engineer` (coverage scan), `ui-ux-tester` (flow enumeration) |
-| `medium` | Ordinary build/review reasoning — implementing a well-scoped task, reviewing a diff against known conventions | `code-reviewer`, `kotlin-specialist`, `swift-expert`, `flutter-expert`, `mobile-app-developer`, `android-performance-auditor` |
+| `medium` | Ordinary build/review reasoning — implementing a well-scoped task, reviewing a diff against known conventions | `code-reviewer`, `kotlin-specialist`, `android-java-specialist`, `swift-expert`, `flutter-expert`, `mobile-app-developer`, `android-performance-auditor` |
 | `high` | Reasoning that must resist plausible-but-wrong conclusions — adversarial falsification, security analysis with attacker framing | `security-auditor`, `adversarial-reviewer` |
 | `ultra` | Multi-hypothesis investigation, deep architecture tradeoffs, or any call the persona itself judges to need the strongest reasoning available — reserved for genuinely hard cases, not a default | Any persona, self-selected, rarely |
 
@@ -53,6 +54,7 @@ Pick this when you want one perspective on the current change and the user is in
 - "What tests are missing for the checkout flow?" → invoke `test-engineer` directly
 - "Audit startup time of the home activity" → invoke `android-performance-auditor` directly
 - "Build the settings screen with Compose" → invoke `kotlin-specialist` directly
+- "Build the settings screen in the existing Java/XML app" → invoke `android-java-specialist` directly
 - "Implement the onboarding flow in SwiftUI" → invoke `swift-expert` directly
 - "Fix the recomposition issue in the feed widget" → invoke `flutter-expert` directly
 - "Should we go native or Flutter for this feature?" → invoke `mobile-app-developer` directly

@@ -118,7 +118,7 @@ The `agents/` directory contains pre-configured agent personas. The 7 platform-n
 | `ui-ux-tester.md` | Exhaustive UI/UX flow testing (via `/teikk-ux-test`) |
 | `value-critic.md` | "Is this worth building?" scope + over-engineering critic |
 
-Platform packs add specialists — e.g. `android-performance-auditor.md` (App Startup / Frame Rendering audit via `/teikk-androidperf`), `kotlin-specialist.md`, `swift-expert.md`, `flutter-expert.md` — installed only for the matching `platform:`.
+Platform packs add specialists — e.g. `android-performance-auditor.md` (App Startup / Frame Rendering audit via `/teikk-androidperf`), `kotlin-specialist.md`, `android-java-specialist.md`, `swift-expert.md`, `flutter-expert.md` — installed only for the matching `platform:`.
 
 Load an agent definition when you need specialized review. For example, ask your coding agent to "review this change using the code-reviewer agent persona" and provide the agent definition.
 

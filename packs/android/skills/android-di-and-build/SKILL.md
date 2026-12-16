@@ -1,6 +1,6 @@
 ---
 name: android-di-and-build
-description: Configures Android dependency injection and build environments. Use when setting up Hilt injection, editing Gradle Kotlin DSL (KTS) build scripts, adding libraries to the Version Catalog, or defining GitHub Actions/Firebase App Distribution workflows.
+description: Configures Android dependency injection and build environments. Use when setting up Hilt injection, editing Gradle Kotlin DSL (KTS) build scripts, or adding libraries to the Version Catalog. For CI use `deterministic-checks-setup` (`/teikk-ci`).
 version: 1.0.0
 platform: android
 ---
@@ -9,15 +9,14 @@ platform: android
 
 ## Overview
 
-Standardize the build scripts, dependency management, continuous integration, and distribution processes. Configure type-safe, compile-time checked dependency injection using Hilt, maintain builds via Gradle KTS and Version Catalog, and automate testing/deployment using GitHub Actions and Firebase App Distribution.
+Standardize build scripts and dependency management. Configure type-safe, compile-time checked dependency injection using Hilt and maintain builds via Gradle KTS and Version Catalog. CI is owned by `deterministic-checks-setup` (`/teikk-ci`). AGP major upgrades and R8 tuning are covered by the official Google skills `agp-9-upgrade`, `r8-analyzer` and `r8-optimization-workflow` (install: `android skills add <id>`).
 
 ## When to Use
 
 - Use when configuring or modifying Dependency Injection (Hilt) bindings, modules, scopes, or entry points.
 - Use when adding, updating, or removing dependencies in the Version Catalog (`libs.versions.toml`).
 - Use when configuring Gradle build scripts (`build.gradle.kts` files).
-- Use when setting up or modifying GitHub Actions CI/CD workflows for Android.
-- Use when configuring automated APK/AAB distribution via Firebase App Distribution.
+- For CI workflows use `deterministic-checks-setup` (`/teikk-ci`); for AGP 9 migration use `agp-9-upgrade`; for shrinking/keep rules use `r8-analyzer` or `r8-optimization-workflow`.
 
 ## Core Process
 
@@ -94,36 +93,8 @@ dependencies {
 }
 ```
 
-### 3. CI/CD with GitHub Actions
-- Define build and test workflows in `.github/workflows/android.yml`.
-
-```yaml
-name: Android CI
-
-on:
-  push:
-    branches: [ main ]
-  pull_request:
-    branches: [ main ]
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          java-version: '17'
-          distribution: 'temurin'
-          cache: gradle
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
-      - name: Lint and Test
-        run: ./gradlew lint test
-      - name: Build Debug APK
-        run: ./gradlew assembleDebug
-```
+### 3. CI
+- Run `/teikk-ci` (skill `deterministic-checks-setup`) to derive the CI workflow from the project's proven local build/lint/test commands. Do not hand-write a workflow here.
 
 ## Common Rationalizations
 
@@ -147,4 +118,4 @@ jobs:
 - [ ] Centralized Version Catalog is used for all dependency definitions.
 - [ ] Hilt compiler completes with no dependency cycle errors.
 - [ ] Signing passwords and paths are loaded from local properties, not committed to git.
-- [ ] Continuous Integration (GitHub Actions) runs and compiles the project successfully.
+- [ ] If CI exists, it runs the same build/lint/test commands as the local gates (see `/teikk-ci`).
