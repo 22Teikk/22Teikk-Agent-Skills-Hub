@@ -8,7 +8,7 @@ Use `.teikk/tasks/todo.md` Current task, then its section in `plan.md`; resume `
 
 **Foundation gate:** Before starting or scheduling the first feature slice, require proven local checks for the affected scope, including `generic` projects. If checks are missing or unproven, add a blocking Phase 0 task to `plan.md` and `todo.md` if absent. Run `deterministic-checks-setup` for that task after the scaffold builds and outside parallel waves. Stop before feature work if proof is missing or the required Foundation work is outside approved scope. Missing CI alone does not block local setup.
 
-Single mode runs one task; `auto` runs ready tasks sequentially inline; `ultra` batches only declared, dependency-free, disjoint waves with native filesystem isolation. If none qualify, report sequential fallback. Never use a conversation checkpoint to roll back files.
+Single mode runs one task; `auto` runs ready tasks sequentially inline; `ultra` batches only declared, dependency-free, disjoint waves, one `task` worker per wave task with `isolated: true`; apply the returned patches in plan order. On a patch conflict stop and fall back to sequential. If no wave qualifies, report sequential fallback. Never use a conversation checkpoint to roll back files.
 
 Record the phase-start HEAD before the first task in `.teikk/tasks/phase-state.json` as `{ "Phase N": { "startSha": "<sha>" } }`. For each task, mark progress, verify its ACs, affected callers and edge cases, then record outcome and atomic task commit. Stop for failed or missing required evidence; do not mark failed work done. In a wave, integrate verified patches in dependency order and recheck affected behavior after integration. Do not revert user work or expand approval scope.
 

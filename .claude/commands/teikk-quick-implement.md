@@ -1,5 +1,5 @@
 ---
-description: Implement one task end-to-end with automatic context compaction — build, test, review, ship in one session
+description: Implement one bounded task and verify it in one session; hosts other than OMP also run review and a ship verdict
 ---
 
 Execute a single task from `.teikk/tasks/plan.md` through build → test → review → ship in one session.

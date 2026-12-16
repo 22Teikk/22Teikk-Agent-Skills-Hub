@@ -84,7 +84,7 @@ Only after the human confirms do you write Area 3. Record **both the chosen opti
 
 #### Research — auto-triggered inline (not a separate phase)
 
-When drafting the spec, the agent may hit moments where it doesn't have enough authoritative information to commit to a tech choice, architecture option, or domain handling. Instead of asking the user immediately (pushes research cost onto them) or guessing (locks in outdated patterns), spawn a Claude Code **`Explore` subagent** to read official docs and return a tight digest.
+When drafting the spec, the agent may hit moments where it doesn't have enough authoritative information to commit to a tech choice, architecture option, or domain handling. Instead of asking the user immediately (pushes research cost onto them) or guessing (locks in outdated patterns), spawn a host read-only search agent (OMP `scout`, Claude Code `Explore`) to read official docs and return a tight digest.
 
 **Auto-trigger conditions** — fire this when ANY of these is true:
 - A major tech choice is unfamiliar or hasn't been touched by this repo in >12 months (e.g. user named a library/version you're not 100% sure about)
@@ -99,10 +99,10 @@ When drafting the spec, the agent may hit moments where it doesn't have enough a
 - The same question has already been researched in this session (don't re-fetch what you have)
 
 **Mechanism** — same as Pattern 5 (`Research isolation`) in references/orchestration-patterns.md:
-- Spawn `Explore` (Haiku, read-only, denied write/edit tools) with a focused prompt: "Fetch official docs for X. Return: (1) recommended pattern for our use case, (2) known pitfalls / edge cases, (3) one URL per claim."
+- Spawn the read-only search agent (no write/edit tools; a small, cheap model is enough) with a focused prompt: "Fetch official docs for X. Return: (1) recommended pattern for our use case, (2) known pitfalls / edge cases, (3) one URL per claim."
 - The main agent reads the digest, folds citations into the relevant spec section (Tech Stack, Architecture, or Boundaries — not a separate "Research Notes" appendix that bloats the file), and only then asks the user the next decision question with evidence in hand.
 - Research never replaces the user-facing decision — it only arms the agent to ask better questions and anchor the spec in current best practice.
-- The `Explore` subagent is Haiku by design; the cost is small enough that one focused call per decision-point is fine, but **do not fan out multiple `Explore` calls in parallel for the same spec** — the digests get out of sync.
+- The search agent is cheap by design; one focused call per decision-point is fine, but **do not fan out multiple search agents in parallel for the same spec** — the digests get out of sync.
 
 **Cite in the spec body, not in a side appendix.** A citation in a "Research Notes" section that nobody reads is documentation theater. The citation belongs next to the decision it supports — e.g. under Tech Stack, after naming Hilt: `(https://developer.android.com/training/dependency-injection/hilt-android, fetched 2026-07-XX)`. Future readers see the source where they need it.
 
