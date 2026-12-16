@@ -60,7 +60,14 @@ try {
   expect('tests', 1, '', /must declare Test:/);
   fs.writeFileSync(spec, build + lint + 'Test: `  `\n');
   expect('tests', 1, '', /must declare Test:/);
-  console.log('test-phase-checks: 14 cases passed');
+  const prose = '# Spec\n\n## Tech Stack\nBuild: Gradle 8.7 (Kotlin DSL), AGP 8.5\nTest: JUnit 5\n\n## Commands\n';
+  fs.writeFileSync(spec, prose + build + lint + tests);
+  expect('build', 0, 'build\nlint', /passed/);
+  expect('tests', 0, 'test', /passed/);
+  // "Test (scoped):" must not shadow the full-suite "Test:" line.
+  fs.writeFileSync(spec, prose + build + lint + 'Test (scoped): bash ./check.sh scoped\n' + tests);
+  expect('tests', 0, 'test', /passed/);
+  console.log('test-phase-checks: 17 cases passed');
 } finally {
   fs.rmSync(root, { recursive: true, force: true });
 }
