@@ -19,13 +19,13 @@ Manage asynchronous operations, network communications, and database persistence
 - Use when designing network clients using Retrofit and OkHttp in Java.
 - Use when parsing JSON using Gson or Jackson.
 - Use when handling async actions using Java 8 `CompletableFuture`.
-- Do NOT use for Kotlin Coroutines, flows, or Kotlin Serialization (use `android-data-and-concurrency-kotlin` instead).
+- For Kotlin Coroutines, flows, or Kotlin Serialization, use `android-data-and-concurrency-kotlin` instead.
 
 ## Core Process
 
 ### 1. RxJava & Multithreading
 - **Thread Boundaries**: Fetch data on background threads (`Schedulers.io()`) and observe results on the UI thread (`AndroidSchedulers.mainThread()`).
-- **Disposables management**: Always add RxJava subscriptions to a `CompositeDisposable` and clear them in `onCleared()` (ViewModel) or `onDestroy()` (Activity/Fragment) to prevent memory leaks.
+- **Disposables management**: Add RxJava subscriptions to a `CompositeDisposable` and clear them in `onCleared()` (ViewModel) or `onDestroy()` (Activity/Fragment); an undisposed subscriber keeps the ViewModel or View alive and leaks memory.
 
 ```java
 public class TaskRepository {
@@ -101,57 +101,16 @@ CompletableFuture.supplyAsync(() -> taskDao.getTasksOnce(), Executors.newSingleT
     });
 ```
 
-### 4. Room In-Memory DAO Integration Tests (mandatory for the data layer)
+### 5. Room In-Memory DAO Integration Tests
 
-Mirrors the Kotlin requirement in `android-testing-and-benchmark-java`: the data layer must have **≥1 test against a real Room database**, not a mocked repository. A mock that returns the expected value and then asserts it proves nothing — it never touches SQL.
-
-```java
-@RunWith(AndroidJUnit4.class)
-public class TaskDaoTest {
-    private AppDatabase db;
-    private TaskDao dao;
-
-    @Before
-    public void setUp() {
-        db = Room.inMemoryDatabaseBuilder(
-            ApplicationProvider.getApplicationContext(), AppDatabase.class
-        ).allowMainThreadQueries().build();
-        dao = db.taskDao();
-    }
-
-    @After
-    public void tearDown() {
-        db.close();
-    }
-
-    @Test
-    public void insertThenQuery_returnsInsertedTask() {
-        TaskEntity entity = new TaskEntity("task-1", "Buy Milk", false);
-        dao.insertTask(entity);
-
-        List<TaskEntity> tasks = dao.getTasksFlowable().blockingFirst();
-        assertEquals(1, tasks.size());
-        assertEquals("Buy Milk", tasks.get(0).getTitle());
-    }
-}
-```
-
-This ensures the DAO SQL queries, column mappings, and `@Insert`/`@Query` annotations work correctly against a real SQLite engine.
-
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "I'll just subscribe without disposing because it finishes quickly" | If the user rotates the device or leaves the screen before the network/db request completes, the subscriber retains a reference to the View/ViewModel, causing severe memory leaks. |
-| "I can run short DB operations on the Main thread" | Even small DB operations can block the Main thread under write lock or heavy disk usage, resulting in skipped frames and ANRs. Enforce background thread processing. |
-| "Error consumers in RxJava are optional during testing" | An RxJava stream without an error consumer will throw an unhandled `OnErrorNotImplementedException`, crashing the app immediately if a network error occurs. |
+The data layer needs at least one test against a real in-memory Room database, because a mocked repository never touches SQL. See `android-testing-and-benchmark-java` for the example.
 
 ## Red Flags
 
 - Blocking main thread operations using `.blockingGet()` or `.get()` on RxJava/CompletableFuture.
 - Subscribing to RxJava observables in views or view models without adding to a `CompositeDisposable` that gets cleared.
 - Room query methods returning raw object models (e.g. `List<TaskEntity>`) running synchronously inside View classes.
-- Throwing exceptions inside RxJava streams without a proper error consumer.
+- Throwing exceptions inside RxJava streams without an error consumer (RxJava raises `OnErrorNotImplementedException` and the app crashes).
 - Hardcoded thread pool sizes instead of using standard schedulers or scoped executors.
 
 ## Verification

@@ -9,14 +9,14 @@ platform: android
 
 ## Overview
 
-Choose and review Android View-based animation APIs (XML, Java, Kotlin) for single properties, coordinated animators, layout transitions, MotionLayout scenes, and shared element screen transitions. Pick the **smallest API that matches the problem**: simple property targets first, then coordinated sets, then layout-aware transitions, then full MotionLayout for complex constraint-driven motion. Do not reach for MotionLayout when `ViewPropertyAnimator` or `TransitionManager` is sufficient.
+Choose and review Android View-based animation APIs (XML, Java, Kotlin) for single properties, coordinated animators, layout transitions, MotionLayout scenes, and shared element screen transitions. Pick the **smallest API that matches the problem**: simple property targets first, then coordinated sets, then layout-aware transitions, then full MotionLayout for complex constraint-driven motion. `ViewPropertyAnimator` or `TransitionManager` is often enough without MotionLayout.
 
 ## When to Use
 
 - Use when implementing or reviewing animations in View-based (XML layout) Android projects (Java or Kotlin).
 - Use when choosing between `ViewPropertyAnimator`, `ObjectAnimator`, `AnimatorSet`, `TransitionManager`, and `MotionLayout`.
 - Use when setting up shared element transitions between Activity or Fragment screens.
-- Do NOT use for Jetpack Compose UI (use `compose-animations` instead).
+- For Jetpack Compose UI, use `compose-animations` instead.
 
 ## Core Process
 
@@ -136,23 +136,11 @@ TransitionManager.go(sceneB, ChangeBounds().apply { duration = 400 })
 
 ### 6. Interpolator Selection
 
-| Motion feel | Interpolator |
-|---|---|
-| Natural deceleration (elements arriving) | `DecelerateInterpolator` |
-| Natural acceleration (elements leaving) | `AccelerateInterpolator` |
-| Overshoot a target, spring back | `OvershootInterpolator` |
-| Anticipate before moving, decelerate at end | `AnticipateOvershootInterpolator` |
-| Bounce at the end | `BounceInterpolator` |
-| Ease in and out (general-purpose) | `AccelerateDecelerateInterpolator` |
-| Material Design standard easing | `FastOutSlowInInterpolator` (from `androidx.interpolator`) |
-| Material Design enter easing | `LinearOutSlowInInterpolator` |
-| Material Design exit easing | `FastOutLinearInInterpolator` |
-
-Prefer Material interpolators from `androidx.interpolator.view.animation` for UI that follows Material Design.
+For UI that follows Material Design, prefer the interpolators in `androidx.interpolator.view.animation`: `FastOutSlowInInterpolator` (standard), `LinearOutSlowInInterpolator` (enter) and `FastOutLinearInInterpolator` (exit).
 
 ### 7. `MotionLayout` — Constraint-Driven Scene Animation
 
-Use **only** when the motion involves multiple views changing constraints across two or more states. Simpler layouts should use `TransitionManager` or `ViewPropertyAnimator`.
+Use it when the motion involves multiple views changing constraints across two or more states. Simpler layouts should use `TransitionManager` or `ViewPropertyAnimator`.
 
 ```xml
 <!-- res/layout/activity_motion.xml -->
@@ -236,21 +224,12 @@ startActivity(intent, options.toBundle())
 
 For **Fragment** shared elements, use `addSharedElement()` on the `FragmentTransaction`.
 
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "Using `MotionLayout` for a simple fade or slide is fine" | MotionLayout adds significant layout overhead for single-property motion. Use `ViewPropertyAnimator` or `TransitionManager`. |
-| "Calling `view.animate().alpha(0f)` hides the view from layout" | Alpha changes visual appearance, not layout visibility. Add `.withEndAction { view.visibility = View.GONE }` or use `TransitionManager`. |
-| "Starting a new `ObjectAnimator` automatically cancels the old one" | Running parallel ObjectAnimators on the same property causes glitching. Cancel the previous animator explicitly or use `ViewPropertyAnimator`. |
-| "Legacy View animations (`AnimationUtils.loadAnimation`) work the same as ObjectAnimator" | Legacy View animations only alter drawing pixels, not actual interactive View bounds or click targets. Always use Property Animators (`Animator`). |
-
 ## Red Flags
 
 - Using `MotionLayout` for simple single-view property animations.
 - View fading out via alpha animation without setting `visibility = GONE` at end action (leaves non-interactive ghost view in layout).
 - ObjectAnimators started repeatedly without canceling existing running instances.
-- Legacy `AnimationUtils` / `Animation` class used instead of property animators (`ObjectAnimator`, `ViewPropertyAnimator`).
+- Legacy `AnimationUtils` / `Animation` class used instead of property animators (`ObjectAnimator`, `ViewPropertyAnimator`); legacy animations move the drawing, not the view's bounds or click target.
 - Shared element transition failing because `android:transitionName` string values mismatch between source and destination.
 
 ## Verification

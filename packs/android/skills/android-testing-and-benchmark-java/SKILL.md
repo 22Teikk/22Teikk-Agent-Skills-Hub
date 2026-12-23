@@ -17,7 +17,7 @@ Perform unit testing, XML-based UI testing, and performance benchmarking on Java
 - Use when setting up mock objects and stubbing return values using Mockito in Java.
 - Use when designing UI tests for XML layout files, Activities, or Fragments using Espresso.
 - Use when configuring performance Benchmarks inside a Java-based app module.
-- Do NOT use for Kotlin-based project components, MockK, or Jetpack Compose UI tests (use `android-testing-and-benchmark-kotlin` instead).
+- For Kotlin components, MockK, or Jetpack Compose UI tests, use `android-testing-and-benchmark-kotlin` instead.
 
 ## Core Process
 
@@ -120,7 +120,7 @@ public class StartupBenchmark {
 
 ### 4. Room In-Memory DAO Integration Tests (Java)
 
-The data layer requires **≥1 test against a real Room database**, not a mocked repository. Use an in-memory database (fast, no disk I/O, isolated per test).
+The data layer needs at least one test against a real Room database, because a mocked repository never touches SQL. Use an in-memory database (fast, no disk I/O, isolated per test).
 
 ```java
 @RunWith(AndroidJUnit4.class)
@@ -154,19 +154,11 @@ public class TaskDaoTest {
 
 This is the test that catches money-as-`Double`: with `Double` columns the sum drifts; with `Long` minor units it is exact. See references/domain-guardrails.md for the finance rules.
 
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "Mockito mocks are enough, I don't need real device tests" | Mockito mocks can hide integration bugs. You need Espresso to verify that clicks trigger layouts and that XML files load without inflation crashes. |
-| "I'll test my RxJava flows using standard async calls in JUnit" | Java unit tests exit immediately before background threads (like Schedulers.io()) finish. You must override Schedulers to Schedulers.trampoline() or use TestObserver. |
-| "Writing Espresso tests takes too long because of UI updates" | Espresso handles synchronization with UI events automatically. Using it prevents regressions in critical user flows. |
-
 ## Red Flags
 
-- **Mock-verification tests** — mocking the component under test so it returns the expected value, then asserting that value. Tautological; counts as zero coverage.
-- **Boilerplate template tests** (`ExampleUnitTest` `2+2==4`, `ExampleInstrumentedTest` package check) left in the suite and counted as coverage — delete them.
-- Data layer "tested" only through mocked repositories, with no **Room in-memory** DAO test (`Room.inMemoryDatabaseBuilder(...)`) that inserts and asserts the exact queried/`SUM` value. The data layer needs ≥1 real-infrastructure test. See references/domain-guardrails.md.
+- Mock-verification tests: mocking the component under test so it returns the expected value, then asserting that value. This is tautological and counts as zero coverage.
+- Boilerplate template tests (`ExampleUnitTest` `2+2==4`, `ExampleInstrumentedTest` package check) left in the suite and counted as coverage; delete them.
+- Asynchronous RxJava code tested without overriding schedulers (`Schedulers.trampoline()`) or using `TestObserver`; the JUnit test exits before background threads finish.
 - Espresso tests containing manual `Thread.sleep` calls to wait for views (causes flakiness; use IdlingResources instead).
 - Missing `InstantTaskExecutorRule` rule when testing LiveData inside ViewModels (causes "Method getMainLooper not mocked" error).
 - Not calling `RxJavaPlugins.reset()` after completing tests that modified schedulers (causes cross-test contamination).

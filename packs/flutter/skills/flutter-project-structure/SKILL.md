@@ -23,7 +23,7 @@ The dependency rule is the contract that keeps the whole thing coherent: **prese
 - Use when deciding where a new file belongs (`lib/features/<feature>/...` vs `lib/core/` vs `lib/shared/`).
 - Use when defining or enforcing layer boundaries (who may import what).
 - Use when evaluating whether to split into a monorepo (melos, Dart pub workspaces).
-- Do NOT use for Android or iOS native (see the android/ios packs); do NOT use for widget-level composition (`flutter-ui`) or navigation structure (`flutter-navigation`).
+- Do not use for Android or iOS native (see the android/ios packs), or for widget-level composition (`flutter-ui`) or navigation structure (`flutter-navigation`).
 
 ## Core Process
 
@@ -128,20 +128,20 @@ PROMOTE when:                  KEEP in feature when:
 - it takes data as params     - it calls a feature repository/provider
 ```
 
-A widget that reads a provider from `features/auth/` cannot be shared — it is coupled to auth. Extract the pure presentation into `lib/shared/widgets/` and keep the stateful wrapper in the feature. Widgets in `lib/shared/` must be **stateless or parameter-driven** and must never import a feature.
+A widget that reads a provider from `features/auth/` cannot be shared — it is coupled to auth. Extract the pure presentation into `lib/shared/widgets/` and keep the stateful wrapper in the feature. Widgets in `lib/shared/` are stateless or parameter-driven and import no feature, otherwise sharing them drags that feature along.
 
 ### 5. Folder boundaries enforcement
 
 Boundaries are only real if they are enforced mechanically — a folder structure alone does not stop a `import 'features/tasks/data/task_repository_impl.dart'` inside a domain file:
 
-- **Import rules are the law:**
+- **Import rules:**
   - `presentation/` → may import `domain/` and `data/` (and `core/`, `shared/`).
-  - `domain/` → may import **only** Dart + `core/constants` + `core/utils` if they are pure. Never `data/`, never `presentation/`, never `dart:ui`, never `package:flutter/`.
-  - `data/` → may import `domain/` (the interfaces it implements) + `core/network` + its data-source packages (dio, drift, hive). Never `presentation/`.
-  - `lib/shared/` → may import `core/` and Flutter. Never a feature.
+  - `domain/` → may import only Dart + `core/constants` + `core/utils` if they are pure; no `data/`, `presentation/`, `dart:ui`, or `package:flutter/`, so it stays testable without Flutter.
+  - `data/` → may import `domain/` (the interfaces it implements) + `core/network` + its data-source packages (dio, drift, hive), but not `presentation/`.
+  - `lib/shared/` → may import `core/` and Flutter, but no feature.
   - `lib/app/` → the only place that imports everything, on purpose (composition root).
 - **Use `dart run custom_lint` or `very_good_analysis` with an `avoid_relative_lib_imports` / `depend_on_referenced_packages`-style rule set** to make cross-layer imports a compile/analyze failure, not a review comment. If you use `melos`, `melos exec -- dart analyze` checks every package from its own boundary.
-- **Never reach across features.** `features/tasks/presentation` must not import `features/auth/data`. Cross-feature data sharing goes through a use case exposed by the owning feature, or through `lib/core/` if it is truly generic.
+- **Keep features separate.** `features/tasks/presentation` does not import `features/auth/data`. Cross-feature data sharing goes through a use case exposed by the owning feature, or through `lib/core/` if it is truly generic.
 - Prefer **relative imports within a feature** and package imports across `lib/` zones — it makes the boundary visible in every import line.
 - Avoid circular feature dependencies by keeping shared contracts in the feature that owns the data, or promote the contract to `lib/core/` only when two features genuinely need it.
 
@@ -182,18 +182,6 @@ packages:
   - apps/*
   - packages/*
 ```
-
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "Our app is small, one folder per screen is fine" | One-folder-per-screen breaks down past ~5 features: files scatter across the tree and you jump between layers constantly. Feature-first costs nothing at 1 feature and scales from day one. |
-| "Layers-first (`lib/models`, `lib/screens`, `lib/services`) is cleaner" | Feature files end up scattered across global folders, and a feature change touches 3-4 unrelated directories. The 2026 standard puts the MVVM layers *inside* features. |
-| "I'll promote this widget to `lib/shared/` now — it'll definitely be reused" | Shared folders become God folders when they hold single-use widgets. Promote when a *second* feature uses it; until then it stays in the feature it serves. |
-| "The domain layer is overkill for this small app" | Even small apps benefit from repository interfaces — they make the data layer fakeable in tests, which the official Flutter architecture guidance rates as important. |
-| "We'll adopt melos now so we're future-proof" | Melos adds bootstrap/build overhead and indirection. It pays off only when 2+ apps or 5+ devs actually share code. Start single-package. |
-| "The folder structure is enough — everyone knows the rules" | A folder tree does not stop a domain file from importing a data class. Enforce the boundaries with lints so a violation fails `flutter analyze`, not code review. |
-| "I'll put this shared thing in `lib/core/`, it's close enough" | `lib/core/` is infrastructure. A widget or helper that references a feature belongs in the feature or in `lib/shared/`; core stays business-logic-free. |
 
 ## Red Flags
 

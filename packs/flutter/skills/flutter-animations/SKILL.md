@@ -17,8 +17,8 @@ Pick the **smallest animation API that matches the job**. Implicit widget animat
 - Use when implementing or reviewing any motion in a Flutter UI.
 - Use when choosing between `AnimatedContainer`, `AnimatedOpacity`, `AnimatedSwitcher`, `TweenAnimationBuilder`, `AnimationController`, `Hero`, staggered sequences, and `AnimatedList`.
 - Use when picking durations, `Curves`, and physics (spring) parameters.
-- Do NOT use for route/navigation transitions — that is `flutter-navigation` territory; this skill covers in-widget motion only.
-- Do NOT use for theming or design-token decisions — see `flutter-theming`.
+- Do not use for route/navigation transitions — that is `flutter-navigation` territory; this skill covers in-widget motion only.
+- Do not use for theming or design-token decisions — see `flutter-theming`.
 
 ## Core Process
 
@@ -80,7 +80,7 @@ TweenAnimationBuilder<double>(
 
 ### 3. Explicit: `AnimationController` + `AnimatedBuilder`
 
-Use when motion repeats, reverses, loops, or must be seeked by user input. The controller requires a `TickerProvider` (use `SingleTickerProviderStateMixin` for one controller, `TickerProviderStateMixin` for several) and **must be `dispose()`d**.
+Use when motion repeats, reverses, loops, or must be seeked by user input. The controller requires a `TickerProvider` (use `SingleTickerProviderStateMixin` for one controller, `TickerProviderStateMixin` for several) and needs `dispose()`, or its ticker leaks.
 
 ```dart
 class Pulse extends StatefulWidget { ... }
@@ -116,7 +116,7 @@ Pass the static `child` into `AnimatedBuilder` so only the scaled widget rebuild
 
 ### 4. `Hero` shared-element transitions
 
-`Hero` flies a widget between two routes. Requirements: **wrap matching widgets on both the source and destination routes**, tags must be **unique within each route**, and the widget tree must have a `MaterialApp` ancestor — the `Navigator`'s overlay runs the hero flight. No controller needed.
+`Hero` flies a widget between two routes. Requirements: wrap matching widgets on both the source and destination routes, keep tags unique within each route, and the widget tree must have a `MaterialApp` ancestor — the `Navigator`'s overlay runs the hero flight. No controller needed.
 
 ```dart
 // Source route
@@ -130,7 +130,7 @@ Disable flights in a subtree with `HeroMode(enabled: false, child: ...)` (e.g., 
 
 ### 5. Staggered animations
 
-One `AnimationController`, multiple `Tween`s, each gated by an `Interval` — never one controller per value. `Interval` is a curve whose `begin`/`end` (0.0–1.0) select the window of the controller's progress in which that animation runs.
+One `AnimationController`, multiple `Tween`s, each gated by an `Interval`; one controller per value would drift out of sync. `Interval` is a curve whose `begin`/`end` (0.0–1.0) select the window of the controller's progress in which that animation runs.
 
 ```dart
 late final AnimationController _controller = AnimationController(
@@ -189,18 +189,10 @@ _controller.animateWith(simulation);
 - **Opacity on large subtrees is expensive.** `AnimatedOpacity`/`FadeTransition` below full opacity creates a `saveLayer` (an offscreen render) per frame. Keep the faded subtree small, or animate a transform instead.
 - **Scope rebuilds.** Use `AnimatedBuilder`'s `child` parameter and transition widgets so a ticking controller rebuilds only the animated widgets, not the whole screen.
 
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "AnimatedOpacity hides the widget" | Below `opacity: 1.0` the subtree stays in the tree, in layout, and hit-testable. For true removal use `AnimatedSwitcher` or gate with an `if`. |
-| "I need an `AnimationController` for everything" | Implicit widgets cover most motion with zero lifecycle. Controllers add vsync/`dispose` obligations and leak if mishandled. |
-| "I'll animate `width`/`height` for a smooth expand" | Layout animation re-runs layout every frame and janks large subtrees. Prefer `ScaleTransition`/`Transform`, or `AnimatedSize` for simple auto-sizing cases. |
-| "`Hero` needs special setup" | `Hero` needs unique tags on both routes plus a `MaterialApp` ancestor — no controller, no `TickerProvider`. |
-| "Staggered means one controller per value" | One controller + `Interval` curves on multiple `Tween`s. Per-value controllers drift out of sync and cannot be reversed as a unit. |
-| "Animating opacity on the whole screen is fine" | Every frame under 1.0 opacity renders the entire subtree to an offscreen layer. Keep faded subtrees small. |
-
 ## Red Flags
+
+- `AnimatedOpacity` used to hide a widget: at zero opacity the subtree stays in the tree, in layout, and hit-testable. Remove it with `AnimatedSwitcher` or an `if`.
+- `width`/`height` animated only to auto-size content where `AnimatedSize` would do.
 
 - An `AnimationController` where an implicit widget would do (unnecessary lifecycle and leak surface).
 - An `AnimationController` without `dispose()` in its `State`.

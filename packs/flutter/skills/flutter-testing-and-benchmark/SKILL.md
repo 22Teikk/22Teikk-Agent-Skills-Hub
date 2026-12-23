@@ -10,7 +10,7 @@ depends-on: [flutter-e2e, flutter-state-riverpod]
 
 ## Overview
 
-Ensure correctness and performance stability. Write robust `flutter_test` widget/unit tests, golden tests for visual regression, `integration_test` driver tests for end-to-end flows, and `Timeline`-based performance benchmarks for jank/startup metrics. Replace Macrobenchmark with `Timeline.startSync` + Performance overlays; mention Patrol as an opt-in for native-gesture flows.
+Ensure correctness and performance stability. Write robust `flutter_test` widget/unit tests, golden tests for visual regression, `integration_test` driver tests for end-to-end flows, and `Timeline`-based performance benchmarks for jank/startup metrics. Replace Macrobenchmark with `integration_test` performance reports + Performance overlays; mention Patrol as an opt-in for native-gesture flows.
 
 ## When to Use
 
@@ -19,7 +19,7 @@ Ensure correctness and performance stability. Write robust `flutter_test` widget
 - Use when setting up test doubles with `mocktail` (preferred over hand-rolled fakes).
 - Use when authoring golden tests for visual regression.
 - Use when measuring startup time, scroll jank, or frame timing via `Timeline` / Performance overlay.
-- Do NOT use for Java/Android-specific or iOS-Swift-specific tests.
+- Do not use for Java/Android-specific or iOS-Swift-specific tests.
 - For multi-screen journey tests, prefer `integration_test` (official) — Patrol is opt-in for native gestures only.
 
 ## Core Process
@@ -68,8 +68,8 @@ void main() {
 
 ### 2. Widget tests with `flutter_test` and Riverpod overrides
 
-- Use `pumpWidget` for synchronous content, `pumpAndSettle` when waiting for animations / async to finish. Use `pump(Duration(milliseconds: ...))` for explicit time advance — never `Future.delayed` inside a test.
-- Override providers with `ProviderScope(overrides: [...])` to inject fakes (see `flutter-state-riverpod`); never read network or DB inside a widget test.
+- Use `pumpWidget` for synchronous content, `pumpAndSettle` when waiting for animations / async to finish. Use `pump(Duration(milliseconds: ...))` for explicit time advance instead of `Future.delayed`, which is slow and racy in a test.
+- Override providers with `ProviderScope(overrides: [...])` to inject fakes (see `flutter-state-riverpod`), so widget tests stay off the network and DB.
 
 ```dart
 testWidgets('TaskListContent renders tasks from provider', (tester) async {
@@ -93,9 +93,9 @@ class _FakeTaskListNotifier extends TaskListNotifier {
 }
 ```
 
-### 3. Drift in-memory DAO tests (mandatory for the data layer)
+### 3. Drift in-memory DAO tests (required for the data layer)
 
-- The data layer must have **≥1 test against a real in-memory drift database**, not a mocked repository. A mock that returns `[Transaction(amount: 25.50)]` and then asserts `25.50` proves nothing — it never touches SQL, so a wrong column type, a bad `SUM`, or a broken query ships green. Use `NativeDatabase.memory()` (fast, real).
+- The data layer needs at least one test against a real in-memory drift database, not a mocked repository. A mock that returns `[Transaction(amount: 25.50)]` and then asserts `25.50` proves nothing — it never touches SQL, so a wrong column type, a bad `SUM`, or a broken query ships green. Use `NativeDatabase.memory()` (fast, real).
 
 ```dart
 import 'package:drift/native.dart';
@@ -130,7 +130,7 @@ This is the test that catches money-as-`double`: with `REAL` columns the sum dri
 
 ### 4. Golden (visual regression) tests
 
-- Run on a fixed-size surface (e.g. `tester.binding.window.physicalSizeTestValue = Size(800, 1200)`) to keep snapshots stable.
+- Run on a fixed-size surface (e.g. `tester.view.physicalSize = const Size(800, 1200)`, with `addTearDown(tester.view.reset)`) to keep snapshots stable.
 - Lock the font and theme to avoid CI flakes: pump with a deterministic `ThemeData` and disable ambient font scaling.
 
 ```dart
@@ -215,28 +215,31 @@ void main() {
 
 Patrol adds custom native gestures (`tester.scrollUntilVisible` with platform fling, biometric prompts, permission dialogs) on top of `integration_test`. Reach for it only when a flow cannot be expressed with Flutter-level `WidgetTester` calls.
 
-- Do **not** default to Patrol for every project. If `integration_test` is enough, stop there. See references/domain-guardrails.md and `ci-cd-and-automation`.
+- Do not default to Patrol for every project. If `integration_test` is enough, stop there. See references/domain-guardrails.md and `ci-cd-and-automation`.
 
-### 9. Performance: Timeline + Performance overlay (replaces Macrobenchmark)
+### 9. Performance: `integration_test` + Performance overlay (replaces Macrobenchmark)
 
 There is no first-party Macrobenchmark equivalent in Flutter. Use one of:
 
-- **`Timeline.startSync(...)`** for fine-grained per-frame measurement in a `flutter test` widget test:
+- **`binding.watchPerformance(...)`** for frame timing in an `integration_test` run on a device. Run it with `flutter drive --driver=test_driver/integration_test.dart --target=integration_test/scroll_perf_test.dart --profile`. (`Timeline.startSync` / `Timeline.finishSync` only add your own trace events; they return no measurements.)
 
 ```dart
-testWidgets('scroll jank stays under 16ms per frame', (tester) async {
-  final timeline = Timeline.startSync('scroll_jank');
-  await tester.pumpWidget(MaterialApp(home: TaskListScreen()));
-  await tester.fling(find.byType(ListView), const Offset(0, -600), 1000);
-  await tester.pumpAndSettle();
-  timeline.finish();
+void main() {
+  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  final snapshots = await timeline
-      .asyncTimelineStream.firstWhere((t) => t.isFinished)
-      .then((t) => t.events);
-  final frames = snapshots.where((e) => e.name == 'Frame').toList();
-  expect(frames.every((f) => f.duration < const Duration(milliseconds: 17)), isTrue);
-});
+  testWidgets('task list scroll stays within the frame budget', (tester) async {
+    app.main();
+    await tester.pumpAndSettle();
+
+    await binding.watchPerformance(() async {
+      await tester.fling(find.byType(ListView), const Offset(0, -600), 1000);
+      await tester.pumpAndSettle();
+    }, reportKey: 'scroll');
+
+    final summary = binding.reportData!['scroll'] as Map<String, dynamic>;
+    expect(summary['missed_frame_build_budget_count'], 0);
+  });
+}
 ```
 
 - **DevTools Performance overlay** for interactive profiling (`flutter run --profile`, then the Performance tab). Run on a real device, profile mode, with a known workload (cold start, scrolling, image decode).
@@ -245,26 +248,16 @@ testWidgets('scroll jank stays under 16ms per frame', (tester) async {
 
 ### 10. Mocking rules
 
-- **Mock only what you own** (your repository, your API client). Do not mock classes you don't own (`Dio`, `Navigator`, `BuildContext`, `drift`'s `Database`).
-- **Mock-verification tests are zero coverage.** A test that mocks the very component under test and then asserts the mocked value is tautological — delete it.
-- **Boilerplate template tests** left in `test/` (`expect(1+1, 2)`) — delete them; they count for nothing.
-
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "Unit tests with mocked repositories are enough" | A mocked repo test never runs the SQL. Drift type mismatches, bad `SUM` semantics, and migration bugs only surface against a real in-memory database. |
-| "I'll just `await Future.delayed` inside the widget test" | `Future.delayed` in a test is racy and slow. Use `tester.pump(Duration(...))` or `pumpAndSettle()` instead. |
-| "I'll skip goldens, the screenshots look right on my machine" | Without committed goldens, every "it looks right" is an unverifiable claim. Goldens are cheap once you set the surface size. |
-| "Performance in debug mode is fine to measure" | Debug mode has assertions on, JIT-compiled hot paths, and Observatory overhead. Numbers in debug are noise. Profile mode is the only honest number. |
-| "I'll mock `BuildContext`" | `BuildContext` is a handle owned by the framework. Mocking it proves nothing about real widget tree behavior. Drive a real `WidgetTester`. |
+- Mock only what you own (your repository, your API client). Do not mock classes you don't own (`Dio`, `Navigator`, `BuildContext`, `drift`'s `Database`).
+- A test that mocks the very component under test and then asserts the mocked value is tautological and covers nothing; delete it.
+- Delete boilerplate template tests left in `test/` (`expect(1+1, 2)`); they cover nothing.
 
 ## Red Flags
 
 - Tests relying on `Future.delayed` or `sleep` to wait for async work to complete.
 - Mocking classes you do not own (`Dio`, `Navigator`, `BuildContext`, `Database`).
-- **Mock-verification tests** — mocking the very component under test and asserting the mocked value. Tautological; counts as zero coverage.
-- **Boilerplate template tests** left in `test/` (the default `1+1==2` smoke) — delete them.
+- Tests that mock the component under test and assert the mocked value.
+- Boilerplate template tests left in `test/` (the default `1+1==2` smoke).
 - Data layer "tested" only through mocked repositories, with no drift in-memory DAO test.
 - Golden tests that vary surface size or ambient font scaling between runs.
 - Performance measurements taken in **debug** mode and treated as ground truth.
@@ -274,7 +267,7 @@ testWidgets('scroll jank stays under 16ms per frame', (tester) async {
 ## Verification
 
 - [ ] All unit tests pass: `flutter test`.
-- [ ] At least one drift in-memory DAO test per relational schema (mandatory for the data layer).
+- [ ] At least one drift in-memory DAO test per relational schema (required for the data layer).
 - [ ] Widget tests use `WidgetTester` with `pumpWidget` and `pumpAndSettle`; no `Future.delayed`.
 - [ ] Goldens are committed and regenerated intentionally via `--update-goldens`.
 - [ ] Integration test on a real device or emulator: `flutter test integration_test/ -d <device>`.

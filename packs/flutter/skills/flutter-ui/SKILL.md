@@ -19,13 +19,13 @@ Build high-quality, responsive, accessible, and 60fps Flutter user interfaces us
 - Use when composing layouts or choosing between layout widgets.
 - Use when deciding between `StatelessWidget` and `StatefulWidget`, or managing local ephemeral state.
 - Use when wiring images, semantics, or accessibility labels.
-- Do NOT use for state management — see `flutter-state-bloc` (default), `flutter-state-riverpod` (variant), or `flutter-state-provider` (legacy).
-- Do NOT use for navigation/routing — see `flutter-navigation`.
-- Do NOT use for theming — see `flutter-theming`.
-- Do NOT use for animations — see `flutter-animations`.
-- Do NOT use for localization — see `flutter-localization`.
-- Do NOT use for non-UI Flutter work (data layer, build config) — use the sibling skills instead.
-- Do NOT use for Flutter Web or Flutter Desktop unless the project has explicitly opted in.
+- Do not use for state management — see `flutter-state-bloc` (default), `flutter-state-riverpod` (variant), or `flutter-state-provider` (legacy).
+- Do not use for navigation/routing — see `flutter-navigation`.
+- Do not use for theming — see `flutter-theming`.
+- Do not use for animations — see `flutter-animations`.
+- Do not use for localization — see `flutter-localization`.
+- Do not use for non-UI Flutter work (data layer, build config) — use the sibling skills instead.
+- Do not use for Flutter Web or Flutter Desktop unless the project has explicitly opted in.
 
 ## Core Process
 
@@ -108,7 +108,7 @@ class TaskListContent extends StatelessWidget {
 ### 3. `StatefulWidget`: local ephemeral state only
 
 - `StatelessWidget` renders purely from its constructor parameters. Use it unless a widget owns genuinely local, ephemeral state.
-- Local ephemeral state = `AnimationController`, `ScrollController`, `FocusNode`, `TextEditingController`, a `PageController`, a checkbox toggle. Cross-screen or shared state does **not** belong in a widget — it belongs in `flutter-state-bloc` / `flutter-state-riverpod`.
+- Local ephemeral state = `AnimationController`, `ScrollController`, `FocusNode`, `TextEditingController`, a `PageController`, a checkbox toggle. Cross-screen or shared state does not belong in a widget, because it is lost with the widget; it belongs in `flutter-state-bloc` / `flutter-state-riverpod`.
 - Initialize controllers where the field is declared or in `initState`, and always `dispose()` them.
 
 ```dart
@@ -135,7 +135,7 @@ class _TaskEditorState extends State<TaskEditor> {
 ### 4. `BuildContext` lifetime
 
 - Treat `BuildContext` as a handle that may invalidate when the widget is unmounted. After any `await` (navigation, platform channel, async callback), guard with `if (!context.mounted) return;` before showing a `SnackBar`, calling `Navigator.of(context)`, or reading `Theme.of(context)`.
-- Never store a `BuildContext` in a field, a closure captured by a long-lived listener, or a `static` reference.
+- Do not store a `BuildContext` (it can outlive its widget) in a field, a closure captured by a long-lived listener, or a `static` reference.
 
 ```dart
 Future<void> saveTask(BuildContext context, Future<void> Function() save) async {
@@ -151,20 +151,20 @@ Future<void> saveTask(BuildContext context, Future<void> Function() save) async 
 
 - Compose linear layouts with `Row` / `Column`; distribute space with `Expanded` / `Flexible` (flex factors), align with `MainAxisAlignment` / `CrossAxisAlignment`. Overlay widgets with `Stack` + `Positioned`.
 - Constrain with `SizedBox`, `ConstrainedBox`, `AspectRatio`, or `Spacer`; space siblings with `SizedBox(height: 8)` / `Padding` — not magic constants scattered around.
-- Use `MediaQuery.of(context).size` or `LayoutBuilder` to switch between phone and tablet layouts — never assume a fixed screen size.
+- Use `MediaQuery.of(context).size` or `LayoutBuilder` to switch between phone and tablet layouts instead of assuming a fixed screen size.
 
 ### 6. Material widgets
 
 - Use Material 3 widgets from the framework: `Scaffold`, `AppBar`, `FilledButton` / `OutlinedButton` / `TextButton`, `Card`, `TextField`, `Switch`, `Checkbox`, `Radio`, `Chip`, `NavigationBar`, `TabBar` / `TabBarView`, `Drawer`, `Dialog`, `BottomSheet`, and `SnackBar` (via `ScaffoldMessenger`).
-- Read colors and typography from the theme — `Theme.of(context).colorScheme` and `Theme.of(context).textTheme` — never hardcode `Color(0xFF...)` in feature widgets. Theming structure lives in `flutter-theming`.
+- Read colors and typography from the theme — `Theme.of(context).colorScheme` and `Theme.of(context).textTheme`, so feature widgets carry no hardcoded `Color(0xFF...)`. Theming structure lives in `flutter-theming`.
 - Wrap non-decorative icons and images with `Semantics(label: '...')` or use `Icon`'s `semanticLabel`. Provide labels for every interactive control that does not already have visible text.
 
 ### 7. Performance: rebuilds, lists, images
 
-- **Lists**: always use `ListView.builder` / `ListView.separated` / `SliverList` for unbounded data. `ListView(children: [...])` builds every child up front.
+- **Lists**: use `ListView.builder` / `ListView.separated` / `SliverList` for unbounded data. `ListView(children: [...])` builds every child up front.
 - **Repaint boundaries**: wrap independently-animating sub-trees in `RepaintBoundary` (carousel slides, animated charts) so the rest of the screen does not repaint with them. Animation *APIs* live in `flutter-animations`.
 - **`const` everywhere**: a `const Text('Total')` is reused across rebuilds; a `Text('Total')` is rebuilt and re-laid-out.
-- **Images**: use `cached_network_image` (`CachedNetworkImage`) — never `Image.network` inside a list. Configure `memCacheWidth` / `memCacheHeight` for large images.
+- **Images**: inside lists, use `cached_network_image` (`CachedNetworkImage`) instead of `Image.network`, so scrolled-off images are not downloaded again. Configure `memCacheWidth` / `memCacheHeight` for large images.
 
 ```dart
 CachedNetworkImage(
@@ -209,18 +209,7 @@ class _TasksTabState extends State<TasksTab>
 | Theming / Material 3 | `flutter-theming` |
 | Localization (gen-l10n / ARB) | `flutter-localization` |
 
-For state management with BLoC (the pack default) see `flutter-state-bloc`; with Riverpod see `flutter-state-riverpod`; for legacy `provider` codebases see `flutter-state-provider`. Pick **one** approach per project — never mix `ConsumerWidget` with `BlocProvider` in the same subtree. For navigation see `flutter-navigation`; for animation see `flutter-animations`; for theming see `flutter-theming`; for localization see `flutter-localization`.
-
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "This screen is simple, it doesn't need a state-management skill" | Simple screens grow. State that must survive navigation pops and `build()` rebuilds belongs in `flutter-state-bloc` (or `flutter-state-riverpod` for Riverpod projects), not in a widget. |
-| "`setState` is fine for everything" | `setState` triggers a rebuild of the calling widget's subtree. It is correct for local ephemeral state; shared state belongs in a state-management skill. |
-| "I'll add Semantics labels later" | Accessibility debt compounds. Every `IconButton` without a `tooltip`/`semanticLabel` fails TalkBack/VoiceOver audits; add labels as you write the widget. |
-| "`ListView(children: [...])` is fine, the list is short" | Length grows. The day the list goes from 5 to 5,000 items is the day the user feels jank. Use `ListView.builder`. |
-| "I'll skip `const` — the compiler will optimize it" | The compiler can only honor `const` where you write it. Skipping it costs element-reuse and an extra allocation per rebuild. |
-| "I'll inline routing/theming/animation here instead of the sibling skill" | Cross-cutting concerns belong in one place so they stay consistent across the pack. The dedicated skills keep them DRY. |
+For state management with BLoC (the pack default) see `flutter-state-bloc`; with Riverpod see `flutter-state-riverpod`; for legacy `provider` codebases see `flutter-state-provider`. Pick one approach per project; do not mix `ConsumerWidget` with `BlocProvider` in the same subtree. For navigation see `flutter-navigation`; for animation see `flutter-animations`; for theming see `flutter-theming`; for localization see `flutter-localization`.
 
 ## Red Flags
 

@@ -19,14 +19,14 @@ Structure the data layer around `async/await`, structured concurrency, actors, a
 - Use when defining SwiftData `@Model` types, `ModelContainer` configuration, or `@Query` views.
 - Use when modeling shared mutable state (use `actor`, not locks or `@synchronized`-style workarounds).
 - Use when streaming values into the UI (`AsyncSequence` / `AsyncStream`).
-- Do NOT use for Combine-only code (it has its place; migrate to `async/await` only when refactoring).
+- Not for Combine-only code (it has its place; migrate to `async/await` only when refactoring).
 
 ## Core Process
 
 ### 1. async/await & Structured Concurrency
 
 - **Async functions** for everything that suspends. Mark with `async throws` and let the caller decide isolation.
-- **`Task` lifecycle**: tie work to a scope (`.task`, a view model's `Task` stored property, or `TaskGroup`). Never spawn a detached task to "fire and forget" — you lose cancellation and error handling.
+- **`Task` lifecycle**: tie work to a scope (`.task`, a view model's `Task` stored property, or `TaskGroup`) instead of a detached "fire and forget" task, which loses cancellation and error handling.
 - **`async let`**: for parallel fan-out of a fixed set of independent calls (e.g. load profile + preferences at app start).
 - **`TaskGroup`**: for dynamic parallel work (e.g. fetching N images in parallel).
 - **`@MainActor`**: every UI-touching type is `@MainActor` isolated. Background work hops to `MainActor` only when it needs to update state.
@@ -143,7 +143,7 @@ func observeAppForeground() {
 - **`@Model`**: declare a class, not a struct. SwiftData manages identity.
 - **`ModelContainer`**: configured once at app start (or per-feature for previews). Pass it down; do not reach for `ModelContext` statically.
 - **`@Query`**: for SwiftUI views that need a reactive collection. Filters/sorts via `@Query(filter:sort:)`.
-- **Background writes**: get a background context via `ModelContext(container)` (off-main) and save; SwiftData merges into the main context on save.
+- **Background writes**: declare a `@ModelActor actor` and initialize it with the `ModelContainer`; it gets its own `modelContext`, isolated to that actor. `ModelContext` is not `Sendable`, and creating one with `ModelContext(container)` inside a `@MainActor` type, as in the repository below, keeps its work on the main actor.
 
 ```swift
 @Model
@@ -186,7 +186,7 @@ final class TaskRepository {
 ### 5. URLSession with `async let`
 
 - Use `URLSession.data(for:)` (iOS 15+) for one-shot requests. Use `URLSession.bytes(for:)` for streaming responses.
-- Configure a custom `URLSession` with `URLSessionConfiguration` for timeouts, caching, and headers — never use `.shared` for non-trivial apps.
+- Configure a custom `URLSession` with `URLSessionConfiguration` for timeouts, caching, and headers; non-trivial apps need that control, which `.shared` doesn't give.
 - Decode off the main thread (URLSession is already off-main; just don't hop back to update UI until you have the decoded value).
 
 ```swift
@@ -229,7 +229,7 @@ struct HTTPTaskAPI: TaskAPI {
 
 - Use `os.Logger` with subsystems (one per module: `Bundle.main.bundleIdentifier ?? "App"`).
 - Crash reporting via Crashlytics / Sentry — initialize once at app start, never on a background queue.
-- Never `print()` in shipping code — see `ios-ui` red flags.
+- Log through `os.Logger` instead of `print()` in shipping code (see `ios-ui` red flags).
 
 ```swift
 import os
@@ -246,39 +246,25 @@ Logger.network.error("Decoding failed: \(error.localizedDescription, privacy: .p
 #### Data-layer guardrails (block on these before ship)
 
 - **`@Model` with no migration plan** is a data-loss trap. The moment a schema changes in a shipped app, users with the old store get a crash or a destructive fallback. Either:
-  1. Add lightweight migration attributes (`@Attribute(.spotlight)`, versioned `VersionedSchema`), OR
-  2. Provide a `SchemaMigrationPlan` mapping old → new.
-- **Never store a value that must be exact as `Double`.** For money, use `Int64` minor units (cents) or `Decimal` for arbitrary-precision. A `SUM()`/aggregate on a money field must return `Int64` or `Decimal`, not `Double`. See references/domain-guardrails.md.
+  1. Keep the change within what lightweight migration handles, marking renames with `@Attribute(originalName:)`, OR
+  2. Provide versioned `VersionedSchema` types and a `SchemaMigrationPlan` mapping old → new.
+- **Values that must be exact are not stored as `Double`**, because binary floating point rounds them. For money, use `Int64` minor units (cents) or `Decimal` for arbitrary-precision. A `SUM()`/aggregate on a money field returns `Int64` or `Decimal`. See references/domain-guardrails.md.
 - Prove the schema with a **SwiftData in-memory test** (insert → fetch/aggregate → assert exact value), not a mocked repository. See `ios-testing-and-benchmark`.
-
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "I'll just block using `RunLoop.current.run(until:)`" | Blocking on a runloop starves the cooperative thread pool and deadlocks the UI. Use `async/await` and `Task` with proper cancellation. |
-| "DispatchQueue.global().async is fine for parallelism" | Unstructured queues lose cancellation, propagate errors as crashes, and have no scope. Use `TaskGroup` or `async let`. |
-| "I'll use `@MainActor` on every type for safety" | `@MainActor` everywhere serializes everything through the main thread, defeating the point of concurrency. Mark UI/types touching UI as `@MainActor`; let actors and value types run on the cooperative pool. |
-| "Combine works fine; I don't need async/await" | New code should use `async/await`. Combine is fine for legacy Publisher chains, but async gives you cancellation, structured concurrency, and interop with SwiftData/URLSession for free. |
-| "`@Model` is just Core Data with a nicer name" | SwiftData is built on Core Data but uses `@Model` macros and `@Query` — schemas need explicit versioning to avoid breaking users on update. Treat it as a real schema, not a free-for-all. |
 
 ## Red Flags
 
-- Detached `Task.detached { ... }` used to "fire and forget" network or DB work.
-- `@MainActor` applied to actors or value types (it defeats their isolation model).
+- `DispatchQueue.global().async` or a blocked run loop used for async work, which loses cancellation and scope; use `TaskGroup` or `async let`.
+- `@MainActor` applied to actors, value types or every type by default, which serializes their work on the main thread.
 - `await` inside a synchronous function (the function must become `async` to call it).
-- `URLSession.shared` used directly in a feature module (lose timeout / header / mock control).
-- `print(...)` for production logging.
 - `try!` on JSON decoding or any user-supplied input.
-- A `@Model` field typed as `Double` for money or quantity that must be exact.
-- A `Task { ... }` started inside `body` of a SwiftUI view (see `ios-ui`).
-- Catching `error` with `_` and continuing — silent failures are how data corruption ships.
+- Catching `error` with `_` and continuing; silent failures are how data corruption ships.
 
 ## Verification
 
 - [ ] No `print()` in non-test code; all logs go through `os.Logger` or an injected logger.
 - [ ] All async functions are `async throws`; no `runBlocking`-equivalent.
 - [ ] All shared mutable state lives inside an `actor` or is `@MainActor`-isolated.
-- [ ] SwiftData writes happen on a background `ModelContext`; reads from main context only.
+- [ ] Heavy or background SwiftData writes run in a `@ModelActor`; UI reads use the main context.
 - [ ] SwiftData schema changes ship with a migration plan (versioned schema or mapping).
 - [ ] Money / must-be-exact values use `Int64` (minor units) or `Decimal`, never `Double`.
 - [ ] Network code uses a configured `URLSession`, not `.shared` directly in feature modules.

@@ -19,31 +19,31 @@ Manage asynchronous data streams, networking, serialization, and local databases
 - Use when serializing/deserializing JSON payloads using Kotlin Serialization.
 - Use when configuring Room database access, tables, entities, or DAOs.
 - Use when handling async execution via Coroutines (Scope, Dispatchers) and Flow API.
-- Do NOT use when writing Java code or using RxJava/CompletableFuture for concurrency (use `android-data-and-concurrency-java` instead).
+- For Java code or RxJava/CompletableFuture concurrency, use `android-data-and-concurrency-java` instead.
 
 ## Core Process
 
 ### 1. Coroutines & Dispatchers
-- **ViewModel Scope**: Always launch coroutines on the UI thread using `viewModelScope.launch` and switch dispatchers explicitly inside use-cases or repositories.
-- **Thread Safety**: Network calls and database writes must run on `Dispatchers.IO`. Use `withContext(Dispatchers.IO)` in repositories.
+- **ViewModel Scope**: Launch coroutines from the ViewModel with `viewModelScope.launch`, so they are cancelled with it.
+- **Thread Safety**: Suspend Room and Retrofit calls are main-safe and need no dispatcher switch. Wrap blocking work (file I/O, blocking APIs) in `withContext(Dispatchers.IO)` inside the repository, so callers can stay on the main thread.
 
 ```kotlin
 class TaskRepositoryImpl @Inject constructor(
     private val apiService: TaskApiService,
     private val taskDao: TaskDao
 ) : TaskRepository {
-    override suspend fun getTasks(): List<Task> = withContext(Dispatchers.IO) {
+    override suspend fun getTasks(): List<Task> {
         val remoteTasks = apiService.fetchTasks()
         taskDao.insertTasks(remoteTasks.map { it.toEntity() })
-        taskDao.getTasksOnce()
+        return taskDao.getTasksOnce()
     }
 }
 ```
 
 ### 2. Reactive Data Streams with Kotlin Flow
 - **Room Integration**: Return `Flow<List<Entity>>` from DAOs to get real-time updates from database.
-- **Flow Collection**: Always collect flows in UI using `collectAsStateWithLifecycle()` to respect Android Lifecycle and save resources.
-- **StateFlow vs SharedFlow**: Use `StateFlow` for state (requires initial value), use `SharedFlow` or `Channel` for one-time events (like navigation, toast alerts).
+- **Flow Collection**: Collect flows in Compose with `collectAsStateWithLifecycle()`; plain `collectAsState()` keeps collecting while the app is in the background.
+- **State and events**: Use `StateFlow` for state (requires initial value). Model ViewModel events (navigation, messages) as state updates the UI consumes; a `Channel` or `SharedFlow` does not guarantee delivery when the ViewModel outlives the UI.
 
 ```kotlin
 @Dao
@@ -81,33 +81,22 @@ abstract class AppDatabase : RoomDatabase() {
 }
 ```
 
-#### Data-layer guardrails (block on these before ship)
+#### Data-layer guardrails (resolve before ship)
 
 - **`exportSchema = false` + no `Migration`** is a data-loss trap. The moment `version` bumps in a released app, users with the old schema get a crash or a destructive fallback. Set `exportSchema = true` (commit the schema JSON) and provide a `Migration` for every version bump. A shipped app with `exportSchema = false` and no migration path is a **production blocker**, not a nit.
-- **Never store a value that must be exact as `Double`/`Float`.** For money use `Long` minor units (cents) or `BigDecimal`; a `SUM()` over a money column must return `Long`/`BigDecimal`, not `Flow<Double>`. See references/domain-guardrails.md.
+- Store values that must be exact as integers or decimals, because `Double`/`Float` lose precision. For money use `Long` minor units (cents) or `BigDecimal`; a `SUM()` over a money column must return `Long`/`BigDecimal`, not `Flow<Double>`. See references/domain-guardrails.md.
 - Prove the schema with a **Room in-memory DAO test** (insert → query/`SUM` → assert exact value), not a mocked repository — see `android-testing-and-benchmark-kotlin`.
-
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "I'll just block the current thread using runBlocking" | `runBlocking` blocks the executing thread (like the Main thread), causing ANRs (Application Not Responding). Use `suspend` functions and start coroutines in the correct scope. |
-| "collectAsState() is fine for collecting StateFlow" | `collectAsState()` keeps collecting flow events when the app is in the background, wasting CPU and battery. Use `collectAsStateWithLifecycle()` to automatically pause collection. |
-| "I don't need Dispatchers.IO because Retrofit does it automatically" | While Retrofit runs enqueue/suspend calls asynchronously under the hood, parsing JSON and Room database queries must be explicitly directed to `Dispatchers.IO` to ensure no Main thread blockage. |
 
 ## Red Flags
 
-- Using `GlobalScope` or `runBlocking` in application code.
+- Using `GlobalScope` or `runBlocking` in application code (`runBlocking` on the main thread causes ANRs).
 - Performing network operations or parsing heavy JSON on the Main thread.
 - Standard Room DAO query methods not marked with `suspend` or returning `Flow`.
-- Collecting flows in Compose views using `collectAsState()` instead of `collectAsStateWithLifecycle()`.
 - Committing Room database schema changes without incrementing database version and providing migration paths.
-- `exportSchema = false` with no `Migration` in an app that will ship updates — user data loss on version bump.
-- Money or any must-be-exact value stored as `Double`/`Float`, or a `SUM()` returning `Flow<Double>`.
 
 ## Verification
 
-- [ ] No database operations run on `Dispatchers.Main`.
+- [ ] No blocking database or file calls run on `Dispatchers.Main`.
 - [ ] Room DAOs utilize `suspend` or return a `Flow`.
 - [ ] Network exceptions are handled safely (e.g. using `try-catch` blocks).
 - [ ] Flow collection in Composables uses `collectAsStateWithLifecycle()`.
@@ -115,13 +104,5 @@ abstract class AppDatabase : RoomDatabase() {
 
 ## Escalation — topics beyond this skill's scope
 
-This skill covers Coroutines, Flow, Retrofit, Room, and Kotlin Serialization. For adjacent data-layer concerns, escalate to the official documentation:
-
-| Need | Resource |
-|---|---|
-| Paginated lists from network or database | [Paging 3](https://developer.android.com/topic/libraries/architecture/paging/v3-overview) |
-| Deferrable background work (sync, upload, scheduled tasks) | [WorkManager](https://developer.android.com/topic/libraries/architecture/workmanager) |
-| Typed key-value or proto persistent storage (replacing SharedPreferences) | [DataStore](https://developer.android.com/topic/libraries/architecture/datastore) |
-| File downloads / multipart uploads | [OkHttp Recipes](https://square.github.io/okhttp/recipes/) |
-| Real-time database or cloud sync | [Firebase Firestore](https://firebase.google.com/docs/firestore) |
+This skill covers Coroutines, Flow, Retrofit, Room, and Kotlin Serialization. For paging (Paging 3), deferrable background work (WorkManager), key-value or proto storage (DataStore), file transfer (OkHttp) or cloud sync, follow that library's official documentation.
 

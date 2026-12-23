@@ -83,7 +83,7 @@ struct AppDependencies {
 }
 ```
 
-**Avoid:**
+Avoid:
 - `class TaskService { static let shared = ... }` (service locator; untestable, hidden coupling).
 - Reach for `URLSession.shared`, `UserDefaults.standard`, or `FileManager.default` deep inside a feature module — those reach past the composition root and break substitution.
 
@@ -125,7 +125,7 @@ let package = Package(
 )
 ```
 
-**Pin dependencies tightly.** Use `exact:` for libraries you depend on at the API level (a breaking change would break you); use `from:` for libraries where you trust semver. Audit `.package(url:)` resolutions with `swift package show-dependencies` before merging.
+Pin dependencies tightly. Use `exact:` for libraries you depend on at the API level (a breaking change would break you); use `from:` for libraries where you trust semver. Audit `.package(url:)` resolutions with `swift package show-dependencies` before merging.
 
 ### 3. SwiftLint Configuration
 
@@ -169,13 +169,13 @@ ENABLE_LOGGING = NO
 BUNDLE_ID_SUFFIX =
 ```
 
-Read these in code via `Bundle.main.infoDictionary` (set `API_BASE_URL` as a user-defined build setting) — never compile them in via `#if DEBUG` checks.
+Read these in code via `Bundle.main.infoDictionary` (set `API_BASE_URL` as a user-defined build setting) rather than `#if DEBUG` checks, which compile different code in Debug and Release. Keep `#if DEBUG` for telemetry and log verbosity.
 
 ### 5. Code Signing
 
 - **Local development**: Automatic signing with a personal team. Fine for Debug.
 - **CI / TestFlight / App Store**: Manual signing, with the signing certificate and provisioning profile stored in the CI's secret store. Inject via `xcodebuild` flags or an Xcode Cloud workflow.
-- **Never** commit `.p12`, `.cer`, `.mobileprovision`, or `.p8` files. Add them to `.gitignore` and CI's `Settings → Secrets`.
+- Keep `.p12`, `.cer`, `.mobileprovision`, and `.p8` files out of git, because a leaked signing identity can sign apps that look like yours. Add them to `.gitignore` and store them in CI's `Settings → Secrets`.
 
 ```bash
 # GitHub Actions example — manual signing for an upload-build job
@@ -197,7 +197,7 @@ xcodebuild \
 - Define workflows in `App.xcodeproj/xcshareddata/xcschemes/...` and Xcode → Product → Xcode Cloud.
 - Best for projects that don't need custom build steps.
 
-**GitHub Actions on `macos-14`** (or newer):
+**GitHub Actions on a macOS runner** (pick an image that ships the project's Xcode version; set `XCODE_VERSION` and `SIMULATOR_NAME` to match the project, using `xcrun simctl list devices available` to find simulators):
 
 ```yaml
 name: iOS CI
@@ -210,11 +210,14 @@ on:
 
 jobs:
   test:
-    runs-on: macos-14
+    runs-on: macos-latest
+    env:
+      XCODE_VERSION: ${{ vars.XCODE_VERSION }}
+      SIMULATOR_NAME: ${{ vars.SIMULATOR_NAME }}
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_15.4.app
+        run: sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
       - name: Cache SPM
         uses: actions/cache@v4
         with:
@@ -229,29 +232,15 @@ jobs:
           xcodebuild test \
             -project App.xcodeproj \
             -scheme App \
-            -destination 'platform=iOS Simulator,name=iPhone 15,OS=latest'
+            -destination "platform=iOS Simulator,name=$SIMULATOR_NAME"
 ```
 
 **Fastlane** (optional) for TestFlight upload, screenshots, code-signing automation via `match`. Use it when the project has more than one environment target (Staging, Prod) or rotates certificates often.
 
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "Singletons are fine — Hilt doesn't exist on iOS anyway" | Singletons aren't Hilt, they're a service locator. They make test setup impossible without a global mutable variable. Initializer injection is barely more code and gives you free testability. |
-| "I'll just `import` the package file directly, no need to declare it in `Package.swift`" | Untracked dependencies break other devs (`xcodebuild` fails on their machine) and CI (cache misses). Every dependency lives in `Package.swift` or `.xcodeproj` — nowhere else. |
-| "Signing credentials in source are fine, it's a private repo" | Compromised or leaked signing identities can sign malicious apps that look like yours. Treat signing material like production secrets — always in CI's secret store. |
-| "`#if DEBUG` for environment branching is good enough" | `#if DEBUG` compiles different code in Debug vs Release — exactly the bug surface you don't want. Use `.xcconfig` and runtime configuration for environment differences; keep `#if DEBUG` for telemetry/log verbosity only. |
-| "SwiftLint rules are subjective; we don't need them" | Unformatted code slows reviews and hides real issues. A 10-line `.swiftlint.yml` enforces 80% of the rules that matter. |
-
 ## Red Flags
 
-- `class Foo { static let shared = ... }` for any non-trivial service.
-- `URLSession.shared`, `UserDefaults.standard`, or `FileManager.default` reached into from a feature module.
 - A `Package.swift` that uses `.branch("main")` or `.revision(...)` for a dependency that has tagged releases.
 - A `.xcconfig` value checked into git containing an API key, signing identity, or bundle identifier suffix meant for prod.
-- A `.p12`, `.cer`, or `.mobileprovision` file inside the repo (even in `.gitignore` accidents).
-- `#if DEBUG` branching on `API_BASE_URL` or feature flags.
 - A scheme that builds Debug for Release distribution, or vice versa.
 - CI running without a SwiftLint step (or running it with `--strict` disabled).
 - `swift package update` run without committing `Package.resolved` (drift across devs).
@@ -265,6 +254,6 @@ jobs:
 - [ ] SwiftLint runs in CI with `--strict` and zero warnings on `main`.
 - [ ] Debug / Release / Staging environments use `.xcconfig` files, not source-level `#if`.
 - [ ] Signing material lives in CI secrets; `.p12`/`.cer`/`.mobileprovision` are gitignored.
-- [ ] CI builds and tests on `macos-14` (or newer) with a pinned Xcode version.
+- [ ] CI builds and tests on a macOS runner with a pinned Xcode version.
 - [ ] Archive / TestFlight uploads use manual signing with profiles from CI secrets.
 - [ ] Every `.gitignore` line for `*.xcuserstate`, `DerivedData/`, `.build/`, `*.xcworkspace/xcuserdata/` is present.

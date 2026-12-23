@@ -21,8 +21,8 @@ Standardize build scripts and dependency management. Configure type-safe, compil
 ## Core Process
 
 ### 1. Dependency Injection with Hilt
-- **Application Class**: Must be annotated with `@HiltAndroidApp`.
-- **Activities & Fragments**: Must be annotated with `@AndroidEntryPoint`.
+- **Application Class**: Annotate it with `@HiltAndroidApp`; Hilt's code generation starts there.
+- **Activities & Fragments**: Annotate those that receive injection with `@AndroidEntryPoint`.
 - **Hilt Modules**: Use `@Module` and specify the scope with `@InstallIn` (e.g. `SingletonComponent::class`, `ActivityComponent::class`).
 - **Injecting ViewModels**: Use `@HiltViewModel` on ViewModels and `@Inject constructor` for parameters.
 
@@ -54,23 +54,25 @@ object NetworkModule {
 ### 2. Dependency Management with Version Catalog
 - Define all plugins and library dependencies inside `gradle/libs.versions.toml`.
 
-> **Version numbers below are illustrative syntax only.** Always check [Maven Central](https://search.maven.org/) or the library's GitHub releases for the latest stable version before adding to your project.
+> Keep the versions already in the project's catalog. For a new project or library, resolve the current stable version at setup time from its release notes or Maven repository.
 
 ```toml
 # gradle/libs.versions.toml
 [versions]
-ktx = "1.12.0"
-hilt = "2.50"
-retrofit = "2.9.0"
+ktx = "<current-stable>"
+hilt = "<current-stable>"
+ksp = "<current-stable>"
+retrofit = "<current-stable>"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "ktx" }
-hilt-android = { group = "com.google.dagger.hilt", name = "hilt-android", version.ref = "hilt" }
-hilt-compiler = { group = "com.google.dagger.hilt", name = "hilt-compiler", version.ref = "hilt" }
+hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }
+hilt-compiler = { group = "com.google.dagger", name = "hilt-compiler", version.ref = "hilt" }
 retrofit-core = { group = "com.squareup.retrofit2", name = "retrofit", version.ref = "retrofit" }
 
 [plugins]
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 ```
 
 - Consume dependencies in `app/build.gradle.kts`:
@@ -79,16 +81,15 @@ hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 // app/build.gradle.kts
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.android)   // only below AGP 9; AGP 9 has built-in Kotlin
+    alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
 }
 
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.hilt.android)
-    kapt(libs.hilt.compiler)             // kapt — works for mixed Java/Kotlin projects
-    // ksp(libs.hilt.compiler)           // ksp  — preferred for pure-Kotlin; faster incremental builds
-    //                                   // Hilt 2.52+ supports KSP; see hilt.dev/migration/ksp
+    ksp(libs.hilt.compiler)              // kapt is in maintenance mode; keep it only for processors without KSP support
     implementation(libs.retrofit.core)
 }
 ```
@@ -96,21 +97,13 @@ dependencies {
 ### 3. CI
 - Run `/teikk-ci` (skill `deterministic-checks-setup`) to derive the CI workflow from the project's proven local build/lint/test commands. Do not hand-write a workflow here.
 
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "I'll just add the dependency directly in build.gradle.kts without the Version Catalog" | Doing this causes version mismatch, drifts across modules, and breaks centralized version control. Centralize everything in `libs.versions.toml`. |
-| "Hilt Modules are unnecessary boilerplate, I'll just instantiate class dependencies manually" | Manual instantiation makes unit-testing difficult, creates tight coupling, and loses Hilt's scoping advantages. |
-| "Signing credentials are fine in build.gradle.kts since it's a private repo" | Private repositories can be compromised or leaked. Keystore aliases and passwords must always be loaded dynamically from `local.properties` or environment variables. |
-
 ## Red Flags
 
 - Hardcoded library version strings in any `build.gradle.kts` files (not using version catalogs).
 - Activities or Fragments missing `@AndroidEntryPoint` while attempting to inject dependencies.
 - Committing `local.properties` or release `.keystore` / `.jks` files to git.
 - Mixing annotation processors (e.g. using both `kapt` and `ksp` for the same library redundantly).
-- Hardcoded release build keys and aliases inside the `android.signingConfigs` Gradle block.
+- Hardcoded release build keys and aliases inside the `android.signingConfigs` Gradle block (even a private repository can leak; read them from `local.properties` or environment variables).
 
 ## Verification
 

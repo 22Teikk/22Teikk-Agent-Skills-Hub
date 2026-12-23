@@ -1,6 +1,6 @@
 ---
 name: flutter-state-provider
-description: Maintains and migrates legacy Flutter apps built on the Provider 6.x package (ChangeNotifier-based, maintenance-mode). Use when a project already declares provider ^6.x and you must change a screen that reads ChangeNotifierProvider, context.watch/context.read, MultiProvider, ProxyProvider, or Consumer, or when planning a Provider → Riverpod migration OUT. Do NOT use to introduce Provider into a new project — use the flutter-state-riverpod skill; do NOT use for event-driven apps — use the flutter-state-bloc skill.
+description: Maintains and migrates legacy Flutter apps built on the Provider 6.x package (ChangeNotifier-based, maintenance-mode). Use when a project already declares provider ^6.x and you must change a screen that reads ChangeNotifierProvider, context.watch/context.read, MultiProvider, ProxyProvider, or Consumer, or when planning a Provider → Riverpod migration OUT. Not for introducing Provider into a new project (use the flutter-state-riverpod skill) or for event-driven apps (use the flutter-state-bloc skill).
 version: 1.0.0
 platform: flutter
 depends-on: [flutter-state-bloc, flutter-ui]
@@ -12,7 +12,7 @@ depends-on: [flutter-state-bloc, flutter-ui]
 
 `provider` 6.x is the `InheritedWidget` wrapper that dominated Flutter state management from 2019 to roughly 2023. It is now in **maintenance mode**: the 6.1.x line is the final feature line, receiving compatibility and bugfix releases only, and its author steers new work to Riverpod. It is still stable and still ships in a large number of production apps, so there is no urgency to rip it out.
 
-The honest framing for this skill: **do not write new features on Provider.** New code belongs on BLoC (`flutter-state-bloc`, the pack default) or Riverpod (`flutter-state-riverpod`). This skill exists to (a) keep an existing Provider codebase correct and idiomatic while it is maintained, and (b) migrate it feature-by-feature to Riverpod without a big-bang rewrite. The migration section is not an appendix — it is half the value of this skill.
+Keep new features off Provider, since it receives no new features. New code belongs on BLoC (`flutter-state-bloc`, the pack default) or Riverpod (`flutter-state-riverpod`). This skill exists to (a) keep an existing Provider codebase correct and idiomatic while it is maintained, and (b) migrate it feature-by-feature to Riverpod without a big-bang rewrite. The migration section is not an appendix — it is half the value of this skill.
 
 ## When to Use
 
@@ -20,9 +20,9 @@ The honest framing for this skill: **do not write new features on Provider.** Ne
 - Use when debugging `ProviderNotFoundException`, rebuild storms, or missing-`notifyListeners` bugs in an existing tree.
 - Use when writing or fixing tests around an existing `ChangeNotifier`.
 - Use when planning or executing an incremental Provider → Riverpod migration (see the dedicated migration section below).
-- Do NOT use to introduce Provider into a project that does not already have it — use the `flutter-state-bloc` skill (default) or `flutter-state-riverpod`.
-- Do NOT use for event-driven / event-sourced state — that is the `flutter-state-bloc` skill's territory.
-- Do NOT use for widget-tree composition rules — those live in the `flutter-ui` skill.
+- Do not use to introduce Provider into a project that does not already have it — use the `flutter-state-bloc` skill (default) or `flutter-state-riverpod`.
+- Do not use for event-driven / event-sourced state — that is the `flutter-state-bloc` skill's territory.
+- Do not use for widget-tree composition rules — those live in the `flutter-ui` skill.
 
 ## Core Process
 
@@ -49,7 +49,7 @@ class CartModel extends ChangeNotifier {
       ..clear()
       ..addAll(await _repository.fetch());
     _loading = false;
-    notifyListeners();               // publish result — never skip this
+    notifyListeners();               // publish result; without this the UI stays on loading
   }
 
   void add(Item item) {
@@ -68,7 +68,7 @@ ChangeNotifierProvider(
 )
 ```
 
-Use `ChangeNotifierProvider.value` **only** for a notifier whose lifetime you own elsewhere (tests, an already-created instance). `create:` disposes the notifier for you; `.value` does not.
+Use `ChangeNotifierProvider.value` only for a notifier whose lifetime you own elsewhere (tests, an already-created instance). `create:` disposes the notifier for you; `.value` does not.
 
 ### 2. Reading: `context.watch` / `context.read` / `context.select` / `Consumer`
 
@@ -79,7 +79,7 @@ Use `ChangeNotifierProvider.value` **only** for a notifier whose lifetime you ow
 | `context.select<T, R>(sel)` | yes, only when `R` changes | inside `build()` |
 | `Consumer<T>` | yes, only the builder subtree | inside `build()`, to narrow the rebuild |
 
-The single most common Provider bug is **`watch` in a callback**:
+The single most common Provider bug is `watch` in a callback:
 
 ```dart
 // BAD: watch inside onPressed — throws at runtime, or subscribes the whole screen.
@@ -103,7 +103,7 @@ Consumer<CartModel>(
 final total = context.select<CartModel, int>((c) => c.total);
 ```
 
-Note: `provider` does **not** ship `ConsumerWidget` / `ConsumerStatefulWidget` — those are Riverpod's equivalents. The provider package's rebuild-scoping primitive is `Consumer<T>` (also usable as a base class: `class Foo extends Consumer<CartModel>`). Treat "use a `ConsumerWidget`" as a Riverpod instruction; the provider-side translation is `Consumer` / `Selector`, and the mapping is spelled out in the migration section.
+Note: `provider` does not ship `ConsumerWidget` / `ConsumerStatefulWidget` — those are Riverpod's equivalents. The provider package's rebuild-scoping primitive is `Consumer<T>` (also usable as a base class: `class Foo extends Consumer<CartModel>`). Treat "use a `ConsumerWidget`" as a Riverpod instruction; the provider-side translation is `Consumer` / `Selector`, and the mapping is spelled out in the migration section.
 
 ### 3. MultiProvider + ProxyProvider
 
@@ -129,7 +129,7 @@ MultiProvider(
 )
 ```
 
-Use `ProxyProvider` for a plain derived value and `ChangeNotifierProxyProvider` when the dependent object is itself a notifier. Never construct a *new* object inside `update:` for a `ChangeNotifierProxyProvider` — mutate the existing one, or every dependency change leaks the old notifier's listeners.
+Use `ProxyProvider` for a plain derived value and `ChangeNotifierProxyProvider` when the dependent object is itself a notifier. Inside `update:` for a `ChangeNotifierProxyProvider`, mutate the existing object instead of constructing a new one, or every dependency change leaks the old notifier's listeners.
 
 ### 4. Lifecycle: dispose, `create` vs `lazy`, `Provider.of`
 
@@ -181,7 +181,7 @@ Use `.value` in tests so the test owns the fake's lifetime, and dispose it in `t
 
 ## Migration: Provider → Riverpod
 
-Migrate **per feature**, never all at once. `ProviderScope` and `MultiProvider` can coexist in the same app during the transition — put `ProviderScope` above `MultiProvider` at the root and convert one route subtree at a time. Keep a running migration note per feature (converted, or explicitly deferred with a reason) so a future agent never re-asks "which parts are still on Provider?".
+Migrate one feature at a time, so each step stays small enough to test. `ProviderScope` and `MultiProvider` can coexist in the same app during the transition — put `ProviderScope` above `MultiProvider` at the root and convert one route subtree at a time. Keep a running migration note per feature (converted, or explicitly deferred with a reason) so a future agent never re-asks "which parts are still on Provider?".
 
 ### When to keep vs migrate
 
@@ -190,7 +190,7 @@ Migrate **per feature**, never all at once. `ProviderScope` and `MultiProvider` 
 | Actively developed feature, touched in this task | Migrate it now — conversion is cheaper while you are already editing that subtree. |
 | App is near end-of-life / frozen, no new features expected | Keep Provider; maintain in place. Migration budget is not justified. |
 | Read-only / legacy screen, no planned change | Keep. Convert it only when a change touches it. |
-| New feature in a Provider codebase | Build it on Riverpod alongside (via the root `ProviderScope`) — do not add new Provider nodes. |
+| New feature in a Provider codebase | Build it on BLoC (the pack default), or on Riverpod via the root `ProviderScope` when the project is migrating there, instead of adding Provider nodes. |
 
 ### Mapping table
 
@@ -219,18 +219,9 @@ Migrate **per feature**, never all at once. `ProviderScope` and `MultiProvider` 
 
 Riverpod's own legacy `ChangeNotifierProvider` bridge exists but is deprecated — use it only as a temporary scaffold inside a single migration PR, never as an endpoint.
 
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "Provider is fine, it still works" | It works, and that is the only argument for it. It gets no new features, has no compile-time safety against a missing provider, and every new hire will ask why the codebase has two paradigms. Maintain it; do not extend it. |
-| "`context.watch` everywhere is OK, Flutter is fast" | `watch` at the top of a screen rebuilds the entire subtree on every `notifyListeners()`. On a list screen that is a frame-budget bug, not a style opinion. Use `select` / `Consumer` to scope it. |
-| "We'll migrate to Riverpod later" | "Later" never arrives as a dedicated sprint. Migration only happens as a per-feature tax paid while you are already editing that feature. Convert the screen you are touching, today. |
-| "I'll just add the provider at `MaterialApp` so it's always found" | A root-scoped notifier never disposes and keeps stale state across logout/login. Scope the provider to the route that owns it. |
-| "The model is small, immutable state is overkill" | A mutable notifier means any listener can observe a half-applied mutation between field writes. That is exactly the class of bug that immutable state plus one `state =` assignment removes. |
-| "We already have Provider, I'll just use it for this new screen too" | Adding a Provider node to a new feature is a regression, not maintenance. The root `ProviderScope` is already there — build the new screen on Riverpod. |
-
 ## Red Flags
+
+- A notifier provided at `MaterialApp` that is not app-scoped: it is never disposed and keeps stale state across logout and login.
 
 - `context.watch<T>()` or `Provider.of<T>(context)` (listening) inside `onPressed`, `initState`, or any callback — rebuild storm or `ProviderNotFoundException`.
 - A `ChangeNotifier` owning a `StreamSubscription`, `Timer`, `AnimationController`, or `TextEditingController` with no `dispose()` override.
@@ -252,7 +243,7 @@ Riverpod's own legacy `ChangeNotifierProvider` bridge exists but is deprecated �
 - [ ] Every mutating method ends in `notifyListeners()`; verified by a unit test that counts notifications.
 - [ ] Providers are scoped to the route/feature that owns them, not blanket-registered at `MaterialApp`.
 - [ ] `ChangeNotifierProvider.value` is used only with an externally-owned instance (tests, pre-built objects).
-- [ ] No new feature code was added on Provider; anything new is on Riverpod.
+- [ ] No new feature code was added on Provider; anything new is on BLoC (the pack default) or on Riverpod where the project is migrating to it.
 - [ ] The touched feature has a documented migration note (converted, or explicitly deferred with a reason).
 - [ ] Converted features show no residual `MultiProvider` entry or `ChangeNotifier` file; reads go through `ref.watch` / `ref.read`.
 - [ ] `flutter analyze` is clean and `flutter test` passes.

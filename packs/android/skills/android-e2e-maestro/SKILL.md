@@ -1,6 +1,6 @@
 ---
 name: android-e2e-maestro
-description: Writes and runs Maestro YAML flows for Android end-to-end user journeys. Use when a multi-screen app needs journey smoke tests, when .teikk/SPEC.md declares E2E Maestro, or when invoked via /teikk-e2e. Do NOT use for unit tests, Compose component tests, or Macrobenchmarks.
+description: Writes and runs Maestro YAML flows for Android end-to-end user journeys. Use when a multi-screen app needs journey smoke tests, when the SPEC (.teikk/spec/SPEC.md) declares E2E Maestro, or when invoked via /teikk-e2e. Not for unit tests, Compose component tests, or Macrobenchmarks.
 version: 1.0.0
 platform: android
 ---
@@ -15,7 +15,7 @@ For runtime proof of non-Maestro criteria (layout, crash, accessibility, prefs/D
 
 ## When to Use
 
-- .teikk/SPEC.md or plan declares `E2E: Maestro` for one or more acceptance criteria.
+- `.teikk/spec/SPEC.md` (or legacy `.teikk/SPEC.md`) or the plan declares `E2E: Maestro` for one or more acceptance criteria.
 - User invokes `/teikk-e2e` with a flow name or acceptance criterion.
 - Pre-ship smoke when `.teikk/maestro/` already exists (via `/teikk-ship` optional check).
 - Multi-screen flows where unit and Compose component tests cannot cover navigation + DI + real app startup together.
@@ -30,7 +30,7 @@ For runtime proof of non-Maestro criteria (layout, crash, accessibility, prefs/D
 
 Before generating or running flows:
 
-1. **Maestro CLI** available. Prefer the existing project runner; do not install it during verification. See [Maestro docs](https://maestro.mobile.dev) for separate setup.
+1. **Maestro CLI** available. Prefer the existing project runner; ask before installing it during verification. See [Maestro docs](https://docs.maestro.dev) for separate setup.
 2. **Emulator or device** running with the debug app installed: `./gradlew installDebug`.
 3. **`applicationId`** known from `app/build.gradle.kts` (namespace / applicationId).
 
@@ -40,7 +40,7 @@ If Maestro or a suitable device is unavailable, report `NOT RUN` and the verify 
 
 ### Step 1: Confirm scope (opt-in gate)
 
-Read `.teikk/SPEC.md` (or user request) for the acceptance criterion this flow must prove.
+Read `.teikk/spec/SPEC.md`, or legacy `.teikk/SPEC.md` (or the user request), for the acceptance criterion this flow must prove.
 
 ```
 FLOW SCOPE:
@@ -52,9 +52,9 @@ FLOW SCOPE:
 
 If SPEC says `E2E: none` and the user did not explicitly request E2E, stop and suggest `/teikk-test` instead.
 
-### Step 2: Gather selectors from source (mandatory)
+### Step 2: Gather selectors from source
 
-**Do not hallucinate UI text.** Read the Composable or layout files for the screens in the journey:
+Guessed UI text produces flows that fail or flake. Read the Composable or layout files for the screens in the journey:
 
 | Priority | Selector | Source |
 |----------|----------|--------|
@@ -92,7 +92,7 @@ appId: com.example.app
 - assertVisible: "-25.50"                  # and the computed total actually changed
 ```
 
-**A flow that only asserts static labels ("Total Balance", "Expenses") is worthless** — an app that inserts a row but never renders it, or computes the wrong total, still passes. Always assert the **dynamic value** the user produced and any total it should change.
+Assert the dynamic value the user produced and any total it should change. A flow that only asserts static labels ("Total Balance", "Expenses") still passes when the app inserts a row but never renders it, or computes the wrong total.
 
 **Persistence flow — AC "data survives restart" needs a relaunch with `clearState: false`:**
 
@@ -105,8 +105,6 @@ appId: com.example.app
 
 **Rules:**
 - One flow = one acceptance criterion or one critical journey (keep under ~15 steps).
-- **Assert dynamic values, not just labels.** Every flow must prove a value the user created is shown, and any derived total changed. Reject flows made only of `assertVisible` on static chrome.
-- Any AC about persistence must include a `clearState: false` relaunch flow that re-asserts the value.
 - Prefer `id:` (testTag) over `text:` when both exist.
 - Use `clearState: true` on `launchApp` for isolated runs unless testing persistence.
 - No arbitrary `sleep` — use `extendedWaitUntil` with visible/assertion when needed.
@@ -149,9 +147,9 @@ Patterns by permission type:
 
 If the flow is testing the **denial path**, use `tapOn: "Don't allow"` (without `optional: true`) to assert the dialog appeared.
 
-### Step 4: Verify — run Maestro (mandatory)
+### Step 4: Verify — run Maestro
 
-A flow is not done until Maestro passes on device/emulator.
+A flow is done when Maestro passes on a device or emulator; unrun YAML verifies nothing.
 
 ```bash
 # Install app if needed
@@ -164,7 +162,7 @@ maestro test .teikk/maestro/flows/create_task.yaml
 maestro test .teikk/maestro/flows/
 ```
 
-**On failure:** read Maestro output, fix selectors or timing, re-run. Do not mark the task complete on a failing run.
+**On failure:** read Maestro output, fix selectors or timing, re-run.
 
 **On success:** report flow path, criterion covered, and command used.
 
@@ -176,14 +174,14 @@ Add only when the project adopts E2E in SPEC. See `ci-cd-and-automation` — sep
 - name: Maestro E2E
   uses: reactivecircus/android-emulator-runner@v2
   with:
-    api-level: 29
+    api-level: <api-level>   # an API level the project supports and tests against
     script: |
       curl -Ls "https://get.maestro.mobile.dev" | bash
       ./gradlew installDebug
       maestro test .teikk/maestro/flows/
 ```
 
-> **Maestro Cloud (optional, paid):** For teams that want remote device execution without managing emulators locally, [Maestro Cloud](https://maestro.mobile.dev/cloud/getting-started) accepts the same YAML flows via `maestro cloud .teikk/maestro/flows/`. Add your `MAESTRO_API_KEY` as a CI secret. This is a paid service; evaluate against running `android-emulator-runner` for free.
+> **Maestro Cloud (optional, paid):** For teams that want remote device execution without managing emulators locally, [Maestro Cloud](https://docs.maestro.dev/maestro-cloud/run-tests-on-maestro-cloud) accepts the same YAML flows via `maestro cloud .teikk/maestro/flows/`. Add your `MAESTRO_API_KEY` as a CI secret. This is a paid service; evaluate against running `android-emulator-runner` for free.
 
 ## Relationship to other skills
 
@@ -194,20 +192,9 @@ Add only when the project adopts E2E in SPEC. See `ci-cd-and-automation` — sep
 | CI pipeline | `ci-cd-and-automation` |
 | Pre-ship optional run | `/teikk-ship` when `.teikk/maestro/flows/` exists |
 
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "I'll write the YAML from the spec without reading UI code" | Wrong text/tags cause flaky or always-failing flows. Read source first. |
-| "Maestro replaces Compose UI tests" | Compose tests are faster and precise for component logic. Maestro covers cross-screen integration only. |
-| "I'll add Maestro to every build task" | E2E takes minutes and breaks the TDD loop. Run on demand or pre-ship. |
-| "The flow file exists, so we're done" | Unrun YAML is not verification. `maestro test` must pass. |
-
 ## Red Flags
 
-- **Flows that only `assertVisible` static labels** (e.g. "Total Balance", "Expenses") and never assert a dynamic value the user entered — these pass on an app that inserts but doesn't render.
 - A persistence AC with no `clearState: false` relaunch flow.
-- Flows with only guessed string literals never verified against UI source.
 - More than 5–7 flows for a small app (over-coverage at the expensive layer).
 - `Thread.sleep` or long fixed waits instead of `assertVisible` / `extendedWaitUntil`.
 - Missing `appId` or wrong package name.

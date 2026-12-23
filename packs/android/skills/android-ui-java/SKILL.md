@@ -18,7 +18,7 @@ Build high-quality, responsive, accessible, and performant Android user interfac
 - Use when defining custom Android `View` components in Java.
 - Use when working with ViewBinding or DataBinding in Java activities/fragments.
 - For motion and animations within View/XML layouts, use `xml-animations`.
-- Do NOT use for Kotlin/Compose-based UI implementations (use `android-ui-kotlin` instead).
+- For Kotlin/Compose-based UI, use `android-ui-kotlin` instead.
 
 ## Core Process
 
@@ -101,7 +101,7 @@ public class TaskListActivity extends AppCompatActivity {
 - Use `<merge>` and `<include>` tags to reuse layouts efficiently.
 
 ### 3. Optimized RecyclerView with ListAdapter (DiffUtil)
-- Always use `ListAdapter` with `DiffUtil.ItemCallback` instead of a standard `RecyclerView.Adapter` to ensure smooth updates and avoid full-list refreshes (`notifyDataSetChanged()`).
+- Use `ListAdapter` with `DiffUtil.ItemCallback` instead of a standard `RecyclerView.Adapter`, so updates rebind only changed items rather than refreshing the whole list (`notifyDataSetChanged()`).
 
 ```java
 public class TaskAdapter extends ListAdapter<Task, TaskAdapter.TaskViewHolder> {
@@ -148,18 +148,10 @@ public class TaskAdapter extends ListAdapter<Task, TaskAdapter.TaskViewHolder> {
 }
 ```
 
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "I'll just use notifyDataSetChanged() since the list is small" | Small lists grow. Full refreshes force the entire layout to redraw, causing UI lag (jank). Use `DiffUtil` to animate updates smoothly. |
-| "Setting binding to null in onDestroyView() is unnecessary" | Fragments outlive their views. Not nulling the binding variable in `onDestroyView()` causes severe memory leaks. |
-| "Nesting layouts is easier than designing constraints" | Nested layout hierarchies require multiple measurement passes, multiplying rendering times and causing dropped frames. |
-
 ## Red Flags
 
 - Standard `RecyclerView.Adapter` calling `notifyDataSetChanged()`.
-- Fragments using ViewBinding without clearing the binding reference in `onDestroyView()`.
+- Fragments keeping the ViewBinding reference after their view is destroyed (a Fragment outlives its view).
 - Deeply nested layouts (more than 3 levels deep) inside scrollable containers.
 - View classes (Activities or Fragments) performing network or database queries directly.
 - Overuse of `wrap_content` inside ConstraintLayout where match_constraint (`0dp`) is expected.

@@ -1,6 +1,6 @@
 ---
 name: flutter-state-bloc
-description: "Implements Bloc 9.x / Cubit event-driven state management in Flutter Dart 3+ projects. Use when a project declares bloc, when writing Bloc<Event,State>/Cubit classes, BlocProvider/BlocListener/BlocBuilder wiring, bloc_test unit tests, or audit-trail/event-logging state flows. Do NOT use for Riverpod projects (flutter-state-riverpod), legacy ChangeNotifier apps (flutter-state-provider), or simple local widget state."
+description: "Implements Bloc 9.x / Cubit event-driven state management in Flutter Dart 3+ projects. Use when a project declares bloc, when writing Bloc<Event,State>/Cubit classes, BlocProvider/BlocListener/BlocBuilder wiring, bloc_test unit tests, or audit-trail/event-logging state flows. Not for Riverpod projects (flutter-state-riverpod), legacy ChangeNotifier apps (flutter-state-provider), or simple local widget state."
 version: 1.0.0
 platform: flutter
 depends-on: [flutter-data-and-concurrency, flutter-state-provider, flutter-state-riverpod, flutter-testing-and-benchmark, flutter-ui]
@@ -16,15 +16,15 @@ For this pack, **default to `Cubit`** — the simple member of the bloc family. 
 
 ## When to Use
 
-- Use when `pubspec.yaml` declares `flutter_bloc` / `bloc` — the project already chose this pattern; never introduce a second state-management library.
+- Use when `pubspec.yaml` declares `flutter_bloc` / `bloc` — the project already chose this pattern; do not add a second state-management library beside it.
 - Use when writing `Bloc<Event, State>` / `Cubit<State>` classes and their Equatable state/event families.
 - Use when wiring `BlocProvider`, `MultiBlocProvider`, `RepositoryProvider`, `BlocBuilder`, `BlocListener`, or `BlocConsumer`.
 - Use when the feature needs an audit trail — payments, compliance, multi-step wizards — where "which event produced this state" must be answerable after the fact.
 - Use when writing `bloc_test` suites or a global `BlocObserver`.
-- Do NOT use for Riverpod projects — see the `flutter-state-riverpod` skill.
-- Do NOT use for legacy `ChangeNotifier` codebases — see the `flutter-state-provider` skill.
-- Do NOT use for ephemeral widget-local state (animation controllers, focus nodes, text controllers) — that is `StatefulWidget` territory in the `flutter-ui` skill.
-- Do NOT reach for Bloc on a screen with one boolean toggle; see the Comparison below.
+- Do not use for Riverpod projects — see the `flutter-state-riverpod` skill.
+- Do not use for legacy `ChangeNotifier` codebases — see the `flutter-state-provider` skill.
+- Do not use for ephemeral widget-local state (animation controllers, focus nodes, text controllers) — that is `StatefulWidget` territory in the `flutter-ui` skill.
+- Do not reach for Bloc on a screen with one boolean toggle; see the Comparison below.
 
 ## Comparison
 
@@ -35,7 +35,7 @@ For this pack, **default to `Cubit`** — the simple member of the bloc family. 
 | Audit trail | manual instrumentation | built in via `BlocObserver` |
 | Best fit | small teams, fast iteration | regulated / event-sourced / complex domains |
 
-**Bloc/Cubit is the pack default** for this pack — start with `Cubit` and promote to `Bloc<Event, State>` only when you need an event log, concurrency transformers, or several inputs converging on one state machine. Riverpod remains the documented alternative (see `flutter-state-riverpod`). Pick exactly **one** per project — never mix `ConsumerWidget` with `BlocProvider` in the same subtree.
+Bloc/Cubit is the default for this pack — start with `Cubit` and promote to `Bloc<Event, State>` only when you need an event log, concurrency transformers, or several inputs converging on one state machine. Riverpod remains the documented alternative (see `flutter-state-riverpod`). Pick exactly one per project; do not mix `ConsumerWidget` with `BlocProvider` in the same subtree.
 
 ## Core Process
 
@@ -119,7 +119,7 @@ class TaskListBloc extends Bloc<TaskListEvent, TaskListState> {
 
 ### 3. BlocProvider, BlocBuilder, BlocListener, BlocConsumer
 
-- `BlocProvider` **creates and owns** the bloc and closes it when the subtree is disposed. Scope it to the narrowest subtree that needs it — a feature route, not `MaterialApp`. Use `BlocProvider.value` to pass an *existing* instance to a new route; never `create:` a second instance of a bloc you already own.
+- `BlocProvider` **creates and owns** the bloc and closes it when the subtree is disposed. Scope it to the narrowest subtree that needs it — a feature route, not `MaterialApp`. Use `BlocProvider.value` to pass an *existing* instance to a new route, because `create:` would build a second instance of a bloc you already own.
 - `BlocBuilder` rebuilds UI, `BlocListener` fires one-shot side effects, `BlocConsumer` is both. Use `buildWhen` / `listenWhen` wherever a widget cares about only a subset of the state — otherwise every emit rebuilds every builder.
 - `context.read<MyBloc>().add(event)` does not subscribe: it is for dispatching from callbacks, `initState`, or a provider `create:`. `context.watch<MyBloc>().state` subscribes and is legal only inside `build()`, where it rebuilds the *entire* enclosing widget on any change. Prefer `BlocBuilder` + `buildWhen` for a scoped subtree, or `context.select` for a single narrow value.
 
@@ -212,7 +212,7 @@ The pack default wires `talker_bloc_logger`'s `TalkerBlocObserver` so every even
 Bloc.observer = TalkerBlocObserver(talker: talker); // register before runApp
 ```
 
-Never log raw tokens, passwords, or PII from `onEvent` — payloads reach the logging sink verbatim.
+Keep raw tokens, passwords, and PII out of logs from `onEvent`: payloads reach the logging sink verbatim.
 
 ### 6. Testing with bloc_test
 
@@ -243,18 +243,7 @@ Every branch of every handler gets one `blocTest`. Widget tests then verify only
 
 ### 7. Persistence with hydrated_bloc (optional)
 
-For state that must survive a cold start (theme, onboarding progress, cached filters), extend `HydratedCubit` / `HydratedBloc`, implement `fromJson` / `toJson`, and initialize `HydratedBloc.storage` before `runApp`. Hydrate only small, non-sensitive, schema-stable state — auth tokens go to secure storage, never to `hydrated_bloc`. Return `null` from `fromJson` on any parse failure so a corrupt payload falls back to the initial state rather than crashing at startup.
-
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "Cubit is always enough, events are ceremony" | Cubit is right until you need debounce/drop/restart semantics or an event log. A search field firing a request per keystroke needs an `EventTransformer`, which only `Bloc` has. Promote instead of hand-rolling timers in a Cubit. |
-| "`bloc_test` is too slow, I'll just pump widgets" | `blocTest` runs in milliseconds with no widget tree; `pumpWidget` needs a binding, providers, and theme. Widget tests are the slow ones, and they assert pixels rather than transitions — a passing widget test says nothing about the second emit in a sequence. |
-| "Every event can be a payload-free marker; the bloc reads what it needs" | A payload-free event forces the bloc to reach for outside mutable state, destroying replayability. The event *is* the record: if the log can't reconstruct the input, the audit trail is fiction. |
-| "`context.watch<MyBloc>()` in every build is simpler than BlocBuilder" | `watch` rebuilds the whole enclosing widget on *any* state change. `BlocBuilder` with `buildWhen` rebuilds one subtree on the changes that matter — on a list screen, the difference between 1 and 60 rebuilds per scroll. |
-| "I'll add Equatable later, it's just boilerplate" | Without `props`, every emit is a new identity, so `buildWhen`, `listenWhen`, and `blocTest`'s `expect` all silently misbehave. It is the equality contract the whole library is built on. |
-| "Riverpod is simpler, we should have used it" | Maybe — that is exactly why Riverpod is the documented alternative. But in a `flutter_bloc` project, mixing paradigms costs more than the ceremony. Pick one per project and stay consistent. |
+For state that must survive a cold start (theme, onboarding progress, cached filters), extend `HydratedCubit` / `HydratedBloc`, implement `fromJson` / `toJson`, and initialize `HydratedBloc.storage` before `runApp`. Hydrate only small, non-sensitive, schema-stable state — auth tokens go to secure storage, because `hydrated_bloc` storage is not meant for secrets. Return `null` from `fromJson` on any parse failure so a corrupt payload falls back to the initial state rather than crashing at startup.
 
 ## Red Flags
 

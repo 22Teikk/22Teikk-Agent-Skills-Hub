@@ -19,22 +19,22 @@ Localize Flutter apps with the **official gen-l10n pipeline**: `flutter_localiza
 - Use when wiring `localizationsDelegates` / `supportedLocales` / `locale` on `MaterialApp`.
 - Use when the app must support multiple languages, RTL (Arabic, Hebrew), or ICU plural rules (Russian/Polish have complex plural forms).
 - Use when adding a brand-new language to an already-localized app.
-- Do NOT use easy_localization (JSON runtime loading, string-key `tr()` lookups, no compile-time safety) for production — it is for prototypes/MVP only. `intl_utils` adds a second, unmaintained codegen path on top of the same ARB format; prefer gen-l10n.
-- Do NOT use for Android XML string resources (use the Android localization flow in the `android-ui-kotlin`/`android-ui-java` skills).
+- Do not use easy_localization (JSON runtime loading, string-key `tr()` lookups, no compile-time safety) for production — it is for prototypes/MVP only. `intl_utils` adds a second, unmaintained codegen path on top of the same ARB format; prefer gen-l10n.
+- Do not use for Android XML string resources (use the Android localization flow in the `android-ui-kotlin`/`android-ui-java` skills).
 
 ## Core Process
 
 ### 1. Setup (pubspec + l10n.yaml)
-- Add `flutter_localizations` (sdk dependency) and `intl: any` — **never** `intl: ^x.y.z`; the Flutter SDK exact-pins its intl version, so your own caret pin causes "version solving failed" on `flutter pub get`.
+- Add `flutter_localizations` (sdk dependency) and `intl: any`, not `intl: ^x.y.z`: the Flutter SDK exact-pins its intl version, so your own caret pin causes "version solving failed" on `flutter pub get`.
 - Enable `generate: true` so `flutter pub get` regenerates localizations automatically.
-- Commit `l10n.yaml`; set `synthetic-package: false` + `output-dir` — the synthetic `package:flutter_gen` output is deprecated and will be removed.
+- Commit `l10n.yaml` and set `output-dir`. The synthetic `package:flutter_gen` output has been removed and the `synthetic-package` option has no effect, so leave it out (only an older SDK that still defaults to the synthetic package needs `synthetic-package: false`).
 
 ```yaml
 # pubspec.yaml
 dependencies:
   flutter_localizations:
     sdk: flutter
-  intl: any        # MUST be 'any' — the SDK pins the exact version
+  intl: any        # keep 'any': the SDK pins the exact version
 
 flutter:
   generate: true
@@ -44,7 +44,6 @@ flutter:
 arb-dir: lib/l10n
 template-arb-file: app_en.arb
 output-localization-file: app_localizations.dart
-synthetic-package: false
 output-dir: lib/l10n/gen
 nullable-getter: false   # AppLocalizations.of(context) returns non-nullable
 ```
@@ -123,7 +122,7 @@ MaterialApp(
 1. Copy `app_en.arb` to `app_<lang>.arb` (e.g. `app_fr.arb`) and set `"@@locale": "fr"`.
 2. Translate every key. Untranslated keys silently fall back to the template locale — add `untranslated-messages-file: l10n_untranslated.txt` to `l10n.yaml` to surface them during development.
 3. Run `flutter gen-l10n`. `supportedLocales` grows automatically; no `MaterialApp` code change needed for the new locale to be offered.
-4. Test the new locale by passing it explicitly (see next step) — never rely on a device locale you cannot control in CI.
+4. Test the new locale by passing it explicitly (see next step) — because you cannot control the device locale in CI.
 5. Localize your app's displayed name, launch screens, and platform folders (`Info.plist` `CFBundleLocalizations`, Android `values-*/`) — Flutter strings alone don't localize the OS-visible metadata. See `flutter-di-and-build` for the platform build config.
 
 ### 6. Testing localized widgets
@@ -143,21 +142,11 @@ testWidgets('renders localized greeting', (tester) async {
 
 - Assert against the **translated string**, not the English default — that is the only way the test proves the `vi` ARB actually resolves. Full test strategy lives in `flutter-testing-and-benchmark`.
 
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "easy_localization is simpler, I'll use it" | It loads JSON at runtime with `tr()` string keys — no compile-time safety, no autocomplete, breaks silently on typo. gen-l10n is the same setup cost with typed accessors. |
-| "I'll pin `intl: ^0.20.2` to match the docs" | `flutter_localizations` exact-pins intl inside the SDK; your own caret pin causes "version solving failed" on every `pub get`. Use `intl: any`. |
-| "Synthetic package works fine, leave it" | `package:flutter_gen` is deprecated and will be removed; new projects must set `synthetic-package: false`. |
-| "I'll handle plurals manually with if/else" | ICU `{count, plural, ...}` in ARB generates correct per-locale plural rules (Russian/Polish have 3+ forms). Hand-rolled if/else duplicates that logic wrong in every locale after the first. |
-| "I'll skip the per-locale widget test, the generator guarantees correctness" | The generator guarantees the *key* exists — not that the *translation* you wrote resolves in context, nor that the widget test harness wired delegates. A failing lookup surfaces only at test/runtime time. |
-
 ## Red Flags
 
 - `intl:` pinned with a caret range in pubspec instead of `any`.
 - `easy_localization` or `intl_utils` in a production app.
-- `synthetic-package: true` (the default) without `output-dir` in a new project.
+- `synthetic-package` set in `l10n.yaml`, or imports from `package:flutter_gen`.
 - ARB placeholders missing `type:` metadata, or `DateTime`/`num` placeholders missing `format:`.
 - `MaterialApp` without `localizationsDelegates` / `supportedLocales` in an app that has ARB files.
 - `supportedLocales` out of sync with the ARB files on disk (should be impossible — it is generated, so a hand-edited list is the smell).
@@ -168,7 +157,7 @@ testWidgets('renders localized greeting', (tester) async {
 ## Verification
 
 - [ ] pubspec has `flutter_localizations` (sdk) + `intl: any` + `flutter: generate: true`.
-- [ ] `l10n.yaml` is committed with `synthetic-package: false` and `output-dir`.
+- [ ] `l10n.yaml` is committed with `output-dir`.
 - [ ] `flutter gen-l10n` runs clean; generated files land in the configured output dir and are committed.
 - [ ] `MaterialApp` wires `localizationsDelegates: AppLocalizations.localizationsDelegates` and `supportedLocales`; `locale` is overridden only where intentional.
 - [ ] Every user-visible string comes from `AppLocalizations.of(context)!...` — no hardcoded text in widgets.

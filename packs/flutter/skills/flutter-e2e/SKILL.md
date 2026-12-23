@@ -1,6 +1,6 @@
 ---
 name: flutter-e2e
-description: Writes and runs Flutter end-to-end user-journey tests on a real device or emulator with the official integration_test package. Use when a multi-screen Flutter app needs journey smoke tests covering navigation + DI + real app startup together, when .teikk/SPEC.md declares E2E integration_test, or when invoked via /teikk-e2e. Do NOT use for unit tests, widget component tests, or golden-only widget tests.
+description: Writes and runs Flutter end-to-end user-journey tests on a real device or emulator with the official integration_test package. Use when a multi-screen Flutter app needs journey smoke tests covering navigation + DI + real app startup together, when the SPEC (.teikk/spec/SPEC.md) declares E2E integration_test, or when invoked via /teikk-e2e. Not for unit tests, widget component tests, or golden-only widget tests.
 version: 1.0.0
 platform: flutter
 depends-on: [ci-cd-and-automation]
@@ -14,7 +14,7 @@ depends-on: [ci-cd-and-automation]
 
 ## When to Use
 
-- `.teikk/SPEC.md` or a plan declares `E2E: integration_test` for one or more acceptance criteria.
+- `.teikk/spec/SPEC.md` (legacy `.teikk/SPEC.md`) or a plan declares `E2E: integration_test` for one or more acceptance criteria.
 - User invokes `/teikk-e2e` with a journey name or acceptance criterion.
 - Pre-ship smoke when `integration_test/` already exists (via `/teikk-ship` optional check).
 - Multi-screen flows where widget tests cannot cover **navigation + DI + real app startup + real plugins** together.
@@ -47,7 +47,7 @@ If no device is available, write the test but stop before claiming verification 
 
 ### Step 1: Confirm scope (opt-in gate)
 
-Read `.teikk/SPEC.md` (or the user request) for the acceptance criterion this journey must prove:
+Read `.teikk/spec/SPEC.md` (legacy `.teikk/SPEC.md`, or the user request) for the acceptance criterion this journey must prove:
 
 ```
 JOURNEY SCOPE:
@@ -61,7 +61,7 @@ If SPEC says `E2E: none` and the user did not explicitly request E2E, stop and s
 
 ### Step 2: Add stable selectors to app code
 
-**Do not hallucinate UI text.** Read the widget source for each screen in the journey and add `Key`s to interactive elements. `Key`s are stable against copy/text changes and are the E2E equivalent of Maestro `id:`. Follow the selector priority:
+Take UI text from the code rather than guessing it: read the widget source for each screen in the journey and add `Key`s to interactive elements. `Key`s are stable against copy/text changes and are the E2E equivalent of Maestro `id:`. Follow the selector priority:
 
 | Priority | Selector | Source |
 |----------|----------|--------|
@@ -87,11 +87,11 @@ Layout:
 integration_test/
   app_test.dart       # full-journey smoke
   persistence_test.dart
-test_driver/
+test_driver/          # only for `flutter drive` runs (Step 4)
   integration_test.dart
 ```
 
-**Binding + real app boot.** `IntegrationTestWidgetsFlutterBinding.ensureInitialized()` must be the **first line** of `main()`. Boot the real app with `app.main()` (not `pumpWidget`) so DI, routes, and plugins start exactly as in production. **Assert the VALUE the user entered, not just a static label:**
+**Binding + real app boot.** Call `IntegrationTestWidgetsFlutterBinding.ensureInitialized()` as the first line of `main()`, before anything else creates a binding. Boot the real app with `app.main()` (not `pumpWidget`) so DI, routes, and plugins start exactly as in production. Assert the value the user entered, not just a static label:
 
 ```dart
 import 'package:integration_test/integration_test.dart';
@@ -117,7 +117,7 @@ void main() {
 }
 ```
 
-**A journey that only asserts static chrome ("Task List", "Add") is worthless** — an app that inserts a row but never renders it, or computes the wrong total, still passes. Always assert the dynamic value the user produced and any total/derived state it should change.
+A journey that only asserts static chrome ("Task List", "Add") proves little: an app that inserts a row but never renders it, or computes the wrong total, still passes. Assert the dynamic value the user produced and any total or derived state it should change.
 
 **Long lists — `scrollUntilVisible` instead of `tapAt`:**
 
@@ -129,9 +129,9 @@ await tester.pumpAndSettle();
 
 **Real async.** On a real device the app's own async (HTTP, DB, plugin calls) runs genuinely. When the *test itself* must await real asynchronous work that is not driven by frames/timers (e.g. polling a websocket), wrap it in `tester.runAsync(() async { ... })`. Prefer `pumpAndSettle` for anything driven by frames or animations — do not scatter `Future.delayed` sleeps.
 
-### Step 4: Add the `test_driver` file
+### Step 4: Add the `test_driver` file (only for `flutter drive`)
 
-`flutter test` needs a driver entry to talk to the running app on the device:
+`flutter test integration_test` needs no driver file. Add one when the run goes through `flutter drive`, as web runs and performance profiling do:
 
 ```dart
 // test_driver/integration_test.dart
@@ -140,7 +140,7 @@ import 'package:integration_test/integration_test_driver.dart';
 Future<void> main() => integrationDriver();
 ```
 
-### Step 5: Run on a device (mandatory)
+### Step 5: Run on a device
 
 A journey is not done until it passes on device/emulator:
 
@@ -155,7 +155,7 @@ flutter test integration_test/app_test.dart -d <device-id>
 flutter test integration_test -d <device-id>
 ```
 
-**On failure:** read the failure output, fix selectors or timing, re-run. Do not mark the task complete on a failing run.
+**On failure:** read the failure output, fix selectors or timing, re-run. The task stays incomplete while the run fails.
 **On success:** report test path, criterion covered, device used, and the command.
 
 ### Step 6: Golden screenshots on device
@@ -176,7 +176,7 @@ await expectLater(
 
 ### Step 7: Multi-device / CI runs
 
-Add E2E to CI only when the project adopts it in SPEC — see `ci-cd-and-automation`. Run the suite per device; a headless desktop target (`-d macos`, `-d linux`, `-d web-server` with Chrome) is the cheapest CI device, an emulator is the most faithful:
+Add E2E to CI only when the project adopts it in SPEC — see `ci-cd-and-automation`. Run the suite per device; a desktop target (`-d macos`, `-d linux`) is the cheapest CI device, an emulator is the most faithful. Web runs need `flutter drive` with `-d web-server` and the Step 4 driver:
 
 ```bash
 # All connected devices (watch the queue — slow)
@@ -200,24 +200,13 @@ Guard the CI job: E2E is minutes per run, so gate it on a schedule / pre-ship, n
 | CI pipeline for the device job | `ci-cd-and-automation` |
 | Pre-ship optional run | `/teikk-ship` when `integration_test/` exists |
 
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "I'll write the journey from the spec without reading widget code" | Wrong text or missing `Key`s cause flaky or always-failing runs. Read source first, add `Key`s second. |
-| "`integration_test` replaces widget tests" | Widget tests are faster and precise for component logic. E2E covers the cross-screen, real-stack integration only. |
-| "I'll add E2E to every build task" | E2E takes minutes per run and breaks the TDD loop. Run on demand or pre-ship. |
-| "The test file exists, so we're done" | An unrun test is not verification. `flutter test integration_test/ -d <device>` must pass. |
-| "Patrol is the default choice" | Patrol is opt-in, for native gestures (`scrollUntilVisible` with platform fling, biometrics, permissions) that `WidgetTester` cannot express. If `integration_test` covers the flow, stop there. |
-| "I'll `sleep` until the network returns" | Fixed sleeps are racy. `pumpAndSettle` drives frames; `tester.runAsync` drives genuine async; neither guesses. |
-
 ## Red Flags
 
-- **Journeys that only assert static labels** ("Task List", "Add") and never assert a value the user entered — these pass on an app that inserts but doesn't render.
+- Journeys that only assert static labels ("Task List", "Add").
 - No `IntegrationTestWidgetsFlutterBinding.ensureInitialized()` as the first line of `main()`.
 - Tests booting the app with `pumpWidget` instead of `app.main()` — real DI/routes/plugins never start.
 - `Future.delayed` / `sleep` scattered through the journey instead of `pumpAndSettle` / `runAsync`.
-- Missing `test_driver/integration_test.dart`, or `flutter drive` used instead of `flutter test integration_test/` (the 2026 standard).
+- `flutter drive` used where `flutter test integration_test/` would do (it is needed for web runs and profiling).
 - `Key`s invented without verifying they exist in the widget source.
 - Device goldens committed without pinning a canonical device class, or regenerated for every cosmetic change.
 - `find.byType`/`tapAt(Offset)` used when a `Key` exists.
@@ -228,7 +217,7 @@ Guard the CI job: E2E is minutes per run, so gate it on a schedule / pre-ship, n
 Before marking E2E work complete:
 
 - [ ] Journey maps to a specific SPEC acceptance criterion or user-stated journey.
-- [ ] `integration_test` is a dev dependency (`sdk: flutter`); `test_driver/integration_test.dart` exists.
+- [ ] `integration_test` is a dev dependency (`sdk: flutter`); `test_driver/integration_test.dart` exists if the run uses `flutter drive`.
 - [ ] `IntegrationTestWidgetsFlutterBinding.ensureInitialized()` is first; the app boots via `app.main()`.
 - [ ] Test asserts the **dynamic value** the user produced (and any derived total), not just static chrome.
 - [ ] Selectors sourced from actual widget code (`Key` > `text` > `byType`).

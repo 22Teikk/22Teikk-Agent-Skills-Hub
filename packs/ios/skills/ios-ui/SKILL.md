@@ -10,7 +10,7 @@ depends-on: [ios-data-and-concurrency]
 
 ## Overview
 
-Build accessible, performant, state-correct iOS interfaces in SwiftUI. Use the Observation framework (`@Observable`) for view models, hoist state into the view layer, drive async work with the `.task` modifier, and navigate via type-safe `NavigationStack` paths. Replace Jetpack Compose idioms with their SwiftUI counterparts — never transliterate Kotlin syntax into Swift.
+Build accessible, performant, state-correct iOS interfaces in SwiftUI. Use the Observation framework (`@Observable`) for view models, hoist state into the view layer, drive async work with the `.task` modifier, and navigate via type-safe `NavigationStack` paths. Use the SwiftUI counterparts of Jetpack Compose idioms instead of transliterating Kotlin syntax into Swift.
 
 ## When to Use
 
@@ -19,7 +19,7 @@ Build accessible, performant, state-correct iOS interfaces in SwiftUI. Use the O
 - Use when introducing or refactoring an `@Observable` view model.
 - Use when wiring up navigation via `NavigationStack` / typed `NavigationPath`.
 - Use when migrating a UIKit screen to SwiftUI (or wrapping a UIKit view via `UIViewRepresentable`).
-- Do NOT use for AppKit (macOS), watchOS, or visionOS — `NavigationStack` and `@Observable` semantics differ; use a sibling skill.
+- Not for AppKit (macOS), watchOS, or visionOS: `NavigationStack` and `@Observable` semantics differ there, so use a sibling skill.
 
 ## Core Process
 
@@ -146,7 +146,7 @@ struct TaskListScreen: View {
 
 - Use `.task` for view-scoped work that should cancel on disappear. Use `.task(id: someValue)` to restart when an input changes.
 - Use `.refreshable` to wrap `Task { ... }` for pull-to-refresh.
-- Never start a `Task { ... }` at the top level of `body` — it has no lifecycle and will leak.
+- Start work from `.task` rather than a `Task { ... }` at the top level of `body`, which has no view lifecycle: it keeps running after the user navigates away and fires again each time `body` is evaluated.
 
 ```swift
 struct TaskListScreen: View {
@@ -194,22 +194,11 @@ struct TaskRow: View {
 }
 ```
 
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "This screen is too simple for a view model" | Screens grow. A view model from day one gives you a real place to put loading/error/empty logic and keeps SwiftUI previews cheap. |
-| "I'll add accessibility labels at the end" | Retrofitting accessibility means re-reading every View. Adding it as you write the row is one `.accessibilityLabel(...)` — never a refactor. |
-| "I'll use `Task { ... }` at the top of `body` to fire a load" | Top-level `Task` in `body` has no view lifecycle, so it keeps running after the user navigates away and re-fires on every recomposition. Use `.task`. |
-| "I can fetch with `URLSession.shared` directly inside the view" | Views that hit the network are not previewable, not testable, and violate MVVM. Route through a repository injected into the view model. |
-| "`@StateObject` is fine; `@Observable` is too new" | `@Observable` (Observation framework, iOS 17+) eliminates `@Published` boilerplate and re-renders only views that read changed properties. For a new project, `@Observable` is the default. |
-
 ## Red Flags
 
 - A view that calls `URLSession.shared`, opens a `ModelContext`, or reads `UserDefaults` directly.
-- `Task { ... }` placed at the top level of `body` (no `.task` lifecycle).
-- `List` / `ForEach` over a non-`Identifiable` collection without `id:` — animations break and rows get duplicated.
-- `NavigationLink(destination:)` (the deprecated string-based API) used instead of `NavigationStack(path:)`.
+- `NavigationLink(destination:)` on a screen that needs programmatic or typed routing; use `NavigationStack(path:)` with `NavigationLink(value:)`.
+- New code using `ObservableObject` / `@Published` although the deployment target supports `@Observable`, which re-renders only views that read a changed property.
 - Hardcoded user-facing strings — use `Text("…")` + `LocalizedStringKey` / `.stringsdict` so localization is possible.
 - `@StateObject` mixed with `@State` for the same object (the object is created twice).
 - `print()` for analytics or logging in shipping code — use `os.Logger` (see `ios-data-and-concurrency` for observability hooks).
