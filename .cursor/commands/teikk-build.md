@@ -59,6 +59,6 @@ Record the phase-start HEAD before its first task in `.teikk/tasks/phase-state.j
 
 For inline mode, use `auto` rather than accumulating a large phase in one context window; per-task workers keep the orchestrator context flat.
 
-## Telemetry (opt-in)
+## Telemetry
 
-If `TEIKK_TELEMETRY=on` and an emit helper exists in the current tool's installed hooks directory, source it and emit `verification_passed ok` / `verification_failed failed` per task. Otherwise skip telemetry; it always fails open. See the `observability-and-instrumentation` skill's `references/observability-and-benchmark.md`.
+Unless `TEIKK_TELEMETRY=off`, if an emit helper exists in the current tool's installed hooks directory, source it and emit `verification_passed ok` / `verification_failed failed` per task. Otherwise skip telemetry; it always fails open. See the `observability-and-instrumentation` skill's `references/observability-and-benchmark.md`.

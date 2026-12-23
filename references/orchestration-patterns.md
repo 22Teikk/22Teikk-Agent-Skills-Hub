@@ -117,7 +117,7 @@ main agent → research sub-agent (reads 50 files) → digest → main agent con
 
 ---
 
-## Claude Code compatibility
+## Host notes
 
 Claude Code mapping, Agent Teams and a worked example: [orchestration-claude-code.md](orchestration-claude-code.md).
 

@@ -2,7 +2,7 @@
 description: Break work into small verifiable tasks with acceptance criteria and dependency ordering
 ---
 
-**Open Questions gate (hard gate, automated):** Run `bash scripts/check-open-questions.sh` from the repo root before planning. Non-zero exit = STOP and resolve/defer each `- [ ]` in `.teikk/spec/SPEC.md` `## Open Questions` (mark `- [x]` to resolve, `- [~]` to defer). If script is missing (older installs), fall back to the manual check in `planning-and-task-breakdown` Step 1.
+**Open Questions gate:** Run `bash scripts/check-open-questions.sh` from the repo root before planning. On a non-zero exit, stop and resolve or defer each `- [ ]` in `.teikk/spec/SPEC.md` `## Open Questions` (mark `- [x]` to resolve, `- [~]` to defer). If script is missing (older installs), fall back to the manual check in `planning-and-task-breakdown` Step 1.
 
 Invoke the teikk-agents-skills:planning-and-task-breakdown skill.
 

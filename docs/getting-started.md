@@ -39,7 +39,6 @@ Browse the `core/skills/` directory (and `packs/<platform>/skills/` for platform
 - **When to use** — triggers that indicate this skill applies
 - **Process** — step-by-step workflow
 - **Verification** — how to confirm the work is done
-- **Common rationalizations** — excuses the agent might use to skip steps
 - **Red flags** — signs the skill is being violated
 
 ### 3. Load the skill into your agent
@@ -97,7 +96,6 @@ YAML frontmatter (name, description)
 ├── When to Use — Triggers and conditions
 ├── Core Process — Step-by-step workflow
 ├── Examples — Code samples and patterns
-├── Common Rationalizations — Excuses and rebuttals
 ├── Red Flags — Signs the skill is being violated
 └── Verification — Exit criteria checklist
 ```

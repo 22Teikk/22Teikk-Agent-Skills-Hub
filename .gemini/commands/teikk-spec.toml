@@ -16,7 +16,7 @@ Reuse what is recorded instead of asking again. Take the project-level sections 
 
 When nothing is recorded, surface assumptions explicitly (platform, tech stack defaults by platform per skill, observability, E2E opt-in) and ask the user to confirm or correct before writing the spec. For native vs cross-platform trade-offs, read `mobile-app-developer` first.
 
-## Open Questions gate (hard gate — before saving)
+## Open Questions gate (before saving)
 
 Before saving the spec, every `## Open Questions` line must be `- [x] [q] → [resolution]` or `- [~] [q] → deferred: [reason]`. Any `- [ ]` = ask directly, one at a time with your best guess attached (same pattern as `interview-me`), before proceeding. Script-enforced via `bash scripts/check-open-questions.sh` on subsequent phases.
 

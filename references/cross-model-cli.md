@@ -43,7 +43,7 @@ gemini --approval-mode plan -p "" < /tmp/doubt-prompt.md
 
 **Verify flags against your installed tool — syntax differs across implementations and versions.** Run `gemini --help` / `codex --help` before relying on a snippet from this file.
 
-## Pre-flight checks (mandatory)
+## Pre-flight checks
 
 Before invoking any cross-model CLI:
 
@@ -60,7 +60,7 @@ Pass only:
 - **CONTRACT** — the constraints it has to satisfy (3-5 sentences)
 - **Adversarial prompt** — verbatim from the skill's Step 3 ("Find what is wrong. Assume the author is overconfident. Do NOT validate.")
 
-Do NOT pass: session context, the CLAIM (biases toward agreement), or any of your own prior reasoning.
+Leave out session context, the CLAIM (it biases the reviewer toward agreement) and your own prior reasoning.
 
 ## Failure handling
 

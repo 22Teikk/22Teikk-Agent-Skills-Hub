@@ -136,20 +136,18 @@ Why this fails:
 ## Rules for personas
 
 1. A persona is a single role with a single output format. If you find yourself adding a second role, create a second persona.
-2. **Personas do not invoke other personas.** Composition is the job of slash commands or the user. This is our design rule, not a platform limit — Claude Code does allow subagents to nest (depth 3 by default). We keep the tree at depth 1 (orchestrator → worker) on purpose: nested spawns make the token cost and the failure path invisible to the session that has to explain the result.
+2. **Personas do not invoke other personas.** Composition is the job of slash commands or the user. This is our design rule, whatever nesting the host allows. We keep the tree at depth 1 (orchestrator → worker) on purpose: nested spawns make the token cost and the failure path invisible to the session that has to explain the result.
 3. A persona may invoke skills (the *how*).
 4. Every persona file ends with a "Composition" block stating where it fits.
 
-## Claude Code interop
+## Host interop
 
-The personas in this repo are designed to work as Claude Code subagents and as Agent Teams teammates without modification:
+The personas work unmodified on each supported host, and they report results back to the session that invoked them.
 
-- **As subagents:** auto-discovered when this plugin is enabled (no path config needed). Use the Agent tool with `subagent_type: code-reviewer` (or `security-auditor`, `test-engineer`). `/teikk-ship` is the canonical example.
-- **As Agent Teams teammates** (experimental, requires `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`): reference the same persona name when spawning a teammate. The persona's body is **appended to** the teammate's system prompt as additional instructions (not a replacement), so your persona text sits on top of the team-coordination instructions the lead installs (SendMessage, task-list tools, etc.).
+- **Claude Code:** plugin subagents, discovered when this plugin is enabled. `/teikk-ship` is the canonical example. Plugin agents ignore `hooks`, `mcpServers` and `permissionMode` frontmatter, so do not rely on those fields when authoring personas here.
+- **OMP:** installed to `.omp/agents/`. The operator's model roles and `tools`/`mcp` settings decide models and restrictions, so a persona sets none.
 
-Subagents only report results back to the main agent. Agent Teams let teammates message each other directly. Use subagents when reports are enough; use Agent Teams when sub-agents need to challenge each other's findings (e.g. competing-hypothesis debugging). See the `planning-and-task-breakdown` skill's orchestration-patterns reference for the full mapping.
-
-Plugin agents do not support `hooks`, `mcpServers`, or `permissionMode` frontmatter — those fields are silently ignored. Avoid relying on them when authoring new personas here.
+See the `planning-and-task-breakdown` skill's orchestration-patterns reference for the pattern catalog.
 
 ## Adding a new persona
 

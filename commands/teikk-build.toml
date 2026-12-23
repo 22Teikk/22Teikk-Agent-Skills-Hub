@@ -61,9 +61,9 @@ Record the phase-start HEAD before its first task in `.teikk/tasks/phase-state.j
 
 For inline mode, use `auto` rather than accumulating a large phase in one context window; per-task workers keep the orchestrator context flat.
 
-## Telemetry (opt-in)
+## Telemetry
 
-If `TEIKK_TELEMETRY=on` and an emit helper exists in the current tool's installed hooks directory, source it and emit `verification_passed ok` / `verification_failed failed` per task. Otherwise skip telemetry; it always fails open. See the `observability-and-instrumentation` skill's `references/observability-and-benchmark.md`.
+Unless `TEIKK_TELEMETRY=off`, if an emit helper exists in the current tool's installed hooks directory, source it and emit `verification_passed ok` / `verification_failed failed` per task. Otherwise skip telemetry; it always fails open. See the `observability-and-instrumentation` skill's `references/observability-and-benchmark.md`.
 
 <!-- @override-prompt:omp -->
 Run `bash scripts/check-open-questions.sh`; if missing, apply the equivalent spec skill gate. Stop for unresolved questions. Read `incremental-implementation`, `test-driven-development`, and `code-review-and-quality` with its bundled `references/omp-workflow-routing.md`. Read the selected SPEC, REQUEST, and PROJECT (use documented fallbacks), and load skills for the task's platform. Ignore legacy model tier hints. Preserve existing build, CI, DI, state and logging.

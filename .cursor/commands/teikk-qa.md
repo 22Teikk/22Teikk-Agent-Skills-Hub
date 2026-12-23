@@ -1,12 +1,12 @@
 # Optional deep-QA pass (slow) — E2E journeys + exhaustive UI/UX testing. Not part of the core verify/TDD loop.
 
-**Optional and slow — opt-in only.** `/teikk-qa` is a deep quality pass: E2E journey tests + exhaustive UI/UX testing. Never run automatically. Invoke before a release when runtime is acceptable — both stages can take many minutes on real devices/emulators/simulators.
+**Optional and slow — opt-in only.** `/teikk-qa` is a deep quality pass: E2E journey tests + exhaustive UI/UX testing. It runs only when the user invokes it, before a release when runtime is acceptable — both stages can take many minutes on real devices/emulators/simulators.
 
 Run two stages in order; skip either when it does not apply, and state which you skipped and why.
 
 ## Stage 1 — E2E (if SPEC declares non-`none`)
 
-Read `.teikk/spec/SPEC.md` (fall back to `.teikk/SPEC.md`) for platform and `E2E:`. Follow `/teikk-e2e`: Android/Maestro → `android-e2e-maestro`; iOS/XCUITest → `swift-expert`; Flutter/integration_test → `flutter-e2e`. `none`, missing opt-in, mismatch or unavailable runner: report `NOT RUN` with reason. Run existing journeys only. Report AC, flow, command, build/device/OS and actual result.
+Read `platform` and `e2e` from `.teikk/spec/PROJECT.yaml` (fall back to `.teikk/PROJECT.yaml`); use the SPEC (`.teikk/spec/SPEC.md`, fall back to `.teikk/SPEC.md`) for the `E2E:` flows and when PROJECT.yaml is absent. Follow `/teikk-e2e`: Android/Maestro → `android-e2e-maestro`; iOS/XCUITest → `swift-expert`; Flutter/integration_test → `flutter-e2e`. `none`, missing opt-in, mismatch or unavailable runner: report `NOT RUN` with reason. Run existing journeys only. Report AC, flow, command, build/device/OS and actual result.
 
 
 ## Stage 2 — UI/UX testing
