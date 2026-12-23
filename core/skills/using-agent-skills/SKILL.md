@@ -14,7 +14,9 @@ Agent Skills is a collection of engineering workflow skills organized by develop
 
 ## Skill Discovery
 
-When a task arrives, identify the development phase and apply the corresponding skill:
+Match the task to a development phase in the tree below.
+
+For platform work, read `platform:` in `.teikk/spec/PROJECT.yaml` and use the matching pack (`android-*`, `ios-*`, `flutter-*`). When it is missing or `generic`, use the core skills only. The `android-*` entries below apply to Android projects.
 
 ```
 Task arrives
@@ -51,7 +53,7 @@ Task arrives
 
 ## Core Operating Behaviors
 
-These behaviors apply at all times, across all skills. They are non-negotiable.
+These behaviors apply at all times, across all skills.
 
 ### 1. Surface Assumptions
 
@@ -71,7 +73,7 @@ Don't silently fill in ambiguous requirements. The most common failure mode is m
 
 When you encounter inconsistencies, conflicting requirements, or unclear specifications:
 
-1. **STOP.** Do not proceed with a guess.
+1. Stop instead of guessing, because a wrong guess gets built upon.
 2. Name the specific confusion.
 3. Present the tradeoff or ask the clarifying question.
 4. Wait for resolution before continuing.
@@ -99,13 +101,13 @@ Before finishing any implementation, ask:
 - Are these abstractions earning their complexity?
 - Would a staff engineer look at this and say "why didn't you just..."?
 
-If you build 1000 lines and 100 would suffice, you have failed. Prefer the boring, obvious solution. Cleverness is expensive.
+Building 1000 lines where 100 would suffice is a failure. Prefer the boring, obvious solution. Cleverness is expensive.
 
 ### 5. Maintain Scope Discipline
 
-Touch only what you're asked to touch.
+Touch only what you're asked to touch, so the diff stays reviewable.
 
-Do NOT:
+Avoid these:
 - Remove comments you don't understand
 - "Clean up" code orthogonal to the task
 - Refactor adjacent systems as a side effect
@@ -135,7 +137,7 @@ These are the subtle errors that look like productivity but create problems:
 
 ## Skill Rules
 
-1. **Check for an applicable skill before starting work.** Skills encode processes that prevent common mistakes.
+1. **Check for an applicable skill before starting work.** Skills encode processes that prevent common mistakes. A small, scoped edit does not need the full lifecycle.
 
 2. **Skills are workflows, not suggestions.** Follow the steps in order. Don't skip verification steps.
 

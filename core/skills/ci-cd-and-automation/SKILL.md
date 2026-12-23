@@ -55,7 +55,7 @@ Pull Request Opened
   Ready for review
 ```
 
-**No gate can be skipped.** If lint fails, fix lint — don't disable the rule. If a test fails, fix the code — don't skip the test.
+When a gate fails, fix the cause: fix the lint finding instead of disabling the rule, and fix the code instead of skipping the test.
 
 ## GitHub Actions Configuration
 
@@ -138,7 +138,7 @@ CI secrets          → Stored in GitHub Secrets / vault
 Production secrets  → Stored in deployment platform / vault
 ```
 
-CI should never have production secrets. Use separate secrets for CI testing.
+Keep production secrets out of CI, because any job or log there can expose them. Use separate secrets for CI testing.
 
 ## Automation Beyond CI
 
@@ -179,25 +179,11 @@ Slow CI pipeline?
 
 **Example: caching and parallelism** — see references/ci-templates.md → "Caching + Parallelism" for the full workflow with `lint` and `test` jobs split across runners and `setup-java` cache enabled.
 
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "CI is too slow" | Optimize the pipeline (see `## CI Optimization` below), don't skip it. A 5-minute pipeline prevents hours of debugging. |
-| "This change is trivial, skip CI" | Trivial changes break builds. CI is fast for trivial changes anyway. |
-| "The test is flaky, just re-run" | Flaky tests mask real bugs and waste everyone's time. Fix the flakiness. |
-| "We'll add CI later" | Projects without CI accumulate broken states. Set it up on day one. |
-| "Manual testing is enough" | Manual testing doesn't scale and isn't repeatable. Automate what you can. |
-
 ## Red Flags
 
 - No CI pipeline in the project
-- CI failures ignored or silenced
-- Tests disabled in CI to make the pipeline pass
+- Flaky tests re-run until green instead of fixed, which hides real bugs
 - Production deploys without staging verification
-- No rollback mechanism
-- Secrets stored in code or CI config files (not secrets manager)
-- Long CI times with no optimization effort
 
 ## Verification
 

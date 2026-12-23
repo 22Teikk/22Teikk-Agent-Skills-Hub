@@ -37,7 +37,7 @@ DETECT ──→ FETCH ──→ IMPLEMENT ──→ CITE
 
 ### Step 1: Detect Stack and Versions
 
-Read the Android project's build and dependency files to identify exact library versions:
+Read `.teikk/spec/PROJECT.yaml`, the SPEC's `## Tech Stack` and `.teikk/spec/PROJECT-MAP.md` first. For versions they do not record, read the Android project's build and dependency files:
 
 ```
 libs.versions.toml       → Android Version Catalog (dependencies and plugin versions)
@@ -57,7 +57,7 @@ STACK DETECTED:
 → Fetching official docs for the relevant patterns.
 ```
 
-If versions are missing or ambiguous, **ask the user**. Don't guess — the version determines which patterns and APIs are correct.
+Ask the user when the manifests contradict those records or leave a version ambiguous, because the version determines which patterns and APIs are correct.
 
 ### Step 2: Fetch Official Documentation
 
@@ -72,7 +72,7 @@ Fetch the specific documentation page for the feature you're implementing.
 | 3 | Android/Kotlin Blogs | android-developers.googleblog.com, blog.jetbrains.com/kotlin |
 | 4 | Web/Language Standards | kotlinlang.org/docs |
 
-**Not authoritative — never cite as primary sources:**
+**Not authoritative, so do not cite these as primary sources:**
 - Stack Overflow answers
 - Medium posts, tutorials, or dev.to blogs (unless written by official Google/Kotlin developers)
 - AI-generated documentation or summaries
@@ -138,23 +138,11 @@ Source: https://developer.android.com/training/basics/intents/result
 to register for a result and handle it."
 ```
 
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "I'm confident about this API" | Confidence is not evidence. Jetpack libraries evolve quickly, deprecating older practices (e.g., Accompanist permissions moving to official Compose). Verify. |
-| "Fetching docs wastes tokens" | Hallucinating an API wastes more. The user debugs a compilation or crash error, only to find the class was relocated in a newer library version. |
-| "The docs won't have what I need" | If the docs don't cover it, the pattern may not be officially supported or recommended. |
-| "This is a simple task, no need to check" | Simple tasks with wrong patterns become copy-paste templates. The user copies your deprecated API calls into ten other components. |
-
 ## Red Flags
 
 - Writing Android SDK code without checking the docs for that API version.
 - Using "I believe" or "I think" about a library API instead of citing the source.
-- Citing Stack Overflow or blog posts instead of official Google/Kotlin documentation.
-- Using deprecated APIs because they appear in training data.
-- Not reading `libs.versions.toml` or `build.gradle.kts` before implementing.
-- Delivering code without source citations for Android-specific decisions.
+- When the official docs do not cover a pattern, treating it as supported anyway.
 
 ## Verification
 

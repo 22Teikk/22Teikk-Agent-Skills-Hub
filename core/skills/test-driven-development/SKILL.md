@@ -280,15 +280,6 @@ A subagent costs a separate context and its own tokens. Use one only when you ha
 
 - For detailed testing patterns and examples, see references/testing-patterns.md.
 
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "I'll write tests after the code works" | You won't. And tests written after the fact test implementation details, not expected behavior. |
-| "This is too simple to test" | Simple code gets complicated. The test documents the expected behavior from day one. |
-| "Tests slow me down" | Tests slow you down now. They speed you up every time you modify the code later. |
-| "I tested it manually" | Manual testing doesn't persist. Tomorrow's change might break it with no way to know. |
-
 ## Red Flags
 
 - Writing code without any corresponding tests.
@@ -303,7 +294,7 @@ A subagent costs a separate context and its own tokens. Use one only when you ha
 After completing any implementation:
 
 - [ ] Every new behavior has a corresponding unit/instrumentation test.
-- [ ] All tests pass: `./gradlew test` (or task-specific equivalent).
+- [ ] The tests for the change pass with the SPEC `Test:` command (on Android, `./gradlew test`).
 - [ ] Bug fixes include a reproduction test that failed before the fix.
 - [ ] Test names describe the behavior being verified.
 - [ ] No tests were skipped or disabled.

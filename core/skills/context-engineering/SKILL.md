@@ -25,7 +25,7 @@ Structure context from most persistent to most transient:
 
 ```
 ┌─────────────────────────────────────┐
-│  1. Rules Files (CLAUDE.md, etc.)   │ ← Always loaded, project-wide
+│  1. Rules Files (AGENTS.md, etc.)   │ ← Always loaded, project-wide
 ├─────────────────────────────────────┤
 │  2. Spec / Architecture Docs        │ ← Loaded per feature/session
 ├─────────────────────────────────────┤
@@ -41,7 +41,7 @@ Structure context from most persistent to most transient:
 
 Create a rules file that persists across sessions. This is the highest-leverage context you can provide.
 
-**CLAUDE.md** (for Claude Code):
+The project rules file (`AGENTS.md`, or `CLAUDE.md` on Claude Code):
 ```markdown
 # Project: [Name]
 
@@ -72,7 +72,6 @@ Create a rules file that persists across sessions. This is the highest-leverage 
 
 **Equivalent files for other tools:**
 - `.cursorrules` or `.cursor/rules/*.mdc` (Cursor)
-- `AGENTS.md` (OpenAI Codex)
 
 ### Level 2: Specs and Architecture
 
@@ -119,14 +118,14 @@ Long conversations accumulate stale context. Manage this:
 
 The most expensive thing a main session does is read a codebase to answer one question. Thirty files enter the context window; one paragraph of conclusion is what you actually needed. The other 29 files' worth of tokens stay there for the rest of the session, crowding out the plan you are supposed to be holding.
 
-**Rule: when a step's cost is dominated by reading rather than deciding, delegate the reading to a subagent and keep only its digest.** The subagent burns its own context window on the file dumps; you receive the summary.
+When a step's cost is dominated by broad reading rather than deciding, delegate the reading to a subagent and keep only its digest. The subagent costs a separate context and its own tokens, so read directly when the work is small.
 
 Delegate when any of these hold:
 - The answer requires scanning more files than you can name up front ("find every place that does X", "map this module", "which layer owns Y")
 - You need a survey, not a specific line — breadth over precision
 - The reading is throwaway: once you have the conclusion, the raw file contents have no further use in this session
 
-Do **not** delegate when you need the exact text to edit it. Reading three files you are about to change is not heavy reading; it is the work.
+Read directly when you need the exact text to edit it. Reading three files you are about to change is not heavy reading; it is the work.
 
 **The digest contract.** Tell the subagent what to return, and cap it — an uncapped subagent hands you back the same wall of text you were trying to avoid:
 
@@ -139,7 +138,7 @@ Return ONLY:
 Do not paste file contents. Do not include code blocks longer than 5 lines.
 ```
 
-Read-only surveys go to your host's read-only search agent (`scout` on OMP, `Explore` on Claude Code). Reserve general-purpose workers for delegation that also writes.
+Broad read-only surveys go to your host's read-only search agent (`scout` on OMP, `Explore` on Claude Code). Reserve general-purpose workers for delegation that also writes.
 
 **What you keep** is the digest, plus the specific `path:line` pointers you will actually open next. Discard the rest — if you need a file later, re-reading one file is cheaper than having carried thirty all session.
 
@@ -225,7 +224,7 @@ Spec says:         "Use REST for all endpoints"
 Existing code has: GraphQL for the user profile query
 ```
 
-**Do NOT** silently pick one interpretation. Surface it:
+Surface the conflict instead of silently picking one interpretation:
 
 ```
 CONFUSION:
@@ -245,8 +244,8 @@ C) Ask — this seems like an intentional decision I shouldn't override
 If the spec doesn't cover a case you need to implement:
 
 1. Check existing code for precedent
-2. If no precedent exists, **stop and ask**
-3. Don't invent requirements — that's the human's job
+2. If no precedent exists, stop and ask
+3. Leave new requirements to the human, who owns them
 
 ```
 MISSING REQUIREMENT:
@@ -280,20 +279,11 @@ This catches wrong directions before you've built on them. It's a 30-second inve
 | Anti-Pattern | Problem | Fix |
 |---|---|---|
 | Context starvation | Agent invents APIs, ignores conventions | Load rules file + relevant source files before each task |
-| Context flooding | Agent loses focus when loaded with >5,000 lines of non-task-specific context. More files does not mean better output. | Include only what is relevant to the current task. Aim for <2,000 lines of focused context per task. |
+| Context flooding | Agent loses focus when loaded with much non-task-specific context. More files does not mean better output. | Include only what is relevant to the current task. |
 | Stale context | Agent references outdated patterns or deleted code | Start fresh sessions when context drifts |
 | Missing examples | Agent invents a new style instead of following yours | Include one example of the pattern to follow |
 | Implicit knowledge | Agent doesn't know project-specific rules | Write it down in rules files — if it's not written, it doesn't exist |
 | Silent confusion | Agent guesses when it should ask | Surface ambiguity explicitly using the confusion management patterns above |
-
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "The agent should figure out the conventions" | It can't read your mind. Write a rules file — 10 minutes that saves hours. |
-| "I'll just correct it when it goes wrong" | Prevention is cheaper than correction. Upfront context prevents drift. |
-| "More context is always better" | Research shows performance degrades with too many instructions. Be selective. |
-| "The context window is huge, I'll use it all" | Context window size ≠ attention budget. Focused context outperforms large context. |
 
 ## Red Flags
 
