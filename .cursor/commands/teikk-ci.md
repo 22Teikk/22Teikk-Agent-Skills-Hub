@@ -2,7 +2,7 @@
 
 Read and follow `ci-cd-and-automation`.
 
-Use when wiring remote CI (including during Foundation) or changing deploy automation. Reuse the deterministic checks proven locally; if they are missing, set them up first with the `deterministic-checks-setup` skill. For Android DI/build conventions, cross-check `android-di-and-build`.
+Use when wiring remote CI (including during Foundation) or changing deploy automation. Read `ci` in `.teikk/spec/PROJECT.yaml` and the SPEC `## Commands` for the provider and the checks before asking the user. Reuse the deterministic checks proven locally; if they are missing, set them up first with the `deterministic-checks-setup` skill. For Android DI/build conventions, cross-check `android-di-and-build`.
 
 Deliverables:
 - PR/MR pipeline runs the same committed repo-native lint, compile/build, separate type check if applicable, and test commands on a clean checkout. Do not depend on local `.teikk/` files.

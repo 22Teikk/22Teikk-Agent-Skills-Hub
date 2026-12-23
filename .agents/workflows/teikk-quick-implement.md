@@ -11,7 +11,7 @@ Execute a single task from `.teikk/tasks/plan.md` through all four phases (build
 3. **Review phase** — Five-axis code review + adversarial pass
 4. **Ship phase** — Two-tier verdict (GO production / GO demo / NO-GO)
 
-Do NOT skip any phase. If a phase fails or produces a blocker, stop and report the finding; do not continue.
+Run every phase. If a phase fails or produces a blocker, stop and report the finding; do not continue.
 
 ## Context Compaction
 
@@ -19,7 +19,7 @@ When context is running low (estimated <20% remaining):
 
 **After BUILD phase:**
 - Summarize only: what AC was implemented, whether build succeeded
-- Do NOT dump full git diff or test output unless critical
+- Summarize the git diff and test output; include the full text only for a failure the reader has to see
 - Collapse commit message to: `Task N: [title] — [one-line summary of change]`
 
 **After TEST phase:**

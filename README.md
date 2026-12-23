@@ -119,7 +119,7 @@ Everything in this section is **optional, off/opt-in by default, and not part of
 
 Measures the **framework's own quality** — not your app's. Zero runtime AI, zero prompt/context overhead, offline, deterministic, and fully disable-able.
 
-- **Emitter:** `lib/telemetry.sh` — off by default, no-ops entirely unless the env var `TEIKK_TELEMETRY=on` is set. Privacy-safe by construction: the function only accepts scalar `event`/`status`/`duration`/`meta` values, with no parameter for prompt or context content.
+- **Emitter:** `lib/telemetry.sh` — on by default, no-ops entirely once the env var `TEIKK_TELEMETRY=off` is set. Privacy-safe by construction: the function only accepts scalar `event`/`status`/`duration`/`meta` values, with no parameter for prompt or context content.
 - **Storage:** `.teikk/cache/telemetry/events.jsonl` — append-only JSONL, gitignored, never leaves the project.
 - **Benchmark CLI** (offline, deterministic — the same events always produce the same score):
 
@@ -137,7 +137,7 @@ score = 0.35·Quality + 0.30·Verification + 0.20·Efficiency + 0.15·ContextInt
 
 Quality = task success rate; Verification = verification pass rate; Efficiency = 1 − duplicate-work penalty; ContextIntegrity = 1 − context-reset penalty.
 
-**Lifecycle collection (Claude Code only):** `hooks/lifecycle-telemetry.sh` wires 5 real Claude Code events into `hooks/hooks.json` — `TaskCreated`, `TaskCompleted`, `SubagentStart`, `SubagentStop`, `Stop`. Observational only — never blocks, always exits 0 — and off by default. This is the **collection** half; `scripts/benchmark.js` is the **analysis** half and runs anywhere against any `events.jsonl`. See `hooks/LIFECYCLE-TELEMETRY.md`.
+**Lifecycle collection (Claude Code only):** `hooks/lifecycle-telemetry.sh` wires 5 real Claude Code events into `hooks/hooks.json` — `TaskCreated`, `TaskCompleted`, `SubagentStart`, `SubagentStop`, `Stop`. Observational only — never blocks, always exits 0 — and on by default. This is the **collection** half; `scripts/benchmark.js` is the **analysis** half and runs anywhere against any `events.jsonl`. See `hooks/LIFECYCLE-TELEMETRY.md`.
 
 ### Enforced guardrails
 

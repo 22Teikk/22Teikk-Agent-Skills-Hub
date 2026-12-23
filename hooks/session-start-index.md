@@ -1,4 +1,4 @@
-teikk-agents-skills loaded — 31 workflow skills + 11 personas across Define→Plan→Build→Verify→Review→Ship. Active pack: Android (Kotlin/Compose) by default; iOS/Flutter skills activate when PROJECT.yaml `platform` names one of them.
+teikk-agents-skills loaded — workflow skills and personas across Define→Plan→Build→Verify→Review→Ship. The installed pack follows `platform` in `.teikk/spec/PROJECT.yaml` (`android`, `ios` or `flutter`); without it, core skills only.
 
 ## Skill Discovery
 
@@ -29,4 +29,4 @@ Task arrives
     └── Deploying/launching? ─────────→ shipping-and-launch
 ```
 
-**Check for an applicable skill before starting work — skills encode processes that prevent common mistakes.** Full Core Operating Behaviors, Failure Modes, and the Quick Reference table live in the `using-agent-skills` skill — read it in full once you've identified which skill(s) apply, or at the start of a multi-skill task, not on every message. Heavy command prompts (`/teikk-spec`, `/teikk-build ultra`, `/teikk-ship`) use bundled skill references for sections only some invocations need — those files are read on-demand, not pre-loaded.
+Check for an applicable skill before starting non-trivial work; a small scoped edit does not need the full lifecycle. Full Core Operating Behaviors, Failure Modes, and the Quick Reference table live in the `using-agent-skills` skill — read it in full once you've identified which skill(s) apply, or at the start of a multi-skill task, not on every message. Heavy command prompts (`/teikk-spec`, `/teikk-build ultra`, `/teikk-ship`) use bundled skill references for sections only some invocations need — those files are read on-demand, not pre-loaded.

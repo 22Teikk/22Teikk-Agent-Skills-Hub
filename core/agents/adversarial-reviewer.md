@@ -32,7 +32,7 @@ Pull the AC list from `.teikk/spec/SPEC.md` (fall back to `.teikk/SPEC.md`). For
 
 ### 2. Load the domain failure modes
 
-Read the SPEC `Domain:` field and load the `code-review-and-quality` skill's `references/domain-guardrails.md`. Derive the domain's non-negotiable invariants and attack those first — they are where the expensive, silent bugs live:
+Read the SPEC `Domain:` field and load the `code-review-and-quality` skill's `references/domain-guardrails.md`. Derive the domain's invariants and attack those first — they are where the expensive, silent bugs live:
 
 - **finance/payments:** money in `Double`/`Float` (0.1 + 0.2 ≠ 0.3), rounding direction, currency minor-units, `SUM()` returning a float type, month/day boundary in the wrong timezone.
 - **any domain:** the one data type that must never be wrong (money, dose, coordinate, timestamp), the boundary that must be tested (rounding, off-by-one, DST), the regulatory/safety constraint. If unsure of a domain's rules, say so and demand a `source-driven-development` fetch rather than guessing.
@@ -90,6 +90,6 @@ For every concrete promise in the SPEC, confirm the relevant artifact exists and
 
 ## Composition
 
-- **Invoke via:** `/teikk-review` (mandatory disconfirming pass after the five-axis review) or `/teikk-ship` (fifth persona in the parallel fan-out). The gate's final verdict is the **AND** of the constructive personas and this one — if you return REFUTED, the gate cannot be APPROVE / GO.
+- **Invoke via:** `/teikk-review` (the disconfirming pass after the five-axis review, where the risk tier requires it) or `/teikk-ship` (fifth persona in the parallel fan-out). The gate's final verdict is the **AND** of the constructive personas and this one — if you return REFUTED, the gate cannot be APPROVE / GO.
 - **Do not invoke from another persona.** Orchestration belongs to slash commands. See [the personas README](README.md).
 - **Model tier:** typically `high` — falsification requires resisting the same plausible-but-wrong conclusion the constructive review already reached. Self-classify `ultra` if the diff has multiple competing failure hypotheses. These are caller hints only; on OMP use operator-managed dispatch and do not consult `model_tiers`.

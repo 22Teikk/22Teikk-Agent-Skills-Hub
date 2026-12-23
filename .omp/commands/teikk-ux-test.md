@@ -7,7 +7,7 @@ Read and follow `ui-ux-tester`.
 Run exhaustive UI and UX testing on the target application or flow. The user may pass:
 - A path to the documentation, spec section (`.teikk/spec/SPEC.md`, falling back to `.teikk/SPEC.md`), or feature description to test
 - A specific flow name to isolate (default: test all documented flows)
-- The application type: mobile app (mobile-mcp — iOS/Android on simulator/emulator/device) or web app (browser-automation MCP)
+- The application type: mobile app (mobile-mcp — iOS/Android on simulator/emulator/device) or web app (browser-automation MCP). When not passed, take it from `platform` in `.teikk/spec/PROJECT.yaml`.
 
 Return a structured defect report with severity classification, visual evidence, and specific fix recommendations.
 

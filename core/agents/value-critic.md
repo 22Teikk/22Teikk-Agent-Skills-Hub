@@ -77,6 +77,6 @@ For each proposed feature or scope item:
 ## Composition
 
 - **Invoke directly when:** the user asks "is this worth building?", "are we over-engineering?", or wants scope stress-tested before committing.
-- **Invoke via:** `/teikk-spec` (DEFINE — challenge scope before it's locked) or `/teikk-review` (catch over-engineering in the diff, alongside `code-reviewer`).
+- **Invoke via:** no command runs it automatically. Ask for it during `/teikk-spec` (challenge scope before it is locked) or `/teikk-review` (catch over-engineering in the diff, alongside `code-reviewer`).
 - **Do not invoke from another persona.** Orchestration belongs to slash commands or the user. See [the personas README](README.md).
 - **Model tier:** typically `medium` — value reasoning against a known set of axes. Self-classify `high` when the tradeoff spans revenue vs. maintainability vs. risk with no obvious winner. These are caller hints only; on OMP use operator-managed dispatch and do not consult `model_tiers`.

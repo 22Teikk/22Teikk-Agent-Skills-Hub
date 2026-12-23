@@ -56,10 +56,6 @@ Use flowcharts (ASCII) where decision points exist.
 Detailed guidance for specific scenarios.
 Code examples, templates, configuration.
 
-## Common Rationalizations
-| Rationalization | Reality |
-|---|---|
-| Excuse agents use to skip steps | Why the excuse is wrong |
 
 ## Red Flags
 - Behavioral patterns indicating the skill is being violated
@@ -84,10 +80,6 @@ The heart of the skill. This is the step-by-step workflow the agent follows. Mus
 
 **Good:** "Run `./gradlew test` and verify all tests pass"
 **Bad:** "Make sure the tests work"
-**Common Rationalizations:**
-The most distinctive feature of well-crafted skills. These are excuses agents use to skip important steps, paired with rebuttals. They prevent the agent from rationalizing its way out of following the process.
-
-Think of every time an agent has said "I'll add tests later" or "This is simple enough to skip the spec" — those go here with a factual counter-argument.
 
 ### Red Flags
 Observable signs that the skill is being violated. Useful during code review and self-monitoring.
@@ -111,9 +103,11 @@ If a skill does not need runnable helpers, do not create an empty `scripts/` dir
 1. **Process over knowledge.** Skills are workflows, not reference docs. Steps, not facts.
 2. **Specific over general.** "Run `./gradlew test`" beats "verify the tests".
 3. **Evidence over assumption.** Every verification checkbox requires proof.
-4. **Anti-rationalization.** Every skip-worthy step needs a counter-argument in the rationalizations table.
+4. **Plain wording, stated once.** Give each rule once, with its reason and when it applies. Current models follow instructions closely: shouting (`MUST`, `NEVER`, "non-negotiable", "hard gate — do not skip") and rebuttal tables make them over-apply a rule and ask for approvals nobody needs. Write "ask before deleting files" when a rule has exceptions, and keep "never" for true invariants.
 5. **Progressive disclosure.** Main SKILL.md is the entry point. Supporting files are loaded only when needed.
 6. **Token-conscious.** Every section must justify its inclusion. If removing it wouldn't change agent behavior, remove it.
+7. **Conditional delegation.** Say when a subagent is worth its separate context and token cost, and when reading directly is enough. Do not tell the agent to spawn one by default, and do not name a model: the operator configures models.
+8. **Reuse what is recorded.** Read `.teikk/spec/PROJECT.yaml`, the SPEC and `PROJECT-MAP.md` before detecting or asking about platform, stack, architecture or commands.
 
 ## Naming Conventions
 

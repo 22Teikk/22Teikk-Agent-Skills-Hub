@@ -2,7 +2,7 @@
 
 Invoke the teikk-agents-skills:test-driven-development skill.
 
-Read `.teikk/spec/SPEC.md` (fall back to `.teikk/SPEC.md`) for platform before routing tests. If `.teikk/tasks/todo.md` exists, also read its `**Current task:**` line and jump to that task's `## Task N:` section in `.teikk/tasks/plan.md` for the specific ACs to verify — don't re-scan the plan. Read-only lookup; `/teikk-test` does not update `todo.md`.
+Read `platform` from `.teikk/spec/PROJECT.yaml` (fall back to `.teikk/PROJECT.yaml`, then the SPEC) before routing tests. If `.teikk/tasks/todo.md` exists, also read its `**Current task:**` line and jump to that task's `## Task N:` section in `.teikk/tasks/plan.md` for the specific ACs to verify — don't re-scan the plan. Read-only lookup; `/teikk-test` does not update `todo.md`.
 
 For new features: write tests that fail → implement to pass → refactor while green.
 For bug fixes (Prove-It): reproduce test (must FAIL) → confirm fail → fix → confirm pass → full suite for regressions.

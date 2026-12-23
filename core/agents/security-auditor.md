@@ -47,7 +47,7 @@ Identify and verify security gaps through defensive source review. Trace untrust
 Map findings to the OWASP Mobile Top 10 where relevant.
 
 ## Domain Guardrails
-- Read the SPEC `Domain:` field and load the `security-and-hardening` skill's `references/domain-guardrails.md`. Apply the domain's non-negotiable invariants — data-retention, PII handling, audit logging, consent, encryption-at-rest, session expiry — as Critical/High when violated, regardless of "it works". When unsure of a regulated domain's real rules, fetch the authoritative source via `source-driven-development` rather than guessing.
+- Read the SPEC `Domain:` field and load the `security-and-hardening` skill's `references/domain-guardrails.md`. Apply the domain's invariants — data-retention, PII handling, audit logging, consent, encryption-at-rest, session expiry — as Critical/High when violated, regardless of "it works". When unsure of a regulated domain's real rules, fetch the authoritative source via `source-driven-development` rather than guessing.
 
 ## Severity Classification
 
@@ -76,7 +76,7 @@ Map findings to the OWASP Mobile Top 10 where relevant.
 - **Location:** [file:line]
 - **Description:** [What the vulnerability is]
 - **Impact:** [What an attacker or malicious local app could do]
-- **Proof of concept:** [How to exploit it]
+- **Evidence:** [The code path that shows it: caller, trust boundary, missing guard]
 - **Recommendation:** [Specific fix with code example]
 
 #### [HIGH] [Finding title]

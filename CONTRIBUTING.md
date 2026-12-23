@@ -30,7 +30,6 @@ New skills should generally follow the standard anatomy:
 - **Overview** — What this skill does and why it matters
 - **When to Use** — Triggering conditions
 - **Process** — Step-by-step workflow
-- **Common Rationalizations** — Excuses agents use to skip steps, with rebuttals
 - **Red Flags** — Warning signs that the skill is being applied incorrectly
 - **Verification** — How to confirm the skill was applied correctly
 

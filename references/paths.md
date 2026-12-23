@@ -56,8 +56,8 @@ Fields consumed by `/teikk-build`, `/teikk-ship`:
 
 ## Hook caches
 
-- `.teikk/cache/telemetry/events.jsonl` — lifecycle telemetry events (off by
-  default; opt in with `TEIKK_TELEMETRY=on`)
+- `.teikk/cache/telemetry/events.jsonl` — lifecycle telemetry events (Claude
+  Code hooks only; on by default, disable with `TEIKK_TELEMETRY=off`)
 - `.teikk/cache/ship-reports.md` — `/teikk-ship` Phase A scratch state, only
   used during the current ship run; durable copy lives in
   `.teikk/SHIP-REPORT.md`
@@ -77,5 +77,5 @@ Fields consumed by `/teikk-build`, `/teikk-ship`:
 ## Install manifest
 
 - `.teikk-agents-skills.json` — install manifest (version, targets, owned
-  files list). **Commit this**; do NOT commit anything else under `.teikk/`
+  files list). Commit this file; leave everything under `.teikk/` uncommitted
   (gitignored automatically by the installer).

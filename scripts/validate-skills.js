@@ -55,7 +55,6 @@ const MAX_DESCRIPTION_LENGTH = 1024;
 const REQUIRED_SECTIONS = [
   ['## Overview'],
   ['## When to Use'],
-  ['## Common Rationalizations'],
   ['## Red Flags'],
   ['## Verification'],
 ];

@@ -13,7 +13,7 @@ The only real runtime code in the repo. Copies `core/` + one platform pack + per
 | `gitignore.js` | Idempotent managed block between `GITIGNORE_BEGIN/END` markers; `stripManagedBlock` before rewrite. |
 | `claude-hooks.js` | Claude-only. Merges `hooks/hooks.json` into `.claude/settings.json`, rewrites `${CLAUDE_PLUGIN_ROOT}`→`${CLAUDE_PROJECT_DIR}`, guards commands with existence checks. |
 | `constants.js` | Names, env vars, `SUPPORTED_PACKS`, gitignore patterns, `MANIFEST_FILE`, `LEGACY_GLOBAL_DIR`. |
-| `telemetry.sh` | Shipped to claude target. `teikk_emit()` appends scalar-only JSONL; no-op unless `TEIKK_TELEMETRY=on`. |
+| `telemetry.sh` | Shipped to claude target. `teikk_emit()` appends scalar-only JSONL; no-op once `TEIKK_TELEMETRY=off`. |
 
 ## Invariants (do NOT break)
 

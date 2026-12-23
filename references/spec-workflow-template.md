@@ -1,9 +1,6 @@
 # teikk-agents-skills — Workflow Decision Tree
 
-> Loaded on-demand by `/teikk-spec` only when writing `.teikk/spec/WORKFLOW.md`
-> for a new project. Same rationale as `spec-quickstart-template.md`.
-
-You just completed `/teikk-spec`. This decision tree helps you pick the next command.
+You have a spec from `/teikk-spec` or `/teikk-map-code-base`. This decision tree helps you pick the next command.
 
 ## Where are you now?
 
@@ -38,10 +35,9 @@ Reuse the project's build, CI, DI, state and logging. Plan Phase 0 only for miss
 /teikk-ship        # Final verdict
 ```
 
-#### One task end-to-end (faster, single session)
+#### One clear, bounded change (single session)
 ```
-/teikk-quick-implement  # build → test → review → ship in one go
-                        # (use when context allows; 33–56k tokens)
+/teikk-quick-implement  # implement and check one scoped change without a new plan
 ```
 
 ---
@@ -75,7 +71,7 @@ If **NO-GO**: fix the blockers and re-run `/teikk-review` + `/teikk-ship`.
 **Run diagnostics:**
 ```
 /teikk-doctor           # Audit your agent-skills setup
-/teikk-machine-audit    # Diagnose your Claude Code environment
+/teikk-machine-audit    # Claude Code only: diagnose machine-level configuration
 ```
 
 ---
@@ -87,7 +83,7 @@ If **NO-GO**: fix the blockers and re-run `/teikk-review` + `/teikk-ship`.
 | Code works but is complex | `/teikk-code-simplify` |
 | Android performance issue | `/teikk-androidperf` |
 | Need ADRs or README updates | `/teikk-docs` |
-| Need to debug a failure | `/teikk-machine-audit` |
+| Starting a different feature | `/teikk-spec` (archives the previous spec, plan and todo to `.teikk/archive/`) |
 | Want to refine a vague idea before speccing | `/teikk-idea` |
 | Completely unclear what to build | `/teikk-interview` |
 
@@ -98,4 +94,4 @@ If **NO-GO**: fix the blockers and re-run `/teikk-review` + `/teikk-ship`.
 - **Don't skip `/teikk-test` or `/teikk-review`** — they catch issues early
 - **Commit after each task** — one commit per task makes history clean and rollback easy
 - **Verify missing prerequisites first** — no separate Phase 0 if the existing stack supports the work
-- **If stuck:** run `/teikk-doctor` to rule out setup issues, then `/teikk-machine-audit` to rule out environment issues
+- **If stuck:** run `/teikk-doctor` to rule out setup issues (on Claude Code, `/teikk-machine-audit` checks the machine configuration)

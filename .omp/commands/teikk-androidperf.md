@@ -11,6 +11,6 @@ Run an Android performance audit on the codebase or profiles provided by the use
 The user may pass:
 - The path of source code, components, or diff under review
 - Output from Android Profiler (CPU/Memory/Network traces) or Macrobenchmark results
-- The project stack (Kotlin or Java) for language-specific recommendations
+- The project stack (Kotlin or Java) for language-specific recommendations; when not passed, read it from the SPEC `## Tech Stack` or `.teikk/spec/PROJECT-MAP.md`
 
 Return a detailed performance report with critical issues, severity-classified findings, and specific code recommendations.

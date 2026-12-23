@@ -12,7 +12,7 @@ Run `code-reviewer` and an independent `adversarial-reviewer` for production, re
 
 Read `.teikk/spec/PROJECT.yaml` (fall back to `.teikk/PROJECT.yaml`) for `domain`, `e2e`, `platform`; otherwise read from `.teikk/spec/SPEC.md`.
 
-**Task Index sanity:** `.teikk/tasks/todo.md` should have only `[x]` lines — any `[ ]`/`[~]` means the plan isn't finished; surface immediately (does NOT replace the traceability gate below).
+**Task Index sanity:** `.teikk/tasks/todo.md` should have only `[x]` lines — any `[ ]`/`[~]` means the plan isn't finished; surface immediately (this is in addition to the traceability gate below).
 
 Run each check by loading the named skill — don't paraphrase the check, the skill is the source of truth:
 
@@ -41,6 +41,6 @@ Use the `shipping-and-launch` skill's bundled `references/ship-decision-template
 
 Write `.teikk/SHIP-REPORT.md` from the appendix template (overwrite — latest run is authoritative). Leave `.teikk/cache/ship-reports.md` in place for re-run debugging only.
 
-## Telemetry (opt-in)
+## Telemetry
 
-If `TEIKK_TELEMETRY=on` and an emit helper exists in the current tool's installed hooks directory, source it and emit `verification_passed ok` / `verification_failed failed` with verdict + blocker count. On cross-persona duplicate findings emit `duplicate_detected ok`. Otherwise skip telemetry; it always fails open. See the `observability-and-instrumentation` skill's `references/observability-and-benchmark.md`.
+Unless `TEIKK_TELEMETRY=off`, if an emit helper exists in the current tool's installed hooks directory, source it and emit `verification_passed ok` / `verification_failed failed` with verdict + blocker count. On cross-persona duplicate findings emit `duplicate_detected ok`. Otherwise skip telemetry; it always fails open. See the `observability-and-instrumentation` skill's `references/observability-and-benchmark.md`.
