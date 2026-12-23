@@ -21,7 +21,7 @@ Cover correctness with XCTest unit + UI tests, and prevent regressions with `XCT
 - Use when designing XCUITest flows for login, onboarding, or other multi-screen journeys.
 - Use when measuring app startup, scroll frame time, or a hot loop's CPU cost.
 - Use when adding OS signposts so an Instruments trace lines up with a code path.
-- Do NOT use for whole-system end-to-end (use Maestro / XCUITest in a separate skill); keep core test feedback fast.
+- Not for whole-system end-to-end testing; keep core test feedback fast.
 
 ## Core Process
 
@@ -50,14 +50,13 @@ final class TaskListModelTests: XCTestCase {
     func test_load_emitsLoadingThenLoaded() async {
         repo.tasksToReturn = [Task(id: "1", title: "Buy milk", isCompleted: false)]
 
-        let states = collectStates {
-            await sut.load()
-        }
+        let recorder = StateRecorder(sut)
 
-        XCTAssertEqual(states.count, 2)
-        XCTAssertTrue(states.first?.isLoading == true)
-        XCTAssertEqual(states.last?.tasks.first?.title, "Buy milk")
-        XCTAssertNil(states.last?.errorMessage)
+        await sut.load()
+
+        XCTAssertTrue(recorder.previousStates.contains { $0.isLoading })
+        XCTAssertEqual(sut.state.tasks.first?.title, "Buy milk")
+        XCTAssertNil(sut.state.errorMessage)
     }
 
     @MainActor
@@ -69,25 +68,28 @@ final class TaskListModelTests: XCTestCase {
         XCTAssertEqual(sut.state.errorMessage, NetworkError.invalidResponse.localizedDescription)
         XCTAssertFalse(sut.state.isLoading)
     }
+}
 
-    // helper
-    @MainActor
-    private func collectStates(_ block: () async -> Void) -> [TaskListUiState] {
-        var captured: [TaskListUiState] = [sut.state]
-        // Observe state changes via a small actor (omitted for brevity)
-        let task = Task { @MainActor in
-            for await _ in NotificationCenter.default.notifications(named: .modelDidUpdate) {
-                captured.append(sut.state)
+// `onChange` fires once per registration, before the new value is stored,
+// so the recorder keeps the outgoing state and registers again.
+@MainActor
+private final class StateRecorder {
+    private(set) var previousStates: [TaskListUiState] = []
+    private let model: TaskListModel
+
+    init(_ model: TaskListModel) {
+        self.model = model
+        record()
+    }
+
+    private func record() {
+        withObservationTracking { _ = model.state } onChange: { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.previousStates.append(self.model.state)
+                self.record()
             }
         }
-        let exp = expectation(description: "wait")
-        Task { @MainActor in
-            await block()
-            exp.fulfill()
-        }
-        wait(for: [exp])
-        task.cancel()
-        return captured
     }
 }
 ```
@@ -110,9 +112,9 @@ import Testing
 }
 ```
 
-### 2. SwiftData In-Memory Tests (mandatory for the data layer)
+### 2. SwiftData In-Memory Tests (data layer)
 
-The data layer must have **≥1 test against a real SwiftData store**, not a mocked repository. A mock that returns `[250.00]` and then asserts `[250.00]` proves nothing — it never touches SQLite, so a wrong column type, a bad predicate, or a broken migration ships green. Use an **in-memory** `ModelContainer` (fast, real).
+The data layer needs at least one test against a real SwiftData store, not a mocked repository. A mock that returns `[250.00]` and then asserts `[250.00]` proves nothing — it never touches SQLite, so a wrong column type, a bad predicate, or a broken migration ships green. Use an **in-memory** `ModelContainer` (fast, real).
 
 ```swift
 @MainActor
@@ -202,7 +204,7 @@ final class TaskRowSnapshotTests: XCTestCase {
 }
 ```
 
-For visual regression, prefer `swift-snapshot-testing` (PFM) with `assertSnapshot(of: view, as: .image)` — pin devices, traits, and sizes in the snapshot strategy.
+For visual regression, prefer `swift-snapshot-testing` (PFM) with `assertSnapshot(of: view, as: .image)` — pin devices, traits, and sizes in the snapshot strategy. Snapshots don't measure speed or VoiceOver reachability, so pair them with `XCTMetric` and accessibility audits.
 
 ### 5. XCUITest for Multi-Screen Flows
 
@@ -235,7 +237,7 @@ final class LoginFlowUITests: XCTestCase {
 }
 ```
 
-**Identity, not geometry.** Use `accessibilityIdentifier`s on every interactive element (`Button("Login").accessibilityIdentifier("login_button")`) and query via `app.buttons["login_button"]`. Never use coordinates or partial labels.
+Identity, not geometry: use `accessibilityIdentifier`s on every interactive element (`Button("Login").accessibilityIdentifier("login_button")`) and query via `app.buttons["login_button"]`. Coordinates and partial labels break when layout or copy changes.
 
 ### 6. Performance Benchmarking with `XCTMetric`
 
@@ -247,9 +249,9 @@ final class StartupPerformanceTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-StartFromCleanState", "YES"]
 
-        let options = XCTMeasureOptions()
-        options.invocationOptions = [.autoStart] // or .manualStart with .stop() in code
-        measure(metrics: [XCTClockMetric()], options: options) {
+        // Measurement starts and stops with the block. For manual control, set
+        // XCTMeasureOptions.invocationOptions to .manuallyStart / .manuallyStop.
+        measure(metrics: [XCTClockMetric()]) {
             app.launch()
         }
     }
@@ -279,9 +281,9 @@ final class StartupPerformanceTests: XCTestCase {
 **OS signposts** for Instruments correlation:
 
 ```swift
-import os.signpost
+import os
 
-let signposter = Signposter(subsystem: "com.example.App", category: "DataLayer")
+let signposter = OSSignposter(subsystem: "com.example.App", category: "DataLayer")
 
 func loadSnapshot() async throws -> ProfileSnapshot {
     let state = signposter.beginInterval("loadSnapshot")
@@ -294,38 +296,23 @@ Open the resulting `.trace` in Instruments → "Points of Interest" or "os_signp
 
 ### 7. E2E journeys (optional — XCUITest)
 
-For multi-screen critical flows only. **Do not use this section for every project.**
+For multi-screen critical flows only; most projects don't need this section.
 
 - Keep unit + view tests in this skill; XCUITest covers cross-screen journeys only.
 - Declare in SPEC: `E2E: none` or `E2E: XCUITest — flows: [...]`.
-- For a Maestro-style flow on a non-iOS platform, see the cross-platform e2e skill; this skill is iOS-only.
-
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "I'll test everything in XCUITest" | XCUITest is slow, flaky on animations, and gives weak signal on internal logic. Cover view models + repositories in unit tests; reserve XCUITest for true cross-screen journeys. |
-| "I don't need to mock URLSession — I'll hit staging" | Hitting staging makes tests slow, dependent on infra, and flaky. `URLProtocol` stubs give you deterministic, hermetic tests. |
-| "My code is `async`; I don't need any extra test setup" | `async` test functions need `async throws` + `await` inside; tests that touch `@MainActor` types must be `@MainActor` themselves. Forgetting this gives "Looper-style" crashes at runtime. |
-| "Benchmarks are too slow to write" | A 30-line `XCTClockMetric` test prevents shipping a regression that adds 800ms to cold startup. Cheap to write, expensive to skip. |
-| "I'll just verify the in-memory model returns what I passed in" | That's a mock-verification test — tautological. Prove the real SwiftData store reads/writes correctly (see §2). |
-| "Snapshot tests catch every visual regression" | Snapshots catch regressions you didn't notice. They don't catch "this screen is slow" or "this button is unreachable by VoiceOver". Combine with `XCTMetric` and accessibility audits. |
 
 ## Red Flags
 
 - Tests that rely on `Thread.sleep` to wait for async operations to complete.
 - Mocking concrete Apple types (`URLSession`, `URLResponse`, `ModelContext`) instead of stubbing at the protocol layer (`URLProtocol`, `ModelContainer`).
-- **Mock-verification tests** — mocking the very component under test (mock repo returns the expected value, then assert that value). Tautological; counts as zero coverage.
-- **Boilerplate template tests** left in the suite (`MyAppTests.defaultTest`, `MyAppUITests.launchPerformance`) — delete them; never count them.
-- Data layer "tested" only through mocked repositories, with no SwiftData in-memory test.
-- XCUITest using coordinates, frame indices, or partial labels instead of `accessibilityIdentifier`.
+- Boilerplate template tests left in the suite (`MyAppTests.defaultTest`, `MyAppUITests.launchPerformance`); delete them, since they cover nothing.
 - XCUITest that asserts on `waitForExistence(timeout: 30)` — if you need 30s, the flow is broken.
 - Benchmark tests running on a Simulator without `XCTMetric` configured (results are wildly variable).
 - Tests that don't compile under Swift 6 strict concurrency (un-marked `Sendable` types across actor boundaries).
 
 ## Verification
 
-- [ ] All XCTest unit tests pass: `xcodebuild test -scheme App -destination 'platform=iOS Simulator,name=iPhone 15'`.
+- [ ] All XCTest unit tests pass: `xcodebuild test -scheme App -destination 'platform=iOS Simulator,name=<simulator>'`, with a name from `xcrun simctl list devices available`.
 - [ ] Coroutine-style async tests use `func testFoo() async throws` with `@MainActor` when touching view models.
 - [ ] At least one test uses a real in-memory SwiftData `ModelContainer` (not a mock repository).
 - [ ] Network tests stub via `URLProtocol`, never hit staging.

@@ -18,7 +18,7 @@ Build high-quality, responsive, accessible, and performant Android user interfac
 - Use when setting up MVVM ViewModels that expose screen UI state.
 - For navigation, use the official Google skill `navigation-3`; for recomposition/jank analysis, use `jetpack-compose-performance`.
 - For motion and animation within Compose screens, use `compose-animations`.
-- Do NOT use when working on traditional Android projects built with Java or XML-only Layouts (use `android-ui-java` instead).
+- For Java or XML-only layout projects, use `android-ui-java` instead.
 
 ## Core Process
 
@@ -126,14 +126,6 @@ AsyncImage(
     contentScale = ContentScale.Crop
 )
 ```
-
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "This screen is very simple, we don't need a ViewModel" | Simple screens grow. Using a ViewModel from the start ensures state is retained during configuration changes (device rotation, theme switch). |
-| "I'll add content descriptions for accessibility later" | Adding accessibility descriptors during development prevents refactoring debt. All non-decorative elements need descriptive labels. |
-| "Passing the ViewModel to sub-composables is easier" | It couples sub-composables to the ViewModel, making them non-reusable and difficult to preview or unit-test. Hoist state and pass lambdas. |
 
 ## Red Flags
 

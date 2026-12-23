@@ -3,7 +3,7 @@ name: flutter-data-and-concurrency
 description: Handles Dart/Flutter async and concurrency in Flutter Dart 3+ projects. Use when writing Future/async-await pipelines, Streams and StreamControllers, isolates (Isolate.run, Isolate.spawn, compute), handling errors in async contexts, or consuming FutureBuilder/StreamBuilder. This is the data-layer entry point — repositories expose Future/Stream APIs; deep networking lives in flutter-data-networking and local persistence in flutter-data-persistence.
 version: 1.0.0
 platform: flutter
-depends-on: [flutter-data-networking, flutter-data-persistence, flutter-error-handling, flutter-state-bloc, flutter-state-riverpod, flutter-testing-and-benchmark, flutter-ui]
+depends-on: [flutter-data-networking, flutter-data-persistence, flutter-error-handling, flutter-state-bloc, flutter-state-riverpod, flutter-ui]
 ---
 
 # Flutter Data and Concurrency (Dart 3+)
@@ -21,9 +21,9 @@ Wave-1 split: the deep networking stack (`dio`/`retrofit`/`freezed` DTOs) moved 
 - Use when handling errors that occur in asynchronous contexts (failed Futures, stream `onError`, unhandled zone errors).
 - Use when designing a repository whose API is `Future`/`Stream` shaped.
 - Use when a widget needs `FutureBuilder`/`StreamBuilder` for a simple one-off async value.
-- Do NOT use for `dio` requests, interceptors, retrofit clients, or DTO codegen — see `flutter-data-networking`.
-- Do NOT use for drift tables, hive boxes, migrations, or `shared_preferences` — see `flutter-data-persistence`.
-- Do NOT use when only changing UI code — see `flutter-ui`.
+- Do not use for `dio` requests, interceptors, retrofit clients, or DTO codegen — see `flutter-data-networking`.
+- Do not use for drift tables, hive boxes, migrations, or `shared_preferences` — see `flutter-data-persistence`.
+- Do not use when only changing UI code — see `flutter-ui`.
 
 ## Core Process
 
@@ -71,7 +71,7 @@ return controller.stream;
 
 - Dart's event loop is non-blocking for **I/O** (HTTP, DB, files) — you do not need an isolate for those.
 - Reach for an isolate only for **CPU-bound** work: parsing a multi-MB JSON payload, image processing, hashing/crypto, large list transforms.
-- `Isolate.run` (Dart 2.19+): one-shot spawn that returns a `Future` and reuses the isolate pool — the default choice.
+- `Isolate.run` (Dart 2.19+): runs the computation in a new isolate and returns a `Future` — the default choice for one-shot work.
 - `compute()` (from `package:flutter/foundation.dart`): Flutter's wrapper for the same one-shot pattern; runs the callback in a new isolate and returns a `Future`. On web (no isolates) it runs on the main isolate.
 - `Isolate.spawn`: only for long-lived workers that need bidirectional `SendPort`/`ReceivePort` messaging.
 - The closure and its argument must be sendable across isolates (JSON-able / transferable) — no captured mutable state.
@@ -100,8 +100,8 @@ List<Transaction> _parseJson(String rawJson) {
 - Wrap `await` in `try/catch` where the caller must react to failure; convert to typed exceptions or sealed `Failure`/`Result` at the repository boundary (see `flutter-error-handling`).
 - Stream errors are **asynchronous**: a `try/catch` around `stream.listen(...)` catches nothing. Handle them in the `onError` callback, or `await for (event in stream)` inside a `try/catch`.
 - A Future you intentionally ignore (fire-and-forget) still surfaces its error later. Mark it with `unawaited(future)` (from `dart:async`) so the intent is explicit and the `unawaited_futures` lint is satisfied.
-- Errors that escape every handler land in the enclosing **Zone**; `runZonedGuarded` is where the app installs its global catch-all (owned by `flutter-error-handling`).
-- Never swallow exceptions in an empty `catch {}`. At minimum log with the project's logging library (`talker`).
+- Errors that escape every handler reach `PlatformDispatcher.instance.onError`, where the app installs its global catch-all (owned by `flutter-error-handling`).
+- An empty `catch {}` hides the failure; at minimum log with the project's logging library (`talker`).
 
 ```dart
 // Stream errors arrive on the subscription, not in the surrounding scope.
@@ -119,7 +119,7 @@ unawaited(ref.read(syncProvider.notifier).sync());
 
 - For a single widget-scoped async value (a one-shot read that lives with one widget), `FutureBuilder`/`StreamBuilder` are fine.
 - In a BLoC app the default is a `Cubit`/`Bloc` emitting `Loading | Data | Error` states; Riverpod apps use `AsyncValue` — both model the three states with retry, which a hand-rolled `setState` + FutureBuilder does not (see `flutter-state-bloc` for BLoC, `flutter-state-riverpod` for Riverpod).
-- If you do use `FutureBuilder`, never call `setState` inside `builder`, and give the Future a stable identity — a Future created inside `build()` refetches on every rebuild.
+- If you do use `FutureBuilder`, keep `setState` out of `builder` (it runs during build), and give the Future a stable identity — a Future created inside `build()` refetches on every rebuild.
 
 ```dart
 FutureBuilder<List<Transaction>>(
@@ -134,7 +134,7 @@ FutureBuilder<List<Transaction>>(
 
 ### 6. The repository seam
 
-- Data sources (the dio client, the drift database) are reached **only** through a repository; widgets and state holders never touch `Dio` or a `Database`/`Box` handle.
+- Data sources (the dio client, the drift database) are reached through a repository, so widgets and state holders do not touch `Dio` or a `Database`/`Box` handle.
 - The repository exposes the async API: one-shot reads return `Future`, reactive reads return `Stream`. Wiring (get_it registrations, or providers in Riverpod projects) is `flutter-di-and-build`; state-holder wiring is `flutter-state-bloc` (default) or `flutter-state-riverpod`; the concrete HTTP and DB mechanics are the two split skills.
 
 ```dart
@@ -155,7 +155,7 @@ class TransactionRepository {
 
 ### 7. Networking — split to `flutter-data-networking`
 
-`dio` 5.x HTTP (one configured `Dio` per process behind a provider, interceptors for auth/logging/error, `Duration` timeouts), `retrofit` type-safe clients (`@RestApi`/`@GET`/`@POST`), `freezed` + `json_serializable` DTOs with `fromJson`/`toJson`, streaming downloads/uploads, and `CancelToken` cancellation all live in `flutter-data-networking`. Route any networking work there. The networking layer still sits behind a repository exposing `Future` APIs per section 6.
+`dio` 5.x HTTP (one configured `Dio` per process behind a get_it registration, or a provider in Riverpod projects, interceptors for auth/logging/error, `Duration` timeouts), `retrofit` type-safe clients (`@RestApi`/`@GET`/`@POST`), `freezed` + `json_serializable` DTOs with `fromJson`/`toJson`, streaming downloads/uploads, and `CancelToken` cancellation all live in `flutter-data-networking`. Route any networking work there. The networking layer still sits behind a repository exposing `Future` APIs per section 6.
 
 ### 8. Persistence — split to `flutter-data-persistence`
 
@@ -163,7 +163,7 @@ Local storage choice — `drift` for relational/typed queries with `watch()` rea
 
 ### 9. BLoC variant (where the data layer meets the state holder)
 
-In a `flutter_bloc` project, repositories stay identical; only the state holder changes. Consume the repository's `Stream` with `emit.forEach` so data/error map to states, and never mix the Riverpod and BLoC variants in the same feature subtree.
+In a `flutter_bloc` project, repositories stay identical; only the state holder changes. Consume the repository's `Stream` with `emit.forEach` so data/error map to states, and keep each feature subtree on either the Riverpod or the BLoC variant.
 
 ```dart
 Future<void> _onLoad(Load e, Emitter<TransactionListState> emit) async {
@@ -173,9 +173,9 @@ Future<void> _onLoad(Load e, Emitter<TransactionListState> emit) async {
 
 ## Data-layer guardrails (block on these before ship)
 
-- **Never store money as `double` / `num` with fractional values.** Use `int` minor units (cents) end-to-end. A drift `SUM()` over money must be declared `Expression<int>`, not `Expression<double>` — a `REAL` column silently drifts on device. (Both split skills reference this rule back here.)
-- **`schemaVersion` bumps always ship a migration.** Increasing `schemaVersion` on a shipped app without a matching `MigrationStrategy.onUpgrade` wipes user data on update. Deep guidance: `flutter-data-persistence`.
-- **Prove the schema with a real in-memory database test**, not a mocked repository — a mock that returns the asserted value never runs the SQL. Use `NativeDatabase.memory()`. See `flutter-testing-and-benchmark`.
+- Money is stored as `int` minor units (cents) end-to-end, not `double` / fractional `num`, because binary floating point rounds amounts. A drift `SUM()` over money must be declared `Expression<int>`, not `Expression<double>` — a `REAL` column silently drifts on device. (Both split skills reference this rule back here.)
+- `schemaVersion` bumps ship a migration. Without a matching `MigrationStrategy.onUpgrade`, drift throws when the updated app opens the database, leaving users locked out of their data. Deep guidance: `flutter-data-persistence`.
+- Prove the schema with a real in-memory database test, not a mocked repository — a mock that returns the asserted value never runs the SQL. Use `NativeDatabase.memory()`. See `flutter-testing-and-benchmark`.
 
 ## Relationship to other skills
 
@@ -191,17 +191,6 @@ Wave-1 split moved deep content out of this skill:
 | In-memory DAO tests, mocktail, golden tests | `flutter-testing-and-benchmark` |
 
 This skill keeps the async/concurrency core, the repository seam, and the cross-cutting money/migration rules that the two data skills reference.
-
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "I'll just `await` everything on the UI isolate — Dart is single-threaded, it's fine" | The event loop is non-blocking only for I/O. JSON parsing of a multi-MB payload on the main isolate janks. Use `Isolate.run`/`compute` for CPU-bound work, even though there is only "one thread". |
-| "I'll spawn an `Isolate` for this HTTP call" | The event loop already does I/O without blocking. Isolates are for CPU-bound work; spawning one for I/O adds messaging overhead for nothing. |
-| "I'll fire this Future and ignore the result" | An ignored Future still surfaces its error later as an unhandled async error — and the failure is invisible. `unawaited()` makes the intent explicit. |
-| "I'll `try/catch` around `stream.listen(...)`" | Stream errors are delivered asynchronously to the subscription's `onError` (or thrown by `await for`). The surrounding synchronous `try/catch` never sees them. |
-| "Mocking the repository proves the data layer works" | A mock returning the expected value is tautological — the SQL/schema never runs. Test against an in-memory database (see `flutter-testing-and-benchmark`). |
-| "I'll re-implement the `dio` call here — it's just one request" | That duplicates the configured client, interceptors, and error mapping. Route it through `flutter-data-networking`. |
 
 ## Red Flags
 

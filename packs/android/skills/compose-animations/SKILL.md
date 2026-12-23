@@ -15,8 +15,8 @@ Choose and review Jetpack Compose animation APIs for state-driven visibility, va
 
 - Use when implementing or reviewing motion in a Kotlin + Jetpack Compose UI.
 - Use when choosing between `AnimatedVisibility`, `animate*AsState`, `rememberTransition`, `AnimatedContent`, `Crossfade`, and `Animatable`.
-- Do NOT use for art-based motion, Lottie timelines, or side-effect timing outside the animation API choice.
-- Do NOT use for View/XML-based layouts (use `xml-animations` instead).
+- Art-based motion, Lottie timelines, and side-effect timing outside the animation API choice are out of scope.
+- For View/XML-based layouts, use `xml-animations` instead.
 
 ## Core Process
 
@@ -168,14 +168,6 @@ AnimatedContent(
 ### 11. Animated Values and Composition Performance
 
 `animate*AsState` returns `State` that updates frequently. If that value feeds `Modifier.offset`, `Modifier.graphicsLayer`, scroll-adjacent layout, or other **frame-rate** paths, avoid reading it in the composable body with `by` and then passing it into value-form modifiers — use **deferred reads** (block modifiers, draw/layout lambdas) instead. If recomposition counters spike during motion unrelated to bad stability, see [Compose performance](https://developer.android.com/develop/ui/compose/performance).
-
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "A fade is equivalent to hiding the composable" | Alpha changes appearance; it does not remove the subtree from composition or layout. |
-| "Several independent animations are simpler" | A shared state transition keeps related properties synchronized and easier to inspect. |
-| "Manual `Animatable` gives more control" | Target-state APIs are simpler and safer unless the motion is gesture-driven or must be interrupted imperatively. |
 
 ## Red Flags
 

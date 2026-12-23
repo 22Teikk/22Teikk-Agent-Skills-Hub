@@ -1,6 +1,6 @@
 ---
 name: flutter-state-riverpod
-description: "Implements Riverpod 3.x state management in Flutter Dart 3+ projects. Use when writing Notifier/AsyncNotifier classes, @riverpod codegen providers, family/autoDispose/select modifiers, ProviderScope configuration, or Riverpod-as-DI wiring. Do NOT use for event-driven state machines (flutter-state-bloc), legacy ChangeNotifier apps (flutter-state-provider), or raw setState local widget state."
+description: "Implements Riverpod 3.x state management in Flutter Dart 3+ projects. Use when writing Notifier/AsyncNotifier classes, @riverpod codegen providers, family/autoDispose/select modifiers, ProviderScope configuration, or Riverpod-as-DI wiring. Not for event-driven state machines (flutter-state-bloc), legacy ChangeNotifier apps (flutter-state-provider), or raw setState local widget state."
 version: 1.0.0
 platform: flutter
 depends-on: [flutter-state-bloc]
@@ -18,7 +18,7 @@ Three properties drive every rule below:
 - **Unified `Ref`.** In 3.x there is a single non-generic `Ref` across widgets and providers — `ref.watch`, `ref.read`, `ref.listen`, `ref.onDispose`, `ref.invalidate` behave identically wherever you are.
 - **Declared lifecycle.** Disposal is explicit (`autoDispose`, `ref.onDispose`, `ref.keepAlive()`), never implicit. State that outlives its screen does so because someone wrote it down.
 
-`StateProvider`, `StateNotifierProvider`, and `ChangeNotifierProvider` are **legacy** in 3.x (they now live behind a `legacy.dart` import). Do not reach for them in new code.
+`StateProvider`, `StateNotifierProvider`, and `ChangeNotifierProvider` are legacy in 3.x (they now live behind a `legacy.dart` import), so use `Notifier` / `AsyncNotifier` in new code.
 
 ## When to Use
 
@@ -27,9 +27,9 @@ Three properties drive every rule below:
 - Use when choosing between `.family`, `.autoDispose`, `keepAlive`, and `select`.
 - Use when wiring services/repositories as dependencies (Riverpod-as-DI) and overriding them in tests.
 - Use when a widget rebuilds too often and the fix is a scoped subscription.
-- Do NOT use for event-driven state machines with an explicit event bus — that is the BLoC sibling, `flutter-state-bloc`.
-- Do NOT use for legacy `ChangeNotifier` codebases — that is `flutter-state-provider`.
-- Do NOT use for purely ephemeral widget-local state (scroll offset, focus, text controllers); `setState` inside a `StatefulWidget` is correct there. Widget composition rules live in `flutter-ui`.
+- Do not use for event-driven state machines with an explicit event bus — that is the BLoC sibling, `flutter-state-bloc`.
+- Do not use for legacy `ChangeNotifier` codebases — that is `flutter-state-provider`.
+- Do not use for purely ephemeral widget-local state (scroll offset, focus, text controllers); `setState` inside a `StatefulWidget` is correct there. Widget composition rules live in `flutter-ui`.
 
 ## Core Process
 
@@ -90,11 +90,11 @@ class TaskList extends _$TaskList {
 }
 ```
 
-Generated providers are `autoDispose` by default; opt out explicitly with `@Riverpod(keepAlive: true)` for app-lifetime state such as auth session or feature flags. Run the generator with `dart run build_runner watch -d` and commit the `.g.dart` output only if the project already tracks generated files.
+Generated providers are `autoDispose` by default; opt out explicitly with `@Riverpod(keepAlive: true)` for app-lifetime state such as auth session or feature flags. Run the generator with `dart run build_runner watch` and commit the `.g.dart` output only if the project already tracks generated files.
 
 ### 2. `AsyncValue`: loading, data, error
 
-Never unwrap async state by hand. `AsyncValue<T>` is a sealed union of `AsyncData`, `AsyncLoading`, and `AsyncError`; render it exhaustively.
+Render async state through `AsyncValue` instead of unwrapping it by hand. `AsyncValue<T>` is a sealed union of `AsyncData`, `AsyncLoading`, and `AsyncError`; render it exhaustively.
 
 ```dart
 final tasks = ref.watch(taskListProvider);
@@ -111,13 +111,13 @@ return tasks.when(
 - Wrap every mutation in `AsyncValue.guard` — it converts a thrown exception into `AsyncError` with the stack trace preserved, instead of an unhandled zone error.
 - Use `ref.invalidate(provider)` (or `ref.invalidateSelf()` inside a notifier) to force a re-`build()` for pull-to-refresh and retry buttons.
 - `AsyncError` is a **state**, not an exception: a screen that only handles `data` and `loading` silently shows a spinner forever when the network fails.
-- Riverpod 3.x retries failed providers automatically with exponential backoff. Do not hand-roll a retry loop on top of it; if the failure is non-retryable (validation, 4xx), surface it and disable the automatic path via the provider's `retry` configuration.
-- Prefer `valueOrNull` over `requireValue` unless you have already proven the provider is in the data state.
+- Riverpod 3.x retries failed providers automatically with exponential backoff, so a hand-rolled retry loop on top of it multiplies attempts; if the failure is non-retryable (validation, 4xx), surface it and disable the automatic path via the provider's `retry` configuration.
+- Read `.value` (nullable) rather than `requireValue` unless you have already proven the provider is in the data state. Riverpod 3 removed `valueOrNull`.
 
 ### 3. Modifiers: `family`, `autoDispose`, and disposal
 
 - **`.family`** parameterizes a provider by an argument. The argument must have stable `==`/`hashCode` (an `int`, a `String`, or a Dart 3 record / `Equatable` value) — otherwise every rebuild allocates a new provider instance and leaks.
-- **`.autoDispose`** destroys the provider state when the last listener goes away. Use it for screen-scoped state; do not use it for the auth session, the router, or a warm cache.
+- **`.autoDispose`** destroys the provider state when the last listener goes away. Use it for screen-scoped state; the auth session, the router, and warm caches need to outlive their listeners.
 - Always pair a subscription with cleanup. `ref.onDispose` is the only place a stream subscription, `Timer`, or controller should be torn down.
 - `ref.keepAlive()` inside an `autoDispose` provider pins the state after a successful load — the standard "cache the result, drop the in-flight request" pattern.
 
@@ -125,7 +125,7 @@ return tasks.when(
 @riverpod
 Stream<TaskDetail> taskDetail(Ref ref, String taskId) {
   final sub = ref.watch(socketProvider).subscribe(taskId);
-  ref.onDispose(sub.cancel);          // mandatory: no cleanup = leaked socket
+  ref.onDispose(sub.cancel);          // no cleanup = leaked socket
   final link = ref.keepAlive();       // survive brief navigation pops
   ref.onCancel(() => link.close());
   return sub.stream;
@@ -183,7 +183,7 @@ test('loads tasks from the repository', () async {
 
 - `ProviderContainer.test()` disposes itself at the end of the test; if you construct a plain `ProviderContainer`, register `addTearDown(container.dispose)` in the same statement.
 - Await `provider.future` (not an arbitrary `pump` duration) before asserting on async state.
-- Widget tests wrap the subject in `ProviderScope(overrides: [...], child: widget)` — never boot the real network stack in a widget test.
+- Widget tests wrap the subject in `ProviderScope(overrides: [...], child: widget)` — so no widget test boots the real network stack.
 - Assert on state transitions, not on notifier internals; a test that reaches into `.notifier` to read private fields breaks on every refactor. Test-suite structure and coverage gates live in `flutter-testing-and-benchmark`.
 
 ## State machine alternative
@@ -197,17 +197,7 @@ Riverpod models state as a **graph of values**, not as a transition table. When 
 | Dependency injection is the primary need | Riverpod `Provider<T>` |
 | Illegal transitions must be a compile/runtime guard | BLoC with a sealed event + state family |
 
-Pick one per project. Never mix `ConsumerWidget` and `BlocProvider` in the same subtree.
-
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "`ref.read` everywhere is fine — it always returns the value" | `ref.read` does not subscribe. In `build()` it silently freezes the UI at the first value read, and the bug surfaces as "the screen doesn't update" days later. Watch in `build`, read in callbacks. |
-| "Put `autoDispose` on every provider — it's safer" | `autoDispose` on the auth session or the router destroys state on the first frame where nothing is mounted (during a route transition), forcing a re-login or a re-fetch. Lifecycle is a decision, not a default. |
-| "Watching the whole provider is simpler than `select`" | Watching a 40-field state object rebuilds the widget on every unrelated field change. `select` is one line and turns an O(all mutations) rebuild into O(this field). |
-| "`StateNotifier` is still the way — it works" | `StateNotifier`, `StateProvider`, and `ChangeNotifierProvider` are legacy in Riverpod 3.x and only reachable through a legacy import. New code uses `Notifier`/`AsyncNotifier`; migrating one provider at a time is supported. |
-| "Codegen is extra ceremony, I'll write providers by hand" | Hand-written families and `autoDispose` combinations are where the type errors and leaked keys live. `@riverpod` derives all of it and fails at build time instead of runtime. |
+Pick one per project; do not mix `ConsumerWidget` and `BlocProvider` in the same subtree.
 
 ## Red Flags
 

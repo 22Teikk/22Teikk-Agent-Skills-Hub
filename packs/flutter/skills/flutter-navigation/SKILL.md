@@ -1,6 +1,6 @@
 ---
 name: flutter-navigation
-description: "Implements type-safe navigation in Flutter apps with go_router 17.x. Use when defining GoRoute/StatefulShellRoute structures, context.go/context.push navigation, redirect/auth gating, deep links, state restoration, go_router_builder typed routes, or path/query parameter handling. Do NOT use for widget-level composition (flutter-ui) or Navigator.push-only micro apps."
+description: "Implements type-safe navigation in Flutter apps with go_router 17.x. Use when defining GoRoute/StatefulShellRoute structures, context.go/context.push navigation, redirect/auth gating, deep links, state restoration, go_router_builder typed routes, or path/query parameter handling. Not for widget-level composition (flutter-ui) or Navigator.push-only micro apps."
 version: 1.0.0
 platform: flutter
 depends-on: [flutter-state-bloc, flutter-state-riverpod, flutter-testing-and-benchmark]
@@ -24,8 +24,8 @@ Version note: this skill targets **go_router 17.x**. The 17.0 breaking change: `
 - Use when adding auth gating, onboarding gates, or any conditional routing via `redirect`.
 - Use when wiring deep links (Android App Links / iOS Universal Links) or state restoration.
 - Use when adopting `go_router_builder` typed routes, or when handling path/query parameters.
-- Do NOT use for widget-level composition, theming, or list performance — use `flutter-ui`.
-- Do NOT use for a throwaway single-screen prototype where the whole app is one `MaterialApp` `home:`.
+- Do not use for widget-level composition, theming, or list performance — use `flutter-ui`.
+- Do not use for a throwaway single-screen prototype where the whole app is one `MaterialApp` `home:`.
 
 ## Core Process
 
@@ -59,7 +59,7 @@ final goRouter = GoRouter(
 );
 ```
 
-`errorBuilder` renders on any unmatched location — it is the 404 screen. Never let an unknown URL crash into an assertion. Name every route you navigate to by name (`name:` + `context.goNamed`) once paths get more than one segment — renaming a path then costs one edit instead of a codebase-wide string hunt.
+`errorBuilder` renders on any unmatched location — it is the 404 screen, so an unknown URL does not crash into an assertion. Name every route you navigate to by name (`name:` + `context.goNamed`) once paths get more than one segment — renaming a path then costs one edit instead of a codebase-wide string hunt.
 
 ### 2. Navigate: `go` vs `push` vs `pop` vs `replace`
 
@@ -70,7 +70,7 @@ final goRouter = GoRouter(
 | `context.pop([result])` | Pops the top route, completing the `push` future | Backing out of a pushed page |
 | `context.replace('/x')` | Swaps the top entry without growing the stack | Wizard steps that must not be re-enterable via back |
 
-Rule of thumb: if the URL bar should become the new "you are here", use `go`; if the user must back out to exactly where they were, use `push`. Never call either from `build()` — navigation is an **effect**, triggered from a callback or listener, never from a render pass.
+Rule of thumb: if the URL bar should become the new "you are here", use `go`; if the user must back out to exactly where they were, use `push`. Call neither from `build()`: navigation is an effect, triggered from a callback or listener, never from a render pass.
 
 ```dart
 // Good: navigation from a callback, with a typed result from push.
@@ -81,7 +81,7 @@ if (saved == true) ref.invalidate(taskListNotifierProvider);
 
 ### 3. Persistent tabs with `StatefulShellRoute.indexedStack`
 
-A bottom navigation bar needs **one Navigator per tab** so each tab keeps its own stack and scroll position. `StatefulShellRoute.indexedStack` gives you exactly that: each `StatefulShellBranch` owns a branch Navigator, and the shell keeps all branches alive in an `IndexedStack`.
+A bottom navigation bar needs one Navigator per tab so each tab keeps its own stack and scroll position. `StatefulShellRoute.indexedStack` gives you exactly that: each `StatefulShellBranch` owns a branch Navigator, and the shell keeps all branches alive in an `IndexedStack`.
 
 ```dart
 StatefulShellRoute.indexedStack(
@@ -100,7 +100,7 @@ StatefulShellRoute.indexedStack(
   ],
 );
 
-// Inside AppScaffold — switch branches, do NOT context.go the tab route.
+// Inside AppScaffold — switch branches instead of calling context.go on the tab route.
 void onDestinationSelected(int index) => navigationShell.goBranch(
       index,
       // Tapping the active tab again pops that branch back to its root.
@@ -172,7 +172,7 @@ const TaskDetailRoute(taskId: '42').go(context);
 await const TaskDetailRoute(taskId: '42').push<bool>(context);
 ```
 
-Run `dart run build_runner build --delete-conflicting-outputs` after editing route classes, and register the generated `$appRoutes` in the `GoRouter`. Adopt typed routes for any app past ~8 routes; below that the codegen cost may not pay for itself.
+Run `dart run build_runner build` after editing route classes, and register the generated `$appRoutes` in the `GoRouter`. Adopt typed routes for any app past ~8 routes; below that the codegen cost may not pay for itself.
 
 ### 6. Deep links and state restoration
 
@@ -208,7 +208,7 @@ For a `StatefulShellRoute`, also set `restorationScopeId` on each `StatefulShell
 
 - **Path parameters** identify a resource and are part of the route's identity: `/tasks/:taskId` → `state.pathParameters['taskId']`. They are required. Encode anything user-supplied with `Uri.encodeComponent` before interpolating — a slash or space in a raw ID silently breaks matching.
 - **Query parameters** are optional modifiers and never affect which route matches: `/tasks?filter=open` → `state.uri.queryParameters['filter']` (always `String?`; parse and default explicitly).
-- **`extra`** carries a non-serializable object for one navigation. It is *not* encoded into the URL, so it is `null` after a deep link or a restoration — never make a screen depend on `extra` alone.
+- **`extra`** carries a non-serializable object for one navigation. It is *not* encoded into the URL, so it is `null` after a deep link or a restoration; give the screen a way to load without it.
 
 ```dart
 context.goNamed('taskDetail',
@@ -219,17 +219,6 @@ context.goNamed('taskDetail',
 final filter = state.uri.queryParameters['filter'] ?? 'all';
 final page = int.tryParse(state.uri.queryParameters['page'] ?? '') ?? 1;
 ```
-
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "`Navigator.push` is fine, we only have 3 screens" | `Navigator.push` has no URL, so you lose deep links, Web addressability, and state restoration — and retrofitting the router later means touching every call site. The route table costs ~20 lines up front. |
-| "The redirect logic belongs in the widget's `build`" | A widget-level auth check mounts the protected screen first: it fires its fetches, may flash private data, then navigates away. `redirect` runs before any build and short-circuits cleanly. |
-| "Shell routes are too complex, I'll just use an `IndexedStack` manually" | A manual `IndexedStack` gives you one Navigator for all tabs: pushing a detail from tab A then switching to tab B and back loses A's stack, and none of the tabs are URL-addressable. `StatefulShellRoute.indexedStack` gives per-branch Navigators. |
-| "Strings everywhere are fine, no need for typed routes" | A mistyped `'/task/42'` (vs `/tasks/`) compiles and only fails at runtime, often only on the deep-link path nobody manually tests. `go_router_builder` turns it into a compile error. |
-| "I'll pass the whole object through `extra` — it's simpler than a repository lookup" | `extra` is dropped on deep link, refresh, and restoration. The screen must be able to rebuild itself from the URL alone; fetch by ID. |
-| "`context.go` works for tab switching, `goBranch` is extra ceremony" | `context.go` re-resolves the location against the root, discarding the branch stacks. That is state loss users perceive as the app "forgetting" where they were. |
 
 ## Red Flags
 

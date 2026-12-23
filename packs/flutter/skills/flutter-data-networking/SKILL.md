@@ -20,14 +20,14 @@ Own every byte that crosses the network in a Flutter app. `dio` 5.x is the HTTP 
 - Use when modeling API request/response payloads as `@freezed` + `json_serializable` DTOs.
 - Use when downloading large files, uploading multipart data, or streaming responses.
 - Use when an in-flight request must be cancelled (superseded search, widget dispose).
-- Do NOT use for local persistence (drift/hive/SharedPreferences) — see `flutter-data-and-concurrency`.
-- Do NOT use when only changing UI code — see `flutter-ui`.
+- Do not use for local persistence (drift/hive/SharedPreferences) — see `flutter-data-and-concurrency`.
+- Do not use when only changing UI code — see `flutter-ui`.
 
 ## Core Process
 
 ### 1. Configure a single `Dio` instance behind a get_it registration
 
-- `Dio` is configured **once** per process and exposed via a get_it registration (see `flutter-di-and-build`). Never `Dio()` per call — per-call instances lose interceptors, pooling, and base config.
+- `Dio` is configured **once** per process and exposed via a get_it registration (see `flutter-di-and-build`). A `Dio()` per call loses interceptors, pooling, and base config.
 - dio 5.x takes `Duration` for timeouts. Set `connectTimeout`, `receiveTimeout`, and a sensible `sendTimeout` for uploads.
 - Read the base URL from `--dart-define` (`String.fromEnvironment`) with a dev default.
 
@@ -55,7 +55,7 @@ locator.registerLazySingleton<Dio>(() {
 ### 2. Interceptors: auth, logging, error — in that order
 
 - **Auth**: read the token (e.g. from `flutter_secure_storage` via a token store) and attach `Authorization` in `onRequest`. For token refresh on 401, use `QueuedInterceptor` — it serializes requests while the refresh is in flight, preventing a stampede of parallel 401-refresh calls.
-- **Logging**: `TalkerDioLogger` (from `talker_dio_logger`) — request/response/error logging built in; talker console logging is disabled in release via `TalkerConfig`. Never log `Authorization` headers or bodies in release.
+- **Logging**: `TalkerDioLogger` (from `talker_dio_logger`) — request/response/error logging built in; talker console logging is disabled in release via `TalkerConfig`. Keep `Authorization` headers and bodies out of release logs, since they carry credentials.
 - **Error**: normalize `DioException` into the app's error shape at the boundary, not in widgets.
 
 ```dart
@@ -113,7 +113,7 @@ Future<Result<List<TransactionDto>>> fetchTransactions() async {
 
 - Declare an `abstract` class annotated `@RestApi(baseUrl: ...)` with a factory that takes the shared `Dio`. `retrofit_generator` produces the concrete `_ApiClient`.
 - Annotate endpoints: `@GET`/`@POST`/`@PUT`/`@PATCH`/`@DELETE`, `@Path`, `@Query`, `@Body`, `@Header`, `@MultiPart()` + `@Part()`.
-- Run `dart run build_runner build --delete-conflicting-outputs` after every change and commit the generated `*.g.dart` (see `flutter-di-and-build` for the build step).
+- Run `dart run build_runner build` after every change and commit the generated `*.g.dart` (see `flutter-di-and-build` for the build step).
 
 ```dart
 @RestApi(baseUrl: Env.apiBase)
@@ -146,7 +146,7 @@ abstract class ApiClient {
 
 ```dart
 @freezed
-class TransactionDto with _$TransactionDto {
+abstract class TransactionDto with _$TransactionDto { // freezed 3 requires `abstract` or `sealed`
   const factory TransactionDto({
     required String id,
     required int amountMinor, // cents — money is never double, see flutter-data-and-concurrency
@@ -211,21 +211,12 @@ try {
 }
 ```
 
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "I'll instantiate `Dio()` inside each call — it's simpler" | Per-call instances lose interceptors, timeouts, base URL, and connection pooling. One configured `Dio` per process behind a get_it registration. |
-| "I'll use `package:http` — it's the official package" | `http` is fine for a one-off script; in an app you hand-roll timeouts, headers, retry, and cancellation that `dio` ships built-in. Use `dio`; mention `http` only as a zero-dependency alternative. |
-| "I'll catch `Exception` and show `e.toString()`" | That leaks dio internals to users. Branch on `DioExceptionType`, map to a sealed `Failure` at the repository boundary. |
-| "Retrofit is magic — I'll just write the `fromJson` by hand" | Hand-rolled JSON mapping drifts from the API contract and the DTO. Let `retrofit` + `json_serializable` generate it; hand-write only when the response shape needs custom logic. |
-| "I'll log the `Authorization` header in debug so I can debug auth" | `kDebugMode` logs still ship in debug builds handed to QA; tokens leak into log streams. Never log credentials. |
-| "A cancelled request should show an error" | Cancellation is intentional — a superseded search or a disposed widget. `DioExceptionType.cancel` is not a failure; swallow it. |
-
 ## Red Flags
 
+- Credentials logged under `kDebugMode`: debug builds handed to QA still leak them into log streams.
+
 - `Dio()` instantiated inside a method or widget instead of via the shared get_it registration.
-- `package:http` used as the primary HTTP stack for an app with multiple endpoints.
+- `package:http` used as the primary HTTP stack for an app with multiple endpoints (it suits a zero-dependency one-off script).
 - `DioException` caught with a bare `catch (e)` / string matching instead of `e.type` switches.
 - Raw `dio`/`retrofit` responses (DTOs) flowing into widgets instead of domain models via a repository.
 - JSON parsed with `jsonDecode` + manual `Map<String, dynamic>` casts when a `@freezed` model exists.
@@ -237,12 +228,12 @@ try {
 
 ## Verification
 
-- [ ] Exactly one `Dio` instance is configured in a provider; no per-call instantiation anywhere.
+- [ ] Exactly one `Dio` instance is configured, as a get_it registration (a provider in Riverpod projects); no per-call instantiation anywhere.
 - [ ] `BaseOptions` sets `connectTimeout`/`receiveTimeout` (and `sendTimeout` for uploads) as `Duration`s.
 - [ ] Interceptors order is auth → logging → error; `TalkerDioLogger` is configured and never prints credentials (console logging disabled in release via `TalkerConfig`).
 - [ ] All typed endpoints are declared in an `@RestApi` interface with `@GET`/`@POST` + `@Path`/`@Query`/`@Body`; no endpoint paths hand-built in repositories.
 - [ ] Every DTO is a `@freezed` + `json_serializable` class with a working `fromJson` factory.
-- [ ] `dart run build_runner build --delete-conflicting-outputs` is clean and generated `*.g.dart`/`*.freezed.dart` are committed.
+- [ ] `dart run build_runner build` is clean and generated `*.g.dart`/`*.freezed.dart` are committed.
 - [ ] Error handling switches on `DioExceptionType` and maps to a sealed `Failure`/`Result` — never a bare `e.toString()`.
 - [ ] 401 responses trigger token refresh with a `QueuedInterceptor` guard (one refresh, then one retry).
 - [ ] Downloads use `dio.download` with progress; large responses use `ResponseType.stream`.

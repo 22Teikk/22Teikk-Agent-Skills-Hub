@@ -1,6 +1,6 @@
 ---
 name: flutter-data-persistence
-description: Handles local persistence in Flutter Dart 3+ projects. Use when choosing between drift, hive, shared_preferences, and sqflite for on-device storage, defining drift tables and typed queries, wiring drift_dev/build_runner codegen, adding drift migrations (schemaVersion, MigrationStrategy, stepByStep), consuming reactive query streams (watch()/WatchStream), opening hive boxes with TypeAdapters, or reading/writing shared_preferences settings. Persistence only — networking lives in flutter-data-networking.
+description: Handles local persistence in Flutter Dart 3+ projects. Use when choosing between drift, hive, shared_preferences, and sqflite for on-device storage, defining drift tables and typed queries, wiring drift_dev/build_runner codegen, adding drift migrations (schemaVersion, MigrationStrategy, stepByStep), consuming reactive query streams (watch()), opening hive boxes with TypeAdapters, or reading/writing shared_preferences settings. Persistence only — networking lives in flutter-data-networking.
 version: 1.0.0
 platform: flutter
 depends-on: [flutter-data-networking, flutter-di-and-build, flutter-error-handling, flutter-state-bloc, flutter-state-riverpod, flutter-testing-and-benchmark, flutter-ui, security-and-hardening]
@@ -10,7 +10,7 @@ depends-on: [flutter-data-networking, flutter-di-and-build, flutter-error-handli
 
 ## Overview
 
-Local persistence is a **decision table, not a default library**. `drift` (typed SQL over SQLite) is the 2026 default for anything structured: relational queries, joins, aggregations, migrations, reactive streams. `hive` is for key-value boxes of small/mid-size objects with no SQL shape. `shared_preferences` is for tiny settings keys **only**. `sqflite` is the raw-SQL escape hatch when drift is too heavy or legacy code already owns raw queries. Everything behind a repository — widgets and state holders never touch a `Database`, `Box`, or `prefs` handle.
+Local persistence is a **decision table, not a default library**. `drift` (typed SQL over SQLite) is the 2026 default for anything structured: relational queries, joins, aggregations, migrations, reactive streams. `hive` is for key-value boxes of small/mid-size objects with no SQL shape. `shared_preferences` is for tiny settings keys **only**. `sqflite` is the raw-SQL escape hatch when drift is too heavy or legacy code already owns raw queries. Everything sits behind a repository, so widgets and state holders do not touch a `Database`, `Box`, or `prefs` handle.
 
 This skill deep-dives the persistence layer. The repository/provider seam that consumes it, and the drift/hive *summary* that lives with the data layer, are in `flutter-data-and-concurrency` — do not duplicate its section 5 here. Networking is `flutter-data-networking`; reactive query-stream consumption is `flutter-state-bloc` (default) or `flutter-state-riverpod` (variant). In-memory DAO tests belong to `flutter-testing-and-benchmark`.
 
@@ -22,8 +22,8 @@ This skill deep-dives the persistence layer. The repository/provider seam that c
 - Use when persisting a handful of app settings or a feature flag — `shared_preferences` (and `flutter_secure_storage` for tokens, see `security-and-hardening`).
 - Use when raw SQLite is already in use and drift is not worth the migration — `sqflite`.
 - Use when a persisted entity changes shape and the schema must evolve without wiping user data — drift migrations.
-- Do NOT use for networking (HTTP, uploads, streams) — see `flutter-data-networking`.
-- Do NOT use when only changing UI code — see `flutter-ui`.
+- Do not use for networking (HTTP, uploads, streams) — see `flutter-data-networking`.
+- Do not use when only changing UI code — see `flutter-ui`.
 
 ## Core Process
 
@@ -37,7 +37,7 @@ This skill deep-dives the persistence layer. The repository/provider seam that c
 | Raw SQLite already in use; drift is overkill | **sqflite** | Hand-written SQL + versioned `onUpgrade`. Only when the raw layer already owns the schema. |
 | ~~Isar~~ | — | Maintenance status is questionable in 2026 — treat as deprecated; do not start new work on it. |
 
-**One rule above all:** anything relational, or that will ever need a query, starts in drift. Hive-for-everything dies the moment a JOIN is needed.
+Anything relational, or that will ever need a query, starts in drift, because Hive has no JOINs or typed queries.
 
 ### 2. drift setup: `drift_dev` + `build_runner` + `drift_flutter`
 
@@ -83,7 +83,7 @@ class AppDatabase extends _$AppDatabase {
 }
 ```
 
-Generate with: `dart run build_runner build --delete-conflicting-outputs` (see `flutter-di-and-build` for the build step). Commit the generated `app_database.g.dart`.
+Generate with: `dart run build_runner build` (see `flutter-di-and-build` for the build step). Commit the generated `app_database.g.dart`.
 
 ### 3. drift typed queries: `Selectable` API
 
@@ -107,26 +107,15 @@ Stream<List<Transaction>> watchRecent() {
 - **Raw SQL**: `customSelect('SELECT ...', variables: [Variable.withInt(id)], readsFrom: {transactions})` — declare `readsFrom` so `watch()` still auto-updates.
 - **Insert**: `into(transactions).insert(TransactionsCompanion.insert(merchantName: 'Acme', amountMinor: 1234, currency: 'USD'))`. Bulk + atomicity: wrap in `transaction(() async { ... })` and use `batch((b) => b.insertAll(transactions, companions))`.
 
-### 4. drift reactive streams: `watch()` and `WatchStream`
+### 4. drift reactive streams: `watch()`
 
-`watch()` on a `Selectable` gives a fresh auto-updating stream per call. When the **same query is watched from many places** (list screen + badge count + notification logic), wrap it in the database's `WatchStream` (drift 2.20+; formerly `StreamQueryStore`) — it dedupes identical queries and shares one underlying stream across all listeners instead of running the query N times.
+`watch()` on a `Selectable` gives an auto-updating stream. Drift caches identical queries itself, so watching the same query from several places (list screen + badge count + notification logic) shares one underlying query stream and needs no wrapper.
 
-```dart
-// lib/data/local/app_database.dart
-Stream<List<Transaction>> watchRecentShared() {
-  final q = select(transactions)
-    ..where((t) => t.amountMinor.isBiggerOrEqualValue(0))
-    ..orderBy([(t) => OrderingTerm.desc(t.createdAt)])
-    ..limit(50);
-  return watchStream.watch(q); // one query stream, N listeners
-}
-```
-
-Consumers live in the state layer: BLoC apps watch the repository stream in a `Cubit`/`Bloc` (see `flutter-state-bloc`); Riverpod apps use `StreamProvider.autoDispose` + `ref.onDispose` (see `flutter-state-riverpod`). Never leak a `watch()` subscription that the widget created by hand.
+Consumers live in the state layer: BLoC apps watch the repository stream in a `Cubit`/`Bloc` (see `flutter-state-bloc`); Riverpod apps use `StreamProvider.autoDispose` + `ref.onDispose` (see `flutter-state-riverpod`). Cancel any `watch()` subscription you create by hand, or it leaks.
 
 ### 5. drift migrations: `schemaVersion` + `MigrationStrategy`
 
-Every `schemaVersion` bump on a shipped app MUST ship a matching migration or users lose data (drift falls back to destructive recreation when no step exists). Generate a step-by-step migration with `dart run drift_dev make-migrations` (writes `app_database.steps.dart`), then wire it:
+Every `schemaVersion` bump on a shipped app needs a matching migration: the default `onUpgrade` throws, so the updated app cannot open its database. Generate a step-by-step migration with `dart run drift_dev make-migrations` (writes `app_database.steps.dart`), then wire it:
 
 ```dart
 import 'package:drift/drift.dart';
@@ -204,7 +193,7 @@ final dark = prefs.getBool('dark_mode') ?? false;
 await prefs.remove('onboarding_done');
 ```
 
-- **NEVER store tokens, passwords, PII, or payment data** — prefs is plaintext and unencrypted on every platform. That is `flutter_secure_storage` territory (see `security-and-hardening`).
+- Keep tokens, passwords, PII, and payment data out of prefs: it is plaintext and unencrypted on every platform. That is `flutter_secure_storage` territory (see `security-and-hardening`).
 - Not for relational data, lists of entities, or anything queried — that's drift or hive.
 - Read/write from a repository; do not scatter `SharedPreferences.getInstance()` through widgets.
 
@@ -232,18 +221,6 @@ final rows = await db.query('transactions', where: 'currency = ?', whereArgs: ['
 
 Persistence is reached **only** through a repository (the seam lives in `flutter-data-and-concurrency`). The repository is registered in get_it from `flutter-di-and-build`; BLoC state holders expose loading/data/error (see `flutter-state-bloc`); Riverpod projects use `AsyncValue`. DB/Box/prefs failures surface as typed exceptions or sealed `Failure`s (see `flutter-error-handling`) — never `print`.
 
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "I'll use `shared_preferences` for everything — it's built in" | It's plaintext, unversioned key-value storage. Relational data, migrations, and reactive queries need a real store. It's for settings keys only. |
-| "Hive is faster than drift, I'll store everything in boxes" | Hive is fast for key-value blobs; the moment you want a JOIN or a typed filter you are rebuilding a database by hand. Pick by shape, not by benchmark. |
-| "Drift is overkill — `sqflite` raw SQL is simpler" | Fine for one table. The second join or the first silent schema drift is the regret — drift's typed DSL catches both at compile time. |
-| "I'll bump `schemaVersion` and let drift recreate" | On the day you ship, a user updates and their data is gone. `stepByStep` + a migration for every bump, proven with an in-memory test. |
-| "Isar was the 2022 choice, I'll keep it" | Its maintenance status is questionable in 2026. Do not start new work on it; migrate to drift for relational data. |
-| "I'll store the token in `shared_preferences` — it's just for dev" | Plaintext tokens on disk are a credential leak. Tokens go in `flutter_secure_storage`, always. |
-| "Every widget can open its own box/database handle" | N handles, N connections, no single lifecycle, no migration ownership. One database/box per process, behind a repository. |
-
 ## Red Flags
 
 - `SharedPreferences.getInstance()` (or token/credential storage) used for anything beyond settings — and tokens stored there at all.
@@ -259,12 +236,12 @@ Persistence is reached **only** through a repository (the seam lives in `flutter
 ## Verification
 
 - [ ] The persistence layer was chosen from the decision table (drift / hive / shared_preferences / sqflite), and the choice is defensible for the data shape.
-- [ ] Relational schema lives in `drift` with `drift_dev` codegen; `dart run build_runner build --delete-conflicting-outputs` is clean and `*.g.dart` is committed.
+- [ ] Relational schema lives in `drift` with `drift_dev` codegen; `dart run build_runner build` is clean and `*.g.dart` is committed.
 - [ ] Every `schemaVersion` increase ships a matching `stepByStep` migration, generated by `dart run drift_dev make-migrations`.
 - [ ] A drift in-memory DAO test (`NativeDatabase.memory()`) exercises insert → query → migrate for at least one version bump.
 - [ ] Money values are `int` minor units end-to-end; money columns are `integer()`, never `REAL`.
 - [ ] Hive boxes are typed (`openBox<T>()`) and every custom class has a registered `TypeAdapter`.
 - [ ] `shared_preferences` holds settings only; tokens/credentials/PII live in `flutter_secure_storage`.
 - [ ] No widget or state holder touches a `Database`/`Box`/`prefs` handle — all reads and writes go through a repository.
-- [ ] Reactive query streams are consumed via the BLoC state layer (or Riverpod `StreamProvider.autoDispose` for Riverpod projects) and disposed properly; shared queries use the database's `WatchStream`.
+- [ ] Reactive query streams are consumed via the BLoC state layer (or Riverpod `StreamProvider.autoDispose` for Riverpod projects) and disposed properly.
 - [ ] Errors from DB/Box/prefs surface as typed exceptions or sealed `Failure`s — never `print`/`debugPrint`.

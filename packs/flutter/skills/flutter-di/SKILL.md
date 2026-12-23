@@ -26,8 +26,8 @@ The confirmed DI pattern for Flutter is **get_it with constructor injection**:
 - Use when wiring `setupLocator()` in `main()` before `runApp()`.
 - Use when deciding whether a dependency belongs in a Riverpod provider (reactive/lifecycle) or in get_it (pure service).
 - Use when tests need a clean object graph: `getIt.reset()` between test cases, or fake registrations.
-- Do NOT use for build configuration (flavors, codegen, pubspec) — see `flutter-di-and-build`.
-- Do NOT use for reactive state holders, view models, or anything the UI watches — see `flutter-state-bloc` (the pack default state layer).
+- Do not use for build configuration (flavors, codegen, pubspec) — see `flutter-di-and-build`.
+- Do not use for reactive state holders, view models, or anything the UI watches — see `flutter-state-bloc` (the pack default state layer).
 
 ## Core Process
 
@@ -35,7 +35,7 @@ The confirmed DI pattern for Flutter is **get_it with constructor injection**:
 
 The default is **get_it + constructor injection**; reach for a Riverpod provider only when the project already uses Riverpod for state. Ask two questions before registering anything:
 
-1. **Does the project use Riverpod for state, and does this object need reactive state or widget lifecycle?** A `Notifier` that the UI watches, a `Dio` instance owned per-scope, a database that must close on dispose → **Riverpod provider** (`flutter-state-riverpod`) — only in Riverpod projects; never introduce Riverpod into a non-Riverpod project (avoid mixing two state-management libraries).
+1. **Does the project use Riverpod for state, and does this object need reactive state or widget lifecycle?** A `Notifier` that the UI watches, a `Dio` instance owned per-scope, a database that must close on dispose → **Riverpod provider** (`flutter-state-riverpod`) — only in Riverpod projects, because adding Riverpod elsewhere mixes two state-management libraries.
 2. **Is it a pure, stateless service consumed imperatively?** A `PaymentGateway`, `AnalyticsService`, `ImagePicker` wrapper, a third-party SDK handle → **get_it**.
 
 ```dart
@@ -54,7 +54,7 @@ locator.registerLazySingleton<AnalyticsService>(() => AnalyticsService());
 
 ### 2. Set up the locator at app startup
 
-Create one `setupLocator()` function (typically `lib/di/locator.dart`), call it at the top of `main()` **before** `runApp()`. Registration order matters: register dependencies before the services that consume them, or use lazy registrations so order is irrelevant.
+Create one `setupLocator()` function (typically `lib/di/locator.dart`), call it at the top of `main()` before `runApp()`, so the first build can resolve its dependencies. Registration order matters: register dependencies before the services that consume them, or use lazy registrations so order is irrelevant.
 
 ```dart
 // lib/di/locator.dart
@@ -175,17 +175,6 @@ final checkoutProvider = Provider<CheckoutService>((ref) {
   return GetIt.instance<CheckoutService>();
 });
 ```
-
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "I'll just use a `static` field, it's basically DI" | A hand-written global singleton is a locator with none of the guarantees: no registration order, no reset for tests, no factory/lazy distinction. Use get_it or a provider. |
-| "get_it is enough, why do I need Riverpod?" | get_it is a service locator, not a reactivity system. The moment a widget must rebuild on state change, you need Riverpod. The hybrid exists precisely because one container can't do both well. |
-| "I'll call `GetIt.instance<Foo>()` inside the class — it's only one call" | That one call makes the class untestable in isolation and hides the dependency from every reader. Constructors are free. |
-| "registerSingleton for everything, it's faster" | Eager singletons slow startup and can create order-of-initialization crashes (resolving a dependency before it's registered). Lazy is the default for a reason. |
-| "I'll register everything in `runApp`" | Registration must happen before any widget resolves — which means before `runApp`. If a first-frame build resolves an unregistered type, you get a runtime `StateError`. |
-| "I'll just `getIt.reset()` at the end of my test" | Reset per-test is right, but reset alone leaves the real registrations from a previous test if you forgot to re-register fakes. Reset in `setUp`, register fakes, and prefer constructor injection so most tests skip the locator entirely. |
 
 ## Red Flags
 
