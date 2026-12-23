@@ -92,7 +92,7 @@ Only after the human confirms do you write Area 3. Record **both the chosen opti
 
 #### Research — when a decision needs facts you don't have
 
-When drafting the spec, the agent may hit moments where it doesn't have enough authoritative information to commit to a tech choice, architecture option, or domain handling. Instead of asking the user immediately (pushes research cost onto them) or guessing (locks in outdated patterns), spawn a host read-only search agent (OMP `scout`, Claude Code `Explore`) to read official docs and return a tight digest.
+When drafting the spec, the agent may hit moments where it doesn't have enough authoritative information to commit to a tech choice, architecture option, or domain handling. Look it up before asking the user (which pushes the research onto them) or guessing (which locks in outdated patterns). Fetch one or two known doc pages yourself. Use a read-only research subagent (`scout` on OMP, `Explore` on Claude Code) when the reading is broad — several sources, or a library you don't know — and you only need a digest. A subagent costs a separate context and its own tokens, so it is not the default.
 
 **Research is worth it when:**
 - A major tech choice is unfamiliar or hasn't been touched by this repo in >12 months (e.g. user named a library/version you're not 100% sure about)
@@ -107,10 +107,10 @@ When drafting the spec, the agent may hit moments where it doesn't have enough a
 - The same question has already been researched in this session (don't re-fetch what you have)
 
 **Mechanism** — same as Pattern 5 (`Research isolation`) in references/orchestration-patterns.md:
-- Spawn the read-only search agent (no write/edit tools; a small, cheap model is enough) with a focused prompt: "Fetch official docs for X. Return: (1) recommended pattern for our use case, (2) known pitfalls / edge cases, (3) one URL per claim."
+- Keep the question focused, whoever does the reading: "Fetch official docs for X. Return: (1) recommended pattern for our use case, (2) known pitfalls / edge cases, (3) one URL per claim."
 - The main agent reads the digest, folds citations into the relevant spec section (Tech Stack, Architecture, or Boundaries — not a separate "Research Notes" appendix that bloats the file), and only then asks the user the next decision question with evidence in hand.
-- Research never replaces the user-facing decision — it only arms the agent to ask better questions and anchor the spec in current best practice.
-- The search agent is cheap by design; one focused call per decision-point is fine, but **do not fan out multiple search agents in parallel for the same spec** — the digests get out of sync.
+- Research informs the decision; the user still makes it.
+- One lookup per decision point is enough. Parallel research calls for the same spec return digests that disagree.
 
 **Cite in the spec body, not in a side appendix.** A citation in a "Research Notes" section that nobody reads is documentation theater. The citation belongs next to the decision it supports — e.g. under Tech Stack, after naming Hilt: `(https://developer.android.com/training/dependency-injection/hilt-android, fetched 2026-07-XX)`. Future readers see the source where they need it.
 
