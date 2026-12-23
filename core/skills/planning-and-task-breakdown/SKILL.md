@@ -338,6 +338,8 @@ If a task is L or larger, it should be broken into smaller tasks. An agent perfo
 - [Question needing human input]
 ```
 
+If `.teikk/tasks/plan.md` already exists: when revising the same plan, edit it in place and keep the state of finished tasks. When it belongs to other or finished work, first run `bash scripts/archive-feature.sh <kebab-slug-of-the-old-plan> tasks`, which moves the old plan, todo and phase state to `.teikk/archive/`. `.teikk/` is gitignored, so if the script exits non-zero, stop and report it without writing.
+
 Save this to `.teikk/tasks/plan.md`. Immediately after, write `.teikk/tasks/todo.md` per Step 6 above — every task title here must match a `## Task N:` heading in `plan.md`.
 
 ## Parallelization Opportunities

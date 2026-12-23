@@ -4,8 +4,6 @@ description: Handles HTTP networking in Flutter Dart 3+ projects. Use when makin
 version: 1.0.0
 platform: flutter
 depends-on: [flutter-data-and-concurrency, flutter-di-and-build, flutter-error-handling, flutter-ui]
-  - flutter-di-and-build
-  - flutter-state-riverpod
 ---
 
 # Flutter Data Networking (Dio, Retrofit, Freezed)

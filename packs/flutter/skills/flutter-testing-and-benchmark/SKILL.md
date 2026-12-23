@@ -4,8 +4,6 @@ description: Implements unit testing and performance benchmarking in Flutter Dar
 version: 1.0.0
 platform: flutter
 depends-on: [flutter-e2e, flutter-state-riverpod]
-  - flutter-ui
-  - flutter-data-and-concurrency
 ---
 
 # Flutter Testing and Benchmarking (Dart 3+)

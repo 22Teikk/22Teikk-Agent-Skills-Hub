@@ -82,7 +82,10 @@ function upsertField(body, key, value) {
   const lines = body.split(/\r?\n/);
   const idx = lines.findIndex(l => l.trim().startsWith(`${key}:`));
   if (idx !== -1) {
-    lines[idx] = `${key}: ${value}`;
+    // A block-list value continues on indented `- item` lines; leaving them after an inline list is invalid YAML.
+    let end = idx + 1;
+    while (end < lines.length && /^\s+- /.test(lines[end])) end++;
+    lines.splice(idx, end - idx, `${key}: ${value}`);
   } else {
     lines.push(`${key}: ${value}`);
   }

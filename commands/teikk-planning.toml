@@ -9,6 +9,7 @@ Read and follow `planning-and-task-breakdown`.
 Read the existing spec (`.teikk/spec/SPEC.md` first, fall back to `.teikk/SPEC.md`) and relevant codebase sections, then:
 
 1. Enter plan mode — read only, no code changes
+<!-- @override:omp -->1. Stay read-only while planning — no code changes<!-- @end -->
 2. Extract **Platform**, **Architecture Decisions**, **Observability** from the spec — if missing, stop and ask user to update spec first
 3. Identify the dependency graph between components
 4. Inspect existing build, lint, types, tests, CI and platform tooling. Reuse them. For new projects or missing/unproven local checks, add a blocking **Phase 0 Foundation** task using the `deterministic-checks-setup` skill, after a buildable scaffold and before feature slices. For existing projects with proven checks in scope, record the evidence and skip setup. Add other Foundation work only for capabilities that block this scope. Do not wait for CI to prove local checks.
@@ -23,7 +24,9 @@ Read the existing spec (`.teikk/spec/SPEC.md` first, fall back to `.teikk/SPEC.m
 8. **Traceability checklist** — map each AC to a planned behavioral test. A mapping checks syntax only; execute the behavior to prove the AC. Use the project's real data layer for persistence ACs. Boundary mocks are fine; tautological mock assertions and label-only tests do not count.
 9. Present plan for human review
 
+If `.teikk/tasks/plan.md` already exists: when revising the same plan, edit it in place and keep the state of finished tasks. When it belongs to other or finished work, first run `bash scripts/archive-feature.sh <kebab-slug-of-the-old-plan> tasks`, which moves the old plan, todo and phase state to `.teikk/archive/`; if it exits non-zero, stop and report its output without writing.
+
 Save plan to `.teikk/tasks/plan.md`. Test mappings feed `/teikk-ship` Phase B traceability gate.
 
-Immediately after, write `.teikk/tasks/todo.md` per `planning-and-task-breakdown` Step 6 — one checkbox line per task (title matching `## Task N:` heading in `plan.md`), a `**Current task:**` pointer at top, all unchecked. This is the small index `/teikk-build`/test/review/ship read on every resume instead of re-scanning the full plan.
+Immediately after, write `.teikk/tasks/todo.md` per `planning-and-task-breakdown` Step 6 — one checkbox line per task (title matching `## Task N:` heading in `plan.md`), a `**Current task:**` pointer at top, all unchecked for a new plan. This is the small index `/teikk-build`/test/review/ship read on every resume instead of re-scanning the full plan.
 """

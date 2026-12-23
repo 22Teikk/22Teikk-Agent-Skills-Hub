@@ -169,7 +169,7 @@ Open Questions.
 - `ci` — detected (`github-actions | gitlab-ci | bitrise | circle-ci | fastlane | none`).
 - `e2e` — detected (`none | Maestro | XCUITest | integration_test`).
 - `budgets` — **platform defaults** unless the project states values: Android `{2000, 100, 5}`, iOS `{1500, 150, 5}`, Flutter `{2000, 120, 5}`. **generic → omit the block.**
-- `logging.library` — the library actually detected, else the platform default: Android `timber`, iOS `oslog`, Flutter `logger`. **generic → omit the block.**
+- `logging.library` — the library actually detected, else the platform default: Android `timber`, iOS `oslog`, Flutter `talker`. **generic → omit the block.**
 - `model_tiers` — leave blank.
 
 ```yaml

@@ -35,6 +35,8 @@ DEFINE ──▶ PLAN ──▶ BUILD ──▶ VERIFY ──▶ REVIEW ──�
 /teikk-quick-implement  ← see the OMP and portable paths below
 ```
 
+**Next feature on the same project:** `/teikk-spec` moves the previous spec, plan and todo to `.teikk/archive/<date>-<slug>/` and inherits the recorded stack, architecture and commands. It asks only about what the new feature changes.
+
 ## Setup & specialists
 
 | Command | When |

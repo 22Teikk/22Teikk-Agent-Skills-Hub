@@ -4,7 +4,6 @@ description: "Implements type-safe navigation in Flutter apps with go_router 17.
 version: 1.0.0
 platform: flutter
 depends-on: [flutter-state-bloc, flutter-state-riverpod, flutter-testing-and-benchmark]
-  - flutter-ui
 ---
 
 # Flutter Navigation (go_router 17.x)

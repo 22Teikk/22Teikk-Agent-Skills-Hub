@@ -160,6 +160,7 @@ The `/teikk-spec` and `/teikk-planning` commands create working artifacts under 
 - `.teikk/` is gitignored by default so these stay local. If you want the human and agent to share them through version control, un-ignore the specific files (e.g. `!.teikk/spec/SPEC.md`) during development.
 - Pre-3.1 projects may still have `.teikk/SPEC.md` at the root instead of `.teikk/spec/SPEC.md` — every command falls back to that path automatically, no migration required.
 - Update them when scope or decisions change.
+- Starting a different feature with `/teikk-spec` moves the previous spec, plan and todo to `.teikk/archive/<date>-<slug>/` and reuses the recorded stack instead of asking again. The archive is local too.
 - Everything a workflow generates lives under `.teikk/` — delete that one directory to clear all artifacts.
 
 ## Tips

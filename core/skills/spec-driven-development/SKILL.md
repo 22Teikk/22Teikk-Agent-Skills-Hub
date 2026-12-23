@@ -38,11 +38,19 @@ SPECIFY ──→ PLAN ──→ TASKS ──→ IMPLEMENT
 
 ### Phase 1: Specify
 
-Before any interpretation, write the user's raw request verbatim to `.teikk/spec/REQUEST.md`. Do not summarize, clean up, or add assumptions. Include a `## Source Request` section in SPEC.md quoting that artifact verbatim, then run `bash scripts/check-request-overlap.sh`; it must pass before the spec is saved.
+#### Existing project — archive, then inherit
+
+Check `.teikk/spec/` before writing. A spec holds project-level sections that rarely change (Tech Stack, Architecture, Observability, Commands, Project Structure, Code Style, Boundaries) and feature-level ones (Source Request, Objective, Testing Strategy, Success Criteria, Open Questions).
+
+- **A SPEC.md exists and the request is a different feature:** read it, then run `bash scripts/archive-feature.sh <kebab-slug-of-the-old-feature>`. It moves the old REQUEST, SPEC, plan, todo, phase state and ship report to `.teikk/archive/<date>-<slug>/`. `.teikk/` is gitignored, so the archive is the only copy; if the script exits non-zero, stop and report it without writing any spec file.
+- **The request revises or extends the active spec:** edit SPEC.md in place and append the request to REQUEST.md under a dated heading. No archive.
+- **Project-level sections are inherited, not re-asked.** Carry them over from the previous SPEC, `PROJECT.yaml` and `PROJECT-MAP.md` (written by `/teikk-map-code-base`). Compare the recorded stack and commands with the build manifest and correct what has drifted, so a stale value is not copied from spec to spec. Ask only about what this feature changes or the manifest contradicts, and state what was inherited in one line so the human can veto it.
+
+After that check and before any interpretation, write the user's raw request verbatim to `.teikk/spec/REQUEST.md`. Do not summarize, clean up, or add assumptions. Include a `## Source Request` section in SPEC.md quoting that artifact verbatim, then run `bash scripts/check-request-overlap.sh`; it must pass before the spec is saved.
 
 Start with a high-level vision. Ask the human clarifying questions until requirements are concrete.
 
-**Surface assumptions immediately.** Before writing any spec content, list what you're assuming:
+**Surface assumptions for anything not yet recorded.** Before writing any spec content, list what you're assuming (on an existing project, only what the inherited sections do not cover):
 
 ```
 ASSUMPTIONS I'M MAKING:
@@ -145,6 +153,8 @@ When drafting the spec, the agent may hit moments where it doesn't have enough a
 All Specify-phase artifacts (`SPEC.md`, `PROJECT.yaml`, `QUICKSTART.md`, `WORKFLOW.md`) are saved under **`.teikk/spec/`** — a single, dedicated folder for the phase, not scattered loose in `.teikk/`. Other phases keep their own folders/files at the `.teikk/` root (`tasks/`, `DOCTOR.md`, `SHIP-REPORT.md`, `DECISIONS.md`) — those are not spec artifacts and do not move.
 
 **Backward compatibility:** older projects may have `.teikk/SPEC.md` at the `.teikk/` root (pre-folder layout). Every command that reads the spec checks `.teikk/spec/SPEC.md` first and falls back to `.teikk/SPEC.md` if the folder path doesn't exist — no manual migration required. New specs always write to `.teikk/spec/`.
+
+**Previous features:** `scripts/archive-feature.sh` moves a replaced feature's REQUEST, SPEC, plan, todo, phase state and ship report to `.teikk/archive/<date>-<slug>/`. `PROJECT.yaml`, `PROJECT-MAP.md`, `QUICKSTART.md` and `WORKFLOW.md` stay in `.teikk/spec/`.
 
 **Spec template:**
 
@@ -285,7 +295,7 @@ The spec is a living document, not a one-time artifact:
 
 - **Update when decisions change** — If you discover the data model needs to change, update the spec first, then implement.
 - **Update when scope changes** — Features added or cut should be reflected in the spec.
-- **Commit the spec** — The spec belongs in version control alongside the code.
+- **Keep the spec with the work** — The installer gitignores `.teikk/`, so the spec is local unless the project un-ignores it. A replaced feature's spec, plan and todo stay readable in `.teikk/archive/`.
 - **Reference the spec in PRs** — Link back to the spec section that each PR implements.
 
 ## Common Rationalizations
@@ -322,4 +332,5 @@ Before proceeding to implementation, confirm:
 - [ ] The human has reviewed and approved the spec
 - [ ] Success criteria are specific and testable
 - [ ] Boundaries (Always/Ask First/Never) are defined
+- [ ] On an existing project: the previous feature was archived (or the active spec revised in place), and project-level sections were inherited and checked against the build manifest instead of re-asked
 - [ ] The spec is saved to `.teikk/spec/SPEC.md`

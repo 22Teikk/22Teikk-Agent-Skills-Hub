@@ -4,7 +4,6 @@ description: Builds iOS user interfaces using SwiftUI and the Observation framew
 version: 1.0.0
 platform: ios
 depends-on: [ios-data-and-concurrency]
-  - ios-data-and-concurrency
 ---
 
 # iOS UI Engineering (SwiftUI & Observation)

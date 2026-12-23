@@ -4,8 +4,6 @@ description: Configures runtime dependency injection in Flutter Dart 3+ projects
 version: 1.0.0
 platform: flutter
 depends-on: [flutter-di-and-build, flutter-state-bloc]
-  - flutter-di-and-build
-  - flutter-state-riverpod
 ---
 
 # Flutter Runtime Dependency Injection (get_it + Riverpod hybrid)
