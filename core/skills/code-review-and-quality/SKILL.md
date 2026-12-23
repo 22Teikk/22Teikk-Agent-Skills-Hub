@@ -10,7 +10,7 @@ depends-on: [adversarial-reviewer, security-and-hardening]
 
 ## Overview
 
-Multi-dimensional code review with quality gates. Every change gets reviewed before merge — no exceptions. Review covers five axes: correctness, readability, architecture, security, and performance.
+Multi-dimensional code review with quality gates. Every change gets reviewed before merge; the depth scales with risk. Review covers five axes: correctness, readability, architecture, security, and performance.
 
 **The approval standard:** Approve a change when it definitely improves overall code health, even if it isn't perfect. Perfect code doesn't exist — the goal is continuous improvement. Don't block a change because it isn't exactly how you would have written it. If it improves the codebase and follows the project's conventions, approve it.
 
@@ -199,24 +199,9 @@ The five axes look for reasons to approve. This step looks for reasons to reject
 
 **Verdict is the AND of the constructive review and the adversarial pass.** If the adversarial pass returns `REFUTED` (an AC proven false or a Critical found), the review verdict is **REQUEST CHANGES** regardless of how clean the five axes looked. Consensus that it "looks good" is not proof it is correct.
 
-## Multi-Model Review Pattern
+## Independent Review
 
-Use different models for different review perspectives:
-
-```
-Model A writes the code
-    │
-    ▼
-Model B reviews for correctness and architecture
-    │
-    ▼
-Model A addresses the feedback
-    │
-    ▼
-Human makes the final call
-```
-
-This catches issues that a single model might miss — different models have different blind spots.
+A reviewer that did not write the change catches what the author's context hides. Use one when the risk tier or the caller requires an independent lane (Step 6); for a low-risk change the five-axis self-review is enough. A second reviewer costs a separate context and its own tokens, and which model runs it is the operator's configuration. The human makes the final call.
 
 **Example prompt for a review agent:**
 ```

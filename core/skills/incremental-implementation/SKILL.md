@@ -61,10 +61,10 @@ Record phase-start HEAD in `.teikk/tasks/phase-state.json` before work begins. A
 └─────────────────────────────────────────────────────┘
 ```
 
-For each slice — the test comes first, always. See `test-driven-development` for the full discipline:
+For each slice the test comes first. See `test-driven-development` for the full discipline:
 
 1. **RED — write the failing test first.** Write the test for the behavior this slice adds, before any production code exists for it.
-2. **Confirm it FAILS — run it and read the output.** This step is not optional and cannot be skipped, assumed, or reasoned about instead of executed. A test you never watched fail proves nothing: it may be asserting on the wrong thing, silently passing on the old behavior, or not running at all. Quote the failure line in your report. **If it passes on the first run, stop** — either the behavior already exists (the slice is done, delete the test or narrow it) or the test is wrong. Do not proceed to step 3 until you have seen a real failure for the right reason.
+2. **Confirm it fails — run it and read the output.** Execute it rather than reasoning that it would fail: a test you never watched fail may be asserting on the wrong thing, silently passing on the old behavior, or not running at all. Quote the failure line in your report. If it passes on the first run, stop: either the behavior already exists (the slice is done, delete the test or narrow it) or the test is wrong. Move to step 3 once you have seen it fail for the right reason.
 3. **GREEN — write the minimum code that makes it pass.** No extra abstractions, no adjacent improvements, no speculative branches. Instrument logging inline here per `observability-and-instrumentation`.
 4. **REFACTOR — clean up with the test still green.** Optional but preferred: remove duplication, improve names, simplify. Re-run the test after every refactor; it must stay green. Behavior does not change in this step.
 5. **Verify** — task-level lightweight verification (run task test class + `assembleDebug`).
@@ -148,7 +148,7 @@ Three similar lines of code is better than a premature abstraction. Implement th
 
 Touch only what the task requires.
 
-Do NOT:
+Don't:
 - "Clean up" code adjacent to your change
 - Refactor imports in files you're not modifying
 - Remove comments you don't fully understand
@@ -225,18 +225,15 @@ After implementing, run `./gradlew test` and `./gradlew assembleDebug` to verify
 nothing is broken."
 ```
 
-Be explicit about what's in scope and what's NOT in scope for each increment.
+Be explicit about what's in scope and what's not in scope for each increment.
 
 ## Increment Checklist
 
 After each increment, verify:
 
 - [ ] The test was written first and observed failing before the code was written
-- [ ] The test was written first and observed failing before the code was written
 - [ ] The change does one thing and does it completely
-- [ ] All existing tests still pass (`./gradlew test`)
-- [ ] The build succeeds (`./gradlew assembleDebug`)
-- [ ] Linting passes (`./gradlew lint`)
+- [ ] The task's tests pass and the project builds (the full suite and lint run at phase exit)
 - [ ] The new functionality works as expected
 - [ ] The change is committed with a descriptive message
 - [ ] `.teikk/tasks/todo.md` reflects the new state — this task's checkbox flipped, `**Current task:**` pointer advanced
@@ -247,8 +244,6 @@ After each increment, verify:
 
 | Rationalization | Reality |
 |---|---|
-| "I'll write the test right after the code" | The test then mirrors the implementation you already wrote, bugs included. Write it first. |
-| "The test obviously fails, no need to run it" | Tests fail for the wrong reason all the time — typo'd import, wrong assertion, not collected by the runner. Run it and read the output. |
 | "I'll write the test right after the code" | The test then mirrors the implementation you already wrote, bugs included. Write it first. |
 | "The test obviously fails, no need to run it" | Tests fail for the wrong reason all the time — typo'd import, wrong assertion, not collected by the runner. Run it and read the output. |
 | "I'll test it all at the end" | Bugs compound. A bug in Slice 1 makes Slices 2-5 wrong. Test each slice. |
@@ -274,8 +269,8 @@ After each increment, verify:
 - Running the same build/test command twice in a row without any intervening code change
 - Re-reading the entire `plan.md` at the start of a session instead of checking `todo.md`'s `**Current task:**` pointer first
 - Starting a task without flipping its `todo.md` checkbox to `[~]`, or finishing one without flipping it to `[x]`
-- **Code comments referencing task IDs, PR numbers, person names, or temporal context** (e.g., `PL-2 parked`, `Task 4`, `for now`). Comments explain *why*, not *when* or *who*. These references rot the moment context changes.
-- **TODO comments without a problem description** (e.g., `// TODO: Task 4 — implement this`). A TODO must describe the problem, not reference a task. Correct form: `// TODO: add schema migration when db version bumps`.
+- Code comments referencing task IDs, PR numbers, person names, or temporal context (e.g., `PL-2 parked`, `Task 4`, `for now`). Comments explain *why*, not *when* or *who*. These references rot the moment context changes.
+- TODO comments without a problem description (e.g., `// TODO: Task 4 — implement this`). A TODO must describe the problem, not reference a task. Correct form: `// TODO: add schema migration when db version bumps`.
 
 ## Verification
 

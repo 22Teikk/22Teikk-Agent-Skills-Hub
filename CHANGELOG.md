@@ -22,6 +22,7 @@ If the pushed range can't be determined (first push, force-push), the guard fail
 
 ### Changed
 - **Second and later features:** `/teikk-spec` moves the previous feature's request, spec, plan, todo, phase state and ship report to `.teikk/archive/<date>-<slug>/` instead of overwriting them, and reuses the recorded stack, architecture and commands instead of asking again. `/teikk-planning` archives a finished plan the same way. An existing `PROJECT.yaml` is kept, not rewritten.
+- **Workflow skill wording:** The spec, planning, build, TDD, review and ship skills state each gate once, in plain wording. Research and codebase reads use a subagent only when the reading is broad, and planning uses the library versions already in the project instead of re-checking each one.
 - **Doctor:** A missing `PROJECT.yaml` is a warning (generic project), the iOS pack is detected by its `ios-*` skills, and the mobile-mcp check reads OMP's MCP config on OMP.
 - **OMP prompts:** Research steps name OMP's `scout` agent. `platform` is the only PROJECT.yaml platform field, and the Flutter logging default is `talker` everywhere. Nine Flutter and iOS skills had invalid `depends-on` frontmatter.
 - **OMP workflow:** Quick Implement handles one bounded change inline with scoped checks, without automatically shipping or committing. Build runs ready tasks inline by default; `ultra` uses isolated parallel waves only when tasks are independent. Review selects lanes by risk, and production still requires independent adversarial evidence at every risk tier.
