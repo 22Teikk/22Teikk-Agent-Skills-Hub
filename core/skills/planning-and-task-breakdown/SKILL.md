@@ -26,7 +26,7 @@ Decompose work into small, verifiable tasks with explicit acceptance criteria. G
 
 ## The Planning Process
 
-### Step 1: Enter Plan Mode
+### Step 1: Read First, Write No Code
 
 Before writing any code, operate in read-only mode:
 
@@ -36,15 +36,15 @@ Before writing any code, operate in read-only mode:
 - Note risks and unknowns
 - **Read `.teikk/PARKING-LOT.md` if it exists** and re-surface any deferred item whose revisit trigger is now met (see Step 6.5)
 
-**Do NOT write code during planning.** The output is a plan document, not implementation.
+The output of planning is a plan document; implementation starts after the human approves it.
 
 **Delegate the codebase read itself, not just the research.** "Read relevant codebase sections" on anything larger than a handful of known files is heavy reading — exactly the case `context-engineering`'s digest pattern covers. Spawn the host read-only search agent (OMP `scout`, Claude Code `Explore`) to map existing patterns, conventions, and dependencies, and keep only its digest (`<=10` `path:line` bullets + a pattern paragraph + gaps). You need the shape of the codebase to plan; you do not need its contents in your context while you write the plan. Read files directly only when you already know which two or three they are.
 
-#### Research — auto-triggered inline when reading unfamiliar code
+#### Research — when the plan depends on something you can't evaluate
 
 While Step 1 reads the codebase to map existing patterns, the planner may find libraries, build plugins, or framework patterns it cannot evaluate from memory (or whose memory is stale). Spawn the host read-only search agent (OMP `scout`, Claude Code `Explore`) (Pattern 5 — see references/orchestration-patterns.md) to verify before committing the plan to a stack assumption that turns out to be outdated.
 
-**Auto-trigger:** fire when ANY of these is true while reading the codebase:
+**Worth checking when:**
 - A library, plugin, or framework named in the existing code is unfamiliar to the planner
 - A dependency was last verified >12 months ago, OR the planner is unsure about its current maintenance status / latest stable version
 - A code path uses an API marked with version availability (`@available(iOS 17, *)`, `@SinceKotlin`, `@RequiresApi`) and the planner doesn't know the version compatibility shape
@@ -57,17 +57,15 @@ While Step 1 reads the codebase to map existing patterns, the planner may find l
 - Never inline a long research output into `plan.md` — the plan is for execution, not research archive
 - The digest that came back from the search agent does NOT live in `plan.md` — it lives in the agent's session context; only the citations and the resolved assumption land in the plan
 
-**Do NOT skip dependency-version checks just because the codebase already uses the library.** "It's already in the project" doesn't mean "the current version is the one you'd recommend today." Verify.
+A library already in the project is the project's choice: plan against the version in its manifest. Check its docs when a task depends on behavior you are unsure of for that version, and propose an upgrade only when the feature needs one.
 
-#### Open Questions Gate (hard gate — check before proceeding)
+#### Open Questions Gate
 
-Read the spec's `## Open Questions` section. This is a second checkpoint on top of the one `spec-driven-development` already runs at spec-writing time — specs get edited by hand, or a stale spec from a previous session may not have gone through that gate at all.
+Run `bash scripts/check-open-questions.sh`, or read the spec's `## Open Questions` when the script is missing. `spec-driven-development` runs the same check, but specs get edited by hand and an older spec may have skipped it.
 
-- Every line must be `- [x]` (resolved) or `- [~]` (explicitly deferred). If any line is still `- [ ]` (unresolved), **stop planning** and ask the user that question directly in this session, the same one-at-a-time format as `interview-me`/`spec-driven-development` — do not silently assume an answer or skip the item.
-- Once the user answers, update the spec's `## Open Questions` line to `- [x] ... → [resolution]` (or `- [~] ... → deferred: [reason]` if they decline to decide) before generating any tasks derived from that decision.
-- Only after every line is resolved or explicitly deferred does the plan proceed to Step 2.
-
-This gate exists because a plan built on a silently-skipped open question produces tasks built on a guess — the same failure mode `interview-me` exists to prevent, just one phase later.
+- If any line is still `- [ ]`, ask the user that question before planning: one at a time, with your best guess attached, as `interview-me` does. A task derived from an unanswered question is built on a guess.
+- Update the line to `- [x] ... → [resolution]`, or `- [~] ... → deferred: [reason]` if the user declines to decide, before generating tasks that depend on it.
+- Continue to Step 2 once every line is resolved or deferred.
 
 ### Step 2: Identify the Dependency Graph
 
@@ -148,7 +146,7 @@ Each task follows this structure:
 **Parallel-safe:** [yes | no] — `yes` only if this task has no unresolved `**Dependencies:**` beyond tasks that can complete in an earlier wave, AND its `**Files likely touched:**` set is not expected to overlap any sibling task's. Default to `no` when unsure — a false `yes` causes a merge-time conflict in `/teikk-build ultra`; a false `no` only costs a little parallelism, never correctness.
 ```
 
-**AC quality checklist (mandatory before finalizing each AC):** Before marking any AC as written, run through these questions. Only surface a new AC if the question reveals a path that must be tested. Do not add ACs just because the question was asked. But you *must run through the list* — the quality of the build output depends on thinking through these paths at planning time, not discovering them mid-implementation.
+**AC quality checklist:** Before finalizing each AC, run through these questions. Add an AC only when a question reveals a path that needs a test. The aim is to find those paths at planning time instead of mid-implementation.
 
 ```
 Before finalizing each AC, ask:
@@ -276,7 +274,7 @@ Deferred work — reviewed at the start of every /teikk-planning run.
 - Each row states **why** it was deferred and a concrete **revisit-when** trigger — a deferral without a revisit condition is just forgetting with extra steps.
 - The parking lot holds *deferred implementation work*, not open questions (those block the spec) and not bugs (those go to the tracker/`debugging-and-error-recovery`).
 
-**Re-surface at planning time (mandatory):** at the **start of every `/teikk-planning` run**, before slicing new tasks, read `.teikk/PARKING-LOT.md` (if it exists) and check each item's revisit trigger against the current state. Any item whose trigger is now met is **surfaced to the user** as a candidate for this planning round — "PL-1 (offline sync) was deferred until auth shipped; auth is done — pull it into this plan?" This is what stops deferred work from silently rotting: every planning cycle actively re-examines the parking lot instead of waiting for someone to remember.
+**Re-surface at planning time:** at the start of each `/teikk-planning` run, before slicing new tasks, read `.teikk/PARKING-LOT.md` (if it exists) and check each item's revisit trigger against the current state. Surface any item whose trigger is now met to the user as a candidate for this planning round — "PL-1 (offline sync) was deferred until auth shipped; auth is done — pull it into this plan?" Otherwise deferred work waits for someone to remember it.
 
 ## Task Sizing Guidelines
 

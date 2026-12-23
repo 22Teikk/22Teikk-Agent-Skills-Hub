@@ -63,7 +63,7 @@ If `.teikk/tasks/todo.md` exists, read it first — it's a fast O(1) glance, not
 
 ## Two-tier ship verdict — demo/portfolio vs production
 
-A build can be good enough to demo and nowhere near safe to ship to real users. Do not emit a single ambiguous "GO" that reads like production approval when the work is only demo-ready. Classify explicitly:
+A build can be good enough to demo and nowhere near safe to ship to real users. Name the tier in the verdict, so a demo-ready "GO" is not read as production approval:
 
 Use `references/ship-decision-template.md`. AC `PASS` requires executed evidence; `FAIL` requires disproof; otherwise mark `UNPROVEN`. `NOT RUN` describes a check, not an AC verdict.
 
@@ -106,7 +106,7 @@ if (featureToggle.isTaskSharingEnabled()) {
 
 ## Staged Rollout (Google Play Console)
 
-Never release a new app version to 100% of users at once. Use Play Store's staged rollout feature:
+Release a new app version through Play Store's staged rollout rather than to 100% of users at once:
 
 ```
 [Release to 100% Staging/Internal Track]
@@ -193,7 +193,7 @@ Since you cannot force users to delete the app or downgrade instantly, "rolling 
 
 | Rationalization | Reality |
 |---|---|
-| "This change is so small, we can release to 100% immediately" | Small changes can interact with device fragmentation (different OS versions, screen sizes) in unexpected ways. Always stage the rollout. |
+| "This change is so small, we can release to 100% immediately" | Small changes can interact with device fragmentation (different OS versions, screen sizes) in unexpected ways. Stage the rollout. |
 | "A crash-free rate of 98% is fine" | An app with a 98% crash-free rate will be heavily downranked in the Play Store. Aim for at least 99.9% crash-free users. |
 | "We will add Crashlytics logs in the next version" | A crash without logs or keys is almost impossible to debug on a user's remote device. Instrument before launch. |
 

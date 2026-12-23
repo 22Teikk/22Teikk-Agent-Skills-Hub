@@ -96,7 +96,7 @@ Run tests after every refactor step to confirm nothing broke.
 
 ## The Prove-It Pattern (Bug Fixes)
 
-When a bug is reported, **do not start by trying to fix it.** Start by writing a test that reproduces it.
+When a bug is reported, write a test that reproduces it before you try to fix it.
 
 ```
 Bug report arrives
@@ -270,21 +270,11 @@ For detailed testing guidelines, see `android-testing-and-benchmark-kotlin` or `
 
 ---
 
-## When to Use Subagents for Testing
+## Reproduction Tests and Subagents
 
-For complex bug fixes, spawn a subagent to write the reproduction test:
+Write the reproduction test yourself, before you look for the fix. Writing it first is what keeps it independent of the fix.
 
-```
-Main agent: "Spawn a subagent to write a test that reproduces this bug:
-[bug description]. The test should fail with the current code."
-
-Subagent: Writes the reproduction test in Android tests directory.
-
-Main agent: Verifies the test fails, then implements the fix,
-then verifies the test passes.
-```
-
-This separation ensures the test is written without knowledge of the fix, making it more robust.
+A subagent costs a separate context and its own tokens. Use one only when you have already seen or drafted the fix and need a test written without that knowledge: give it the bug description and the expected behavior, not the fix. Then confirm the test fails on the current code, implement the fix, and confirm it passes.
 
 ## See Also
 

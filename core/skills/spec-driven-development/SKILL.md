@@ -65,7 +65,7 @@ Don't silently fill in ambiguous requirements. The spec's entire purpose is to s
 
 #### Architecture gate — new projects (do this before Area 3)
 
-Architecture is the one decision that's expensive to reverse once code exists. For a **new project — or any feature with no established architecture to inherit** — do **not** pick a pattern silently. Stop and present the human a short decision menu, then wait for an explicit choice:
+Architecture is the one decision that's expensive to reverse once code exists. For a **new project — or any feature with no established architecture to inherit** — present the human a short decision menu and wait for an explicit choice instead of picking a pattern yourself:
 
 - 2–3 viable architectures, each with a one-line trade-off (complexity vs. testability vs. speed-to-ship)
 - Your **recommended** option, marked, with *why* it fits this project's size, team, and constraints
@@ -84,23 +84,23 @@ B. MVVM (ViewModel + Repository, no use-case layer)
 C. MVI (unidirectional state + reducer)
    Best when screens have complex state; steeper learning curve.
 
-→ Reply A / B / C (or describe your own). I will NOT write the Architecture
-  section (or any code) until you confirm.
+→ Reply A / B / C (or describe your own). I'll write the Architecture
+  section (and any code) after you confirm.
 ```
 
 Only after the human confirms do you write Area 3. Record **both the chosen option and the rejected alternatives** so the decision is traceable — this feeds the plan's `## Architecture Decisions`, any ADR (`.teikk/adr/`), and a one-line entry in `.teikk/DECISIONS.md` (see `documentation-and-adrs` — this is a significant, hard-to-reverse decision, so it belongs in the log). If the project already has an architecture (existing codebase, project rules, or a parent SPEC), skip the menu and inherit it — but state which one you inherited so the human can veto.
 
-#### Research — auto-triggered inline (not a separate phase)
+#### Research — when a decision needs facts you don't have
 
 When drafting the spec, the agent may hit moments where it doesn't have enough authoritative information to commit to a tech choice, architecture option, or domain handling. Instead of asking the user immediately (pushes research cost onto them) or guessing (locks in outdated patterns), spawn a host read-only search agent (OMP `scout`, Claude Code `Explore`) to read official docs and return a tight digest.
 
-**Auto-trigger conditions** — fire this when ANY of these is true:
+**Research is worth it when:**
 - A major tech choice is unfamiliar or hasn't been touched by this repo in >12 months (e.g. user named a library/version you're not 100% sure about)
 - The `Domain:` is `finance`, `health`, or `auth` (high-stakes — silent bugs are expensive; pair with references/domain-guardrails.md)
 - The architecture menu offers >1 viable option whose trade-offs aren't obvious from the spec context (e.g. Hilt vs Koin, MVVM + Clean vs MVI, Compose vs XML)
 - The user names a specific library/version that the agent's training data may have stale info on
 
-**When NOT to fire** — skip research when:
+**Skip it when:**
 - The user has an existing codebase whose patterns are inherited (the spec defers to existing code, doesn't pick new patterns)
 - The choice is local-scope (one function's logic, no library decision)
 - The spec is a small bug fix or refactor with no architectural choice to research
@@ -141,7 +141,7 @@ When drafting the spec, the agent may hit moments where it doesn't have enough a
 
 7. **Code Style** — One real code snippet showing your style beats three paragraphs describing it. Include naming conventions, formatting rules, and examples of good output.
 
-8. **Testing Strategy** — What framework, where tests live, coverage expectations, which test levels for which concerns. **Include a Traceability Matrix:** every acceptance criterion maps to ≥1 *behavioral* test (executes real logic or real infrastructure and asserts a value — not a mock returning the expected value, not a boilerplate template, not a label-only check). An AC with no behavioral test is **not done** — this is a hard gate at `/teikk-ship`, not a soft checklist. There is no "PARTIAL counts as pass".
+8. **Testing Strategy** — What framework, where tests live, coverage expectations, which test levels for which concerns. **Include a Traceability Matrix:** every acceptance criterion maps to ≥1 *behavioral* test (executes real logic or real infrastructure and asserts a value — not a mock returning the expected value, not a boilerplate template, not a label-only check). An AC with no behavioral test is not done: `/teikk-ship` blocks on it, and a partial mapping does not pass.
 
 9. **Boundaries** — Three-tier system:
    - **Always do:** Run tests before commits, follow naming conventions, validate inputs
@@ -187,7 +187,7 @@ Domain: [finance | health | auth | generic — drives references/domain-guardrai
 ## Code Style
 [Example snippet + key conventions]
 
-### Comment Convention (non-negotiable)
+### Comment Convention
 Code comments explain **why**, never **what** or **task context**:
 
 ```
@@ -213,7 +213,7 @@ Comments containing task IDs, PR numbers, person names, or temporal references (
 |----------------------|----------------------------------------|-------|---------|
 | AC1: [...] | `FooDaoTest.insertThenSum` (Room in-memory) | integration | ☐ |
 | AC2: [...] | `EditTxnViewModelTest.edit_updatesTotal` | unit | ☐ |
-[Mock-only, boilerplate, or label-only entries do NOT satisfy an AC. Unproven AC = NO-GO at ship.]
+[Mock-only, boilerplate, or label-only entries do not satisfy an AC. Unproven AC = NO-GO at ship.]
 
 ## Boundaries
 - Always: [...]
@@ -227,19 +227,13 @@ Comments containing task IDs, PR numbers, person names, or temporal references (
 [Anything unresolved that needs human input — format: `- [ ] [question]` while unresolved, `- [x] [question] → [resolution]` once answered, `- [~] [question] → deferred: [reason]` if explicitly deferred]
 ```
 
-### Open Questions Gate (hard gate — do not skip)
+### Open Questions Gate
 
-The `## Open Questions` section is not a place to park unresolved items and move on. It is a checklist the agent must clear **in this session**, the same way `interview-me` clears ambiguity before a spec exists — except here it runs *while drafting the spec*, question by question, as items surface.
+Clear `## Open Questions` in this session, as items surface while you draft. Save the final `.teikk/spec/SPEC.md` once every line is `- [x]` (resolved) or `- [~]` (explicitly deferred): a plan built on an unanswered question is built on a guess, and `bash scripts/check-open-questions.sh` blocks planning and build on any `- [ ]` line. For each unresolved item:
 
-**Rule:** Do not write the final `.teikk/spec/SPEC.md` (see Output Location below) while any Open Question is unresolved (`- [ ]`). For every unresolved item:
-
-1. Ask it directly to the user, in the session, one at a time — same format as `interview-me`: state the question, attach your best guess, wait for a reaction.
-2. On answer, mark it resolved: `- [x] [question] → [resolution]` and fold the resolution into the relevant spec section (Architecture, Testing Strategy, etc. — wherever it belongs).
-3. If the user explicitly declines to decide now ("let's figure that out later," "not sure yet, move on"), mark it `- [~] [question] → deferred: [reason]`. A deferred item is allowed to ship in the spec — an unresolved (`- [ ]`) one is not.
-
-**Before saving the spec, verify:** every line in `## Open Questions` is either `- [x]` (resolved) or `- [~]` (explicitly deferred). If any `- [ ]` line remains, you have not finished Phase 1 — keep asking, do not proceed to Phase 2 (Plan).
-
-This gate also re-fires downstream: `planning-and-task-breakdown` re-checks this section before breaking the spec into tasks (see that skill's Verification), because a spec with silently-skipped open questions produces a plan built on guesses.
+1. Ask the user directly, one at a time, the way `interview-me` does: state the question, attach your best guess, wait for a reaction.
+2. On answer, mark it `- [x] [question] → [resolution]` and fold the resolution into the spec section it belongs to (Architecture, Testing Strategy, and so on).
+3. If the user declines to decide now ("let's figure that out later"), mark it `- [~] [question] → deferred: [reason]`. A deferred item may stay in the saved spec.
 
 **Reframe instructions as success criteria.** When receiving vague requirements, translate them into concrete conditions:
 
@@ -327,7 +321,7 @@ Before proceeding to implementation, confirm:
 - [ ] For a new project: the human explicitly chose the architecture at the gate (not defaulted silently), and rejected alternatives are recorded
 - [ ] The `Domain:` is declared, so domain guardrails load at review/ship
 - [ ] Every acceptance criterion has ≥1 behavioral test in the Traceability Matrix (no mock-only/boilerplate/label-only entries)
-- [ ] **Every `## Open Questions` line is `- [x]` (resolved in-session) or `- [~]` (explicitly deferred) — no `- [ ]` remains**
+- [ ] Every `## Open Questions` line is `- [x]` (resolved in-session) or `- [~]` (explicitly deferred)
 - [ ] A significant/hard-to-reverse decision (architecture choice, rejected alternatives) was logged to `.teikk/DECISIONS.md`
 - [ ] The human has reviewed and approved the spec
 - [ ] Success criteria are specific and testable
