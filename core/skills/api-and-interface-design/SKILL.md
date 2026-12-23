@@ -17,7 +17,7 @@ Design clean, robust, and backward-compatible APIs and interfaces. A well-design
 - Use when designing local data models (Room entities, DAOs).
 - Use when defining public contracts for repositories, use cases, or shared modules.
 - Use when designing data structures or sealed state representations.
-- Do NOT use for layout-only styling or basic unit logic that does not expose public APIs.
+- Not needed for layout-only styling or basic unit logic that exposes no public API.
 
 ## Core Process
 
@@ -186,17 +186,8 @@ value class UserId(val value: String)
 fun getTask(id: TaskId) { ... }
 ```
 
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "This is an internal API, we don't need strict schemas" | Internal contracts change. Having clear compile-time type-safety (like sealed classes or value classes) prevent ripple effects when refactoring. |
-| "I'll just pass JSON string blobs around" | String blobs bypass type checking, making it easy to introduce deserialization crashes. Always define structured data models. |
-| "We don't need input/output model separation" | Using database entities or Retrofit DTOs directly in UI layouts couples your design to backend data models, leading to fragile code. |
-
 ## Red Flags
 
-- Domain models containing Retrofit `@SerializedName` or Room annotations.
 - Functions accepting generic `Map<String, Any>` or raw `Bundle` objects instead of structured data classes.
 - APIs or functions returning multiple types of object structures depending on success or failure.
 - Using generic strings or integers for identifiers (e.g. `String` for both taskId and userId).

@@ -190,7 +190,7 @@ Agent starts work
     └── Feature complete → All commits form a clean history
 ```
 
-This pattern means you never lose more than one increment of work. If an agent goes off the rails, `git reset --hard HEAD` takes you back to the last successful state.
+This pattern means you never lose more than one increment of work. Going back to the last commit discards uncommitted work, so get the user's explicit approval before running a destructive command such as `git reset --hard HEAD`.
 
 ## Change Summaries
 
@@ -256,24 +256,9 @@ git blame src/services/task.ts
 git log --grep="validation" --oneline
 ```
 
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "I'll commit when the feature is done" | One giant commit is impossible to review, debug, or revert. Commit each slice. |
-| "The message doesn't matter" | Messages are documentation. Future you (and future agents) will need to understand what changed and why. |
-| "I'll squash it all later" | Squashing destroys the development narrative. Prefer clean incremental commits from the start. |
-| "Branches add overhead" | Short-lived branches are free and prevent conflicting work from colliding. Long-lived branches are the problem — merge within 1-3 days. |
-| "I'll split this change later" | Large changes are harder to review, riskier to deploy, and harder to revert. Split before submitting, not after. |
-| "I don't need a .gitignore" | Until `.env` with production secrets gets committed. Set it up immediately. |
-
 ## Red Flags
 
 - Large uncommitted changes accumulating
-- Commit messages like "fix", "update", "misc"
-- Formatting changes mixed with behavior changes
-- No `.gitignore` in the project
-- Committing `.gradle/`, `build/`, `local.properties`, or build artifacts
 - Long-lived branches that diverge significantly from main
 - Force-pushing to shared branches
 

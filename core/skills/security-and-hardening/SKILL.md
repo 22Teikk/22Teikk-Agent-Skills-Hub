@@ -13,7 +13,7 @@ Guidelines for building secure Android and Flutter applications. Android and Flu
 
 ## When to Use
 
-- Use when implementing secure local data storage (e.g. EncryptedSharedPreferences, SQLCipher).
+- Use when implementing secure local data storage (e.g. Android Keystore with DataStore, SQLCipher).
 - Use when designing Network Security configurations (cleartext restrictions, TLS settings, certificate pinning).
 - Use when securing Inter-Component Communication (exported attributes, explicit intents, PendingIntent flags).
 - Use when hardening WebViews or validating intent inputs.
@@ -21,11 +21,11 @@ Guidelines for building secure Android and Flutter applications. Android and Flu
 
 ## How It Works
 
-0. **Load domain guardrails first**: Read the SPEC `Domain:` field and apply references/domain-guardrails.md. A regulated domain (finance, health, auth) carries non-negotiable invariants — encryption-at-rest, PII handling, audit logging, session expiry, consent — that a generic mobile-security pass will miss. When unsure of a domain's real rules, fetch the authoritative source via `source-driven-development` rather than guessing.
+0. **Load domain guardrails first**: Read the SPEC `Domain:` field and apply references/domain-guardrails.md. A regulated domain (finance, health, auth) carries extra invariants (encryption-at-rest, PII handling, audit logging, session expiry, consent) that a generic mobile-security pass will miss. When unsure of a domain's real rules, fetch the authoritative source via `source-driven-development` rather than guessing.
 1. **Threat Model Early**: Map trust boundaries (network inputs, external storage, intents, content providers, webviews) and potential threats.
 2. **Apply Defense in Depth**: Use multiple layers of security (obfuscation, storage encryption, secure communication, input validation, secure IPC).
-3. **Use Platform Security Features**: Rely on Android's sandbox, Android Keystore, Jetpack Security, and Network Security Config.
-4. **Never Trust Client Inputs**: Sanitize and validate all inputs from intents, broadcast receivers, external storage, and network responses.
+3. **Use Platform Security Features**: Rely on Android's sandbox, Android Keystore, and Network Security Config.
+4. **Validate Untrusted Inputs**: Sanitize and validate all inputs from intents, broadcast receivers, external storage, and network responses.
 
 ## Secure Coding Patterns (Android)
 
@@ -49,29 +49,41 @@ db.rawQuery(query, arrayOf(userId))
 
 ### 2. Insecure Local Storage
 
-Never store sensitive data (tokens, PII, passwords) in plaintext `SharedPreferences` or external files.
+Keep sensitive data (tokens, PII, passwords) out of plaintext `SharedPreferences` and external files. On rooted devices even internal storage is fully readable, so encrypt it.
+
+`EncryptedSharedPreferences` (Jetpack Security crypto) is deprecated. For new code, encrypt with an Android Keystore key and store the ciphertext in DataStore. Existing projects keep what they have until they migrate. A Keystore key is not included in backups, so ciphertext restored onto another device cannot be decrypted: treat a decryption failure as signed out and clear the stored value.
 
 ```kotlin
 // BAD: Storing API tokens in standard SharedPreferences
 val prefs = context.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
 prefs.edit().putString("auth_token", rawToken).apply()
 
-// GOOD: Using EncryptedSharedPreferences (Jetpack Security)
-import androidx.security.crypto.EncryptedSharedPreferences
-import androidx.security.crypto.MasterKey
+// GOOD: Android Keystore key + DataStore
+private val Context.secureStore by preferencesDataStore(name = "secure_prefs")
+private val AUTH_TOKEN = stringPreferencesKey("auth_token")
 
-val masterKey = MasterKey.Builder(context)
-    .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
-    .build()
+private fun secretKey(): SecretKey {
+    val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+    (keyStore.getKey("auth_key", null) as? SecretKey)?.let { return it }
+    val spec = KeyGenParameterSpec.Builder(
+        "auth_key",
+        KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+    )
+        .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+        .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+        .build()
+    return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+        .apply { init(spec) }
+        .generateKey()
+}
 
-val encryptedPrefs = EncryptedSharedPreferences.create(
-    context,
-    "secure_prefs",
-    masterKey,
-    EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-    EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
-)
-encryptedPrefs.edit().putString("auth_token", secureToken).apply()
+suspend fun saveToken(context: Context, token: String) {
+    val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+    cipher.init(Cipher.ENCRYPT_MODE, secretKey())
+    // The 12-byte IV is stored in front of the ciphertext; decryption needs it.
+    val payload = cipher.iv + cipher.doFinal(token.toByteArray())
+    context.secureStore.edit { it[AUTH_TOKEN] = Base64.encodeToString(payload, Base64.NO_WRAP) }
+}
 ```
 
 For databases, use SQLCipher with Room to encrypt the database file.
@@ -153,7 +165,7 @@ webView.settings.apply {
 }
 ```
 
-Never load user-influenced URLs dynamically without strict URL scheme and hostname validation.
+Validate the URL scheme and hostname strictly before loading a user-influenced URL.
 
 ## Flutter-Specific Hardening
 
@@ -167,7 +179,7 @@ Pure Flutter has no AndroidManifest ICC surface, but `MethodChannel`/`EventChann
 
 ### Network
 
-dio must enforce HTTPS — never disable certificate validation (`badCertificateCallback` returning `true` is a hard anti-pattern; it disables TLS validation entirely and enables MITM). For high-security endpoints, pin certificates via a dedicated package (e.g. `secure_connector`, or pinning in dio with a managed certificate store). On Android targets, `network_security_config.xml` cleartext rules still apply (cleartext is blocked by default on API 28+); on iOS, `NSAppTransportSecurity` applies.
+dio must enforce HTTPS with certificate validation left on: a `badCertificateCallback` that returns `true` disables TLS validation entirely and enables MITM. For high-security endpoints, pin certificates via a dedicated package (e.g. `secure_connector`, or pinning in dio with a managed certificate store). On Android targets, `network_security_config.xml` cleartext rules still apply (cleartext is blocked by default on API 28+); on iOS, `NSAppTransportSecurity` applies.
 
 ### WebView
 
@@ -180,7 +192,7 @@ flutter build apk --obfuscate --split-debug-info=build/symbols   # Android
 flutter build ipa --obfuscate --split-debug-info=build/symbols   # iOS
 ```
 
-Secrets must NOT ship via `--dart-define` — values are compiled into the binary and recoverable from the APK/IPA. Use runtime config or secure storage instead.
+Do not ship secrets via `--dart-define`, because the values are compiled into the binary and recoverable from the APK/IPA. Use runtime config or secure storage instead.
 
 ### Dependency hygiene
 
@@ -196,7 +208,7 @@ Pin versions in `pubspec.yaml`, review every new package before adding it (maint
 
 If your Android app calls an LLM — chatbots, summarizers, agents, RAG — it inherits a new attack surface. Map it to the [OWASP Top 10 for LLM Applications (2025)](https://genai.owasp.org/llm-top-10/):
 
-- **Treat all model output as untrusted input (LLM05: Improper Output Handling).** Never pass LLM output straight into raw HTML layouts/WebViews without sanitization. Treat it like raw user input.
+- **Treat all model output as untrusted input (LLM05: Improper Output Handling).** Sanitize it like raw user input before it reaches raw HTML layouts or WebViews.
 - **Assume prompts can be hijacked (LLM01: Prompt Injection).** The system prompt is not a security boundary; enforce permissions in code, not in the prompt.
 - **Keep secrets and other users' data out of prompts (LLM02 / LLM07).** Do not put API keys or PII in prompts where the model could expose them.
 - **Constrain tool and agent permissions (LLM06: Excessive Agency).** Require explicit user confirmation for destructive or irreversible actions (e.g., deleting local files, performing database mutations).
@@ -225,7 +237,7 @@ if (result?.action == ActionType.DELETE) {
 - [ ] Authentication state managed securely (e.g. Firebase Auth or standard Keystore-backed storage).
 
 ### Local Data
-- [ ] `EncryptedSharedPreferences` is used for sensitive preferences.
+- [ ] Sensitive preferences are encrypted with an Android Keystore-backed key (existing `EncryptedSharedPreferences` may stay until migrated).
 - [ ] Databases containing sensitive data are encrypted with SQLCipher.
 - [ ] Internal storage is used for private files (external storage avoided/sanitized).
 - [ ] `android:allowBackup="false"` in manifest if backups expose sensitive user data.
@@ -253,27 +265,12 @@ if (result?.action == ActionType.DELETE) {
 - [ ] Release builds use `--obfuscate --split-debug-info` for Flutter; no secrets in `--dart-define`.
 - [ ] `dart pub audit` passes with no known-vulnerability advisories.
 
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "Obfuscation is enough to protect API keys" | Obfuscated keys can still be extracted using string extraction tools on the APK. Keep keys in secure build parameters or fetch dynamically. |
-| "It's stored in internal storage, so it's secure" | On rooted devices, internal storage is fully readable. Use `EncryptedSharedPreferences`/SQLCipher for sensitive data. |
-| "WebView JavaScript access is fine because we control the server" | Compromised backend servers or man-in-the-middle attacks can inject malicious JS that executes within the app's WebView context. |
-| "We'll secure the intents later" | Forgetting to mark components exported="false" allows malicious apps to launch internal activities or send fake broadcasts. |
-| "`--dart-define` is fine for secrets in Flutter" | values are compiled into the binary and recoverable from the APK/IPA; use runtime config or secure storage. |
-| "`badCertificateCallback` is a quick fix for a flaky cert" | it disables TLS validation entirely and enables MITM; pin certificates in a managed store instead. |
-
 ## Red Flags
 
 - `android:exported="true"` in `AndroidManifest.xml` without a permission guard.
-- Hardcoded API keys or credentials in Kotlin, Java, XML, or Gradle files.
+- Hardcoded API keys or credentials in Kotlin, Java, XML, or Gradle files. Obfuscation does not protect them, since string extraction tools recover them from the APK.
 - `android:allowBackup="true"` for an app handling banking, health, or highly personal user data.
-- WebView with JavaScript enabled and no hostname validation loading dynamic URLs.
-- Using `PendingIntent` without `FLAG_IMMUTABLE` or `FLAG_MUTABLE`.
 - Hardcoded keystore passwords in `build.gradle.kts`.
-- `badCertificateCallback` returning `true` to bypass dio certificate validation.
-- API keys/tokens baked in via `--dart-define` for release builds.
 
 ## Verification
 

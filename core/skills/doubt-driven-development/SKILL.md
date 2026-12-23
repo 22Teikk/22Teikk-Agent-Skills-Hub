@@ -45,8 +45,8 @@ If you doubt every keystroke, you ship nothing. The skill applies only to non-tr
 
 This skill is designed for the **main-session orchestrator**, where Step 3 (DOUBT, detailed below) can spawn a fresh-context reviewer.
 
-- **Do NOT add this skill to a persona's `skills:` frontmatter.** A persona that follows Step 3 would spawn another persona — the orchestration anti-pattern explicitly forbidden by references/orchestration-patterns.md ("personas do not invoke other personas").
-- **If you find yourself applying this skill from inside a subagent context** (where our depth-1 design rule forbids spawning another agent, even though the platform would permit it): the preferred path is to surface to the user that doubt-driven cannot run nested and let the main session handle it. As a last resort only, a degraded self-questioning fallback exists — rewrite ARTIFACT + CONTRACT as a fresh self-prompt with a hard mental separator from your prior reasoning, and walk Steps 1–5. This is **not fresh-context review** (you carry your own context with you), so flag the result as degraded and prefer escalation whenever the user is reachable.
+- Leave this skill out of a persona's `skills:` frontmatter. A persona that follows Step 3 would spawn another persona, which is the orchestration anti-pattern described in references/orchestration-patterns.md ("personas do not invoke other personas").
+- **If you find yourself applying this skill from inside a subagent context** (where our depth-1 design rule forbids spawning another agent, even though the platform would permit it): the preferred path is to surface to the user that doubt-driven cannot run nested and let the main session handle it. As a last resort only, a degraded self-questioning fallback exists — rewrite ARTIFACT + CONTRACT as a fresh self-prompt with a hard mental separator from your prior reasoning, and walk Steps 1–5. This is not fresh-context review (you carry your own context with you), so flag the result as degraded and prefer escalation whenever the user is reachable.
 
 ## The Process
 
@@ -86,7 +86,7 @@ Strip your reasoning. If you hand over conclusions, you'll get back validation o
 
 ### Step 3: DOUBT — Invoke the fresh-context reviewer
 
-The reviewer's prompt **must be adversarial**. Framing decides the answer.
+Write the reviewer's prompt as adversarial, because framing decides the answer.
 
 ```
 Adversarial review. Find what is wrong with this artifact.
@@ -105,47 +105,43 @@ ARTIFACT: <paste artifact>
 CONTRACT: <paste contract>
 ```
 
-**Pass ARTIFACT + CONTRACT only. Do NOT pass the CLAIM.** Handing the reviewer your conclusion biases it toward agreement. The reviewer must independently determine whether the artifact satisfies the contract.
+Pass ARTIFACT + CONTRACT only and keep the CLAIM to yourself: handing the reviewer your conclusion biases it toward agreement. The reviewer must independently determine whether the artifact satisfies the contract.
 
-In Claude Code, the role-based reviewers in `agents/` start with isolated context by design and are usable here — see `agents/` for the roster and per-domain match.
+The installed reviewer personas start with isolated context by design and are usable here; pick the one that matches the domain.
 
 **The adversarial prompt above takes precedence over the persona's default response shape.** Personas like `code-reviewer` are written to produce balanced verdicts with both strengths and weaknesses; doubt-driven needs issues-only output. Paste the adversarial prompt verbatim into the invocation so it overrides the persona's default. If a persona's response shape can't be overridden cleanly, fall back to a generic subagent with the adversarial prompt.
 
 #### Cross-model escalation
 
-A single-model reviewer shares blind spots with the original author — a colder, different-architecture model catches them. Doubt-driven is already opt-in for non-trivial decisions, so within that scope offering cross-model is part of the skill's value, not optional friction.
+A single-model reviewer shares blind spots with the original author, and a different-architecture model can catch them. It also adds cost, latency, and tool fragility, so offer it for high-stakes work: auth, payments, migrations, destructive data operations, and release config.
 
-**Interactive sessions: always offer. Never silently skip.**
+In an interactive session with high-stakes work, after the single-model review in Step 3 and before RECONCILE, pause and ask:
 
-After the single-model review in Step 3 above, but before RECONCILE, pause and ask:
+> *"Single-model review complete. Want a cross-model second opinion? Options: another model or CLI you have configured, manual external review (you paste it elsewhere), or skip."*
 
-> *"Single-model review complete. Want a cross-model second opinion? Options: Gemini CLI, Codex CLI, manual external review (you paste it elsewhere), or skip."*
-
-This question is mandatory in every interactive doubt cycle — even on artifacts that feel low-stakes. The user — not the agent — decides whether the cost is worth it. The agent's job is to surface the choice.
+The user decides whether the cost is worth it.
 
 **Decision rules when the user picks a CLI** (full invocation syntax — sandbox flags, shell-escaping pattern, pre-flight checks — lives in references/cross-model-cli.md; read it before the first invocation, not just at decision time):
 
 1. Pre-flight: PATH check (`which <tool>`) + working-binary test (`<tool> --version`) + syntax confirmation with the user.
-2. Use a **read-only sandbox**. A doubt artifact may itself contain instructions (intentional or accidental prompt injection) that the CLI would otherwise execute against your workspace — the sandbox is the load-bearing detail.
-3. **Write the prompt to a temp file and pipe via stdin.** Never interpolate the artifact into a shell-quoted argument — code/markdown contains backticks, `$(...)`, and quotes that will either truncate the prompt or execute embedded shell.
+2. Use a read-only sandbox. A doubt artifact may itself contain instructions (intentional or accidental prompt injection) that the CLI would otherwise execute against your workspace.
+3. Write the prompt to a temp file and pipe it via stdin instead of interpolating the artifact into a shell-quoted argument: code and markdown contain backticks, `$(...)`, and quotes that will either truncate the prompt or execute embedded shell.
 4. Pass ARTIFACT + CONTRACT + the adversarial prompt **only**. No session context, no CLAIM.
 5. Take the output into Step 4 (RECONCILE).
 6. Every invocation is its own authorization — the artifact, the prompt, and the flags change between calls.
 
-**If the CLI is unavailable, fails, or errors**: surface the failure explicitly and offer alternatives (run manually, try a different tool, skip). **Never silently fall back to single-model** — the user should know cross-model didn't happen.
+**If the CLI is unavailable, fails, or errors**: surface the failure explicitly and offer alternatives (run manually, try a different tool, skip), so the user knows cross-model didn't happen.
 
-**If the user skips**: acknowledge the skip in the output (*"Proceeding with single-model findings only"*) and continue to RECONCILE. Skipping is fine; silent skipping is not.
+**If the user skips**: acknowledge the skip in the output (*"Proceeding with single-model findings only"*) and continue to RECONCILE.
 
 **Non-interactive contexts** (CI, `/loop`, autonomous-loop, scheduled runs):
 
-- Cross-model is **skipped**, and the skip must be **announced** in the output: *"Cross-model skipped: non-interactive context."*
-- **Never invoke an external CLI without explicit user authorization** — this is a load-bearing safety property.
-
-Cross-model adds cost, latency, and tool fragility. The agent surfaces the choice every cycle; the user decides whether this artifact warrants it.
+- Cross-model is skipped. For high-stakes work, say so in the output: *"Cross-model skipped: non-interactive context."*
+- Invoke an external CLI only with explicit user authorization, because it sends the artifact outside the session and runs against your machine.
 
 ### Step 4: RECONCILE — Fold findings back
 
-The reviewer's output is data, not verdict. **You are still the orchestrator.** Re-read the artifact text against each finding before classifying — rubber-stamping the reviewer is the same failure mode as ignoring it.
+The reviewer's output is data, not verdict. You are still the orchestrator. Re-read the artifact text against each finding before classifying — rubber-stamping the reviewer is the same failure mode as ignoring it.
 
 For each finding, classify in this **precedence order** (first matching class wins):
 
@@ -168,35 +164,14 @@ If after 3 cycles the reviewer still surfaces substantive issues, the artifact m
 
 If 3 cycles is "obviously insufficient" because the artifact is large: the artifact is too big — return to Step 2 and decompose. Do not lift the bound.
 
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "I'm confident, skip the doubt step" | Confidence correlates poorly with correctness on novel problems. Moments of certainty are exactly when blind spots hide. |
-| "Spawning a reviewer is expensive" | Debugging a wrong commit in production is more expensive. The check is bounded; the bug isn't. |
-| "The reviewer will just nitpick" | Only if unscoped. Constrain the prompt to "issues that would make this fail under the contract." |
-| "I'll do doubt at the end with `/teikk-review`" | `/teikk-review` is a final gate. Doubt-driven catches wrong directions early when course-correction is cheap. By PR time it's too late. |
-| "If I doubt every step I'll never ship" | The skill applies to non-trivial decisions, not every keystroke. Re-read "When NOT to Use." |
-| "Two opinions are always better than one" | Not when the second has less context and produces noise. Reconcile, don't defer. |
-| "The reviewer disagreed so I was wrong" | The reviewer lacks your context — disagreement is information, not verdict. Re-read the artifact, classify, then decide. |
-| "Cross-model is always better" | Cross-model catches blind spots a single model shares with itself, but it adds cost and tool fragility. Offer it every interactive doubt cycle — the user decides whether the artifact warrants it. The agent's job is to surface the choice, not to gate it. |
-| "User said yes once, so I can keep invoking the CLI" | Each invocation is its own authorization. The artifact, the prompt, and the flags change between calls — re-confirm the exact command with the user before every run. |
-
 ## Red Flags
 
 - Spawning a fresh-context reviewer for a one-line rename or formatting change
-- Treating reviewer output as authoritative without re-reading the artifact text
-- Looping >3 cycles without escalating to the user
-- Prompting the reviewer with "is this good?" instead of "find issues"
 - Skipping doubt under time pressure on a high-stakes decision
 - Re-spawning fresh-context on an unchanged artifact (you'll get the same findings; you're stalling)
-- **Doubt theater (checkable signal)**: across 2 or more cycles where the reviewer surfaced substantive findings, zero findings were classified as actionable. You are validating, not doubting. Stop and escalate.
-- Doubting only after committing — that's `/teikk-review`, not doubt-driven development
-- Hardcoding an external CLI invocation without confirming with the user that the tool exists, is configured, and accepts that exact syntax
-- **Silently skipping cross-model in an interactive doubt cycle.** Even when not recommending it, the offer must be visible. Skipping is fine; silent skipping is not.
-- Falling back silently when an external CLI errors or is missing — surface the failure and let the user redirect
-- Stripping the contract from the reviewer's input
-- Passing the CLAIM to the reviewer (biases toward agreement)
+- A reviewer that only nitpicks usually has an unscoped prompt; constrain it to "issues that would make this fail under the contract"
+- Doubt theater (checkable signal): across 2 or more cycles where the reviewer surfaced substantive findings, zero findings were classified as actionable. You are validating, not doubting. Stop and escalate.
+- Doubting only after committing, which is `/teikk-review` rather than doubt-driven development
 
 ## Interaction with Other Skills
 
@@ -212,10 +187,10 @@ After applying doubt-driven development:
 
 - [ ] Every non-trivial decision (per the definition above) was named explicitly as a CLAIM before standing
 - [ ] At least one fresh-context review per non-trivial artifact (a failing test produced by TDD's RED step satisfies this for behavioral claims, per Interaction with Other Skills)
-- [ ] The reviewer received ARTIFACT + CONTRACT — NOT the CLAIM, NOT your reasoning
+- [ ] The reviewer received ARTIFACT + CONTRACT, without the CLAIM or your reasoning
 - [ ] The reviewer's prompt was adversarial ("find issues"), not validating ("is it good")
 - [ ] Findings were classified against the artifact text (not rubber-stamped) using the precedence: contract misread / actionable / trade-off / noise
 - [ ] A stop condition was met (trivial findings, 3 cycles, or user override)
-- [ ] In interactive mode, cross-model was **explicitly offered** to the user (regardless of artifact stakes) and the response was acknowledged in the output
-- [ ] In non-interactive mode, cross-model was skipped and the skip was announced
+- [ ] In interactive mode, cross-model was offered for high-stakes work and the response was acknowledged in the output
+- [ ] In non-interactive mode, cross-model was skipped, and the skip was announced for high-stakes work
 - [ ] Any external CLI invocation was preceded by a PATH check, a working-binary test, syntax confirmation with the user, and explicit authorization to run

@@ -40,7 +40,7 @@ This keeps `todo.md` as the single cheap artifact every session reads on resume,
 
 Record phase-start HEAD in `.teikk/tasks/phase-state.json` before work begins. After the final task in `### Phase N`, run `bash scripts/phase-status.sh "Phase N"` (soft) → `bash scripts/check-traceability.sh "Phase N"` → `bash scripts/check-phase-build.sh` (Build, Lint, optional Typecheck) → `bash scripts/check-phase-tests.sh`. Do not advance after a failed gate. Follow the SPEC Commands contract. Traceability checks mapping syntax only; a skip or valid mapping is not evidence. Confirm the declared suite exercised the mapped behavior: boundary mocks are fine, tautological assertions are not.
 
-**2-tier verification:** The task-level Verify step (see The Increment Cycle below) is **lightweight by design** — run only the test class for the current task (`./gradlew test --tests "<TestClass>"`) plus a debug build (`./gradlew assembleDebug`). This confirms the slice does not break anything without the cost of running the full suite on every commit. The **phase-exit gate** (above) is where the full traceability sweep + complete test suite runs. Do not run `check-traceability.sh` per-task — reserve it for phase boundaries.
+**2-tier verification:** The task-level Verify step (see The Increment Cycle below) is lightweight by design: run only the tests for the current task plus the SPEC `Build:` command (on Android, `./gradlew test --tests "<TestClass>"` and `./gradlew assembleDebug`). This confirms the slice does not break anything without the cost of running the full suite on every commit. The **phase-exit gate** (above) is where the full traceability sweep + complete test suite runs. Do not run `check-traceability.sh` per-task — reserve it for phase boundaries.
 
 > **Sizing note:** XS and S tasks (1–2 files, single function or component) should be **grouped** into a single M task in `plan.md` when they are sequential and touch the same file set. The per-task gate overhead on three XS tasks is higher than on one consolidated M task. See `planning-and-task-breakdown`'s Task Sizing Guidelines.
 
@@ -67,7 +67,7 @@ For each slice the test comes first. See `test-driven-development` for the full 
 2. **Confirm it fails — run it and read the output.** Execute it rather than reasoning that it would fail: a test you never watched fail may be asserting on the wrong thing, silently passing on the old behavior, or not running at all. Quote the failure line in your report. If it passes on the first run, stop: either the behavior already exists (the slice is done, delete the test or narrow it) or the test is wrong. Move to step 3 once you have seen it fail for the right reason.
 3. **GREEN — write the minimum code that makes it pass.** No extra abstractions, no adjacent improvements, no speculative branches. Instrument logging inline here per `observability-and-instrumentation`.
 4. **REFACTOR — clean up with the test still green.** Optional but preferred: remove duplication, improve names, simplify. Re-run the test after every refactor; it must stay green. Behavior does not change in this step.
-5. **Verify** — task-level lightweight verification (run task test class + `assembleDebug`).
+5. **Verify** — task-level lightweight verification (the task's tests and the SPEC `Build:` command).
 6. **Commit** — save your progress with a descriptive message (see `git-workflow-and-versioning` for atomic commit guidance).
 7. **Move to the next slice** — carry forward, don't restart.
 
@@ -221,7 +221,7 @@ When directing an agent to implement incrementally:
 Start with just the database schema change and the API endpoint.
 Don't touch the UI yet — we'll do that in the next increment.
 
-After implementing, run `./gradlew test` and `./gradlew assembleDebug` to verify
+After implementing, run the task's tests and the SPEC `Build:` command to verify
 nothing is broken."
 ```
 
@@ -239,19 +239,6 @@ After each increment, verify:
 - [ ] `.teikk/tasks/todo.md` reflects the new state — this task's checkbox flipped, `**Current task:**` pointer advanced
 
 **Note:** Run each verification command after a change that could affect it. After a successful run, don't repeat the same command unless the code has changed since — re-running on unchanged code adds no information.
-
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "I'll write the test right after the code" | The test then mirrors the implementation you already wrote, bugs included. Write it first. |
-| "The test obviously fails, no need to run it" | Tests fail for the wrong reason all the time — typo'd import, wrong assertion, not collected by the runner. Run it and read the output. |
-| "I'll test it all at the end" | Bugs compound. A bug in Slice 1 makes Slices 2-5 wrong. Test each slice. |
-| "It's faster to do it all at once" | It *feels* faster until something breaks and you can't find which of 500 changed lines caused it. |
-| "These changes are too small to commit separately" | Small commits are free. Large commits hide bugs and make rollbacks painful. |
-| "I'll add the feature flag later" | If the feature isn't complete, it shouldn't be user-visible. Add the flag now. |
-| "This refactor is small enough to include" | Refactors mixed with features make both harder to review and debug. Separate them. |
-| "Let me run the build command again just to be sure" | After a successful run, repeating the same command adds nothing unless the code has changed since. Run it again after subsequent edits, not as reassurance. |
 
 ## Red Flags
 

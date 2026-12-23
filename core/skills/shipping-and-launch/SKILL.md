@@ -189,14 +189,6 @@ Since you cannot force users to delete the app or downgrade instantly, "rolling 
 4. Notify the team and update release notes.
 ```
 
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "This change is so small, we can release to 100% immediately" | Small changes can interact with device fragmentation (different OS versions, screen sizes) in unexpected ways. Stage the rollout. |
-| "A crash-free rate of 98% is fine" | An app with a 98% crash-free rate will be heavily downranked in the Play Store. Aim for at least 99.9% crash-free users. |
-| "We will add Crashlytics logs in the next version" | A crash without logs or keys is almost impossible to debug on a user's remote device. Instrument before launch. |
-
 ## Red Flags
 
 - Friday afternoon production releases (Google Play review queues might take longer, leaving users stuck with bugs over the weekend).

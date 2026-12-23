@@ -68,7 +68,7 @@ When the user invokes this skill with an idea (`$ARGUMENTS`), guide them through
    - What's been tried before?
    - Why now?
 
-   Ask the user directly to gather this input (use the host's question tool when it has one). Do not proceed until you understand who this is for and what success looks like.
+   Ask the user directly to gather this input (use the host's question tool when it has one). Wait until you understand who this is for and what success looks like before generating variations, since both shape them.
 
 3. **Generate 5-8 idea variations** using these lenses:
    - **Inversion:** "What if we did the opposite?"
@@ -103,7 +103,7 @@ After the user reacts to Phase 1 (indicates which ideas resonate, pushes back, a
    - What could kill this idea
    - What you're choosing to ignore (and why that's okay for now)
 
-   This is where most ideation fails. Don't skip it.
+   This is where most ideation fails.
 
 **Be honest, not supportive.** If an idea is weak, say so with kindness. A good ideation partner is not a yes-machine. Push back on complexity, question real value, and point out when the emperor has no clothes.
 
@@ -143,13 +143,13 @@ Ask the user if they'd like to save this to `.teikk/ideas/[idea-name].md` (or a 
 
 ### Anti-patterns to Avoid
 
-- **Don't generate 20+ ideas.** Quality over quantity. 5-8 well-considered variations beat 20 shallow ones.
-- **Don't be a yes-machine.** Push back on weak ideas with specificity and kindness.
-- **Don't skip "who is this for."** Every good idea starts with a person and their problem.
-- **Don't produce a plan without surfacing assumptions.** Untested assumptions are the #1 killer of good ideas.
-- **Don't over-engineer the process.** Three phases, each doing one thing well. Resist adding steps.
-- **Don't just list ideas — tell a story.** Each variation should have a reason it exists, not just be a bullet point.
-- **Don't ignore the codebase.** If you're in a project, the existing architecture is a constraint and an opportunity. Use it.
+- Generating 20+ ideas. 5-8 well-considered variations beat 20 shallow ones.
+- Being a yes-machine. Push back on weak ideas with specificity and kindness.
+- Skipping "who is this for." Every good idea starts with a person and their problem.
+- Producing a plan without surfacing assumptions. Untested assumptions are the #1 killer of good ideas.
+- Over-engineering the process. Three phases, each doing one thing well. Resist adding steps.
+- Listing ideas without a story. Each variation should have a reason it exists.
+- Ignoring the codebase. In a project, the existing architecture is a constraint and an opportunity.
 
 ### Tone
 
@@ -159,12 +159,6 @@ Read @examples.md (in this skill directory) for examples of what great ideation 
 
 ## Red Flags
 
-- Generating 20+ shallow variations instead of 5-8 considered ones
-- Skipping the "who is this for" question
-- No assumptions surfaced before committing to a direction
-- Yes-machining weak ideas instead of pushing back with specificity
-- Producing a plan without a "Not Doing" list
-- Ignoring existing codebase constraints when ideating inside a project
 - Jumping straight to Phase 3 output without running Phases 1 and 2
 
 ## Verification

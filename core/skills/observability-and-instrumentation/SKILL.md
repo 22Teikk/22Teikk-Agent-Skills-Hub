@@ -60,7 +60,7 @@ QUESTIONS TO ANSWER:
 
 ### 1. Release Logging Hygiene (Timber)
 
-Never print raw logs to standard Logcat in release builds. Use Timber to automatically strip debug logs in release while keeping error logs.
+Keep raw logs out of standard Logcat in release builds, where they can expose user data. Use Timber to automatically strip debug logs in release while keeping error logs.
 
 ```kotlin
 // In your Application class (Initialize Timber)
@@ -109,7 +109,7 @@ firebaseAnalytics.logEvent("purchase_retry_succeeded") {
 }
 ```
 
-**Cardinality Warning**: Never pass unique, unbounded values (such as user IDs, timestamps, or raw exception stack trace strings) as event parameter keys or values. Group them into discrete categories.
+Group unique, unbounded values (such as user IDs, timestamps, or raw exception stack trace strings) into discrete categories before using them as event parameter keys or values, because high cardinality makes the analytics unusable.
 
 ---
 
@@ -146,7 +146,7 @@ val okHttpClient = OkHttpClient.Builder()
 
 ## Flutter: Talker Instrumentation (the pack default)
 
-Flutter apps in this hub default to `talker` (`logging.library = talker` in `.teikk/spec/PROJECT.yaml`). Talker **supplements — never replaces — the crash reporter**: crashes still go to `firebase_crashlytics` (Sentry also acceptable). Talker adds structured debug logs, Dio/Bloc coverage, and a dev overlay.
+Flutter apps in this hub default to `talker` (`logging.library = talker` in `.teikk/spec/PROJECT.yaml`). Talker supplements the crash reporter rather than replacing it: crashes still go to `firebase_crashlytics` (Sentry also acceptable). Talker adds structured debug logs, Dio/Bloc coverage, and a dev overlay.
 
 ### Initialization
 
@@ -225,25 +225,12 @@ void main() {
 - For performance and benchmarking metrics, see references/performance-checklist.md.
 - For the framework's own telemetry/benchmark scoring model, see references/observability-and-benchmark.md.
 
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "I'll add analytics events later" | If you add them later, you'll have no baseline data to verify whether a new release improved or degraded user behavior. |
-| "I'll just log the exception message" | An exception message without custom keys (such as screen state, network type, or feature flag state) is rarely enough to reproduce a bug. |
-| "Let's log the full network response body" | Logging full responses will leak PII (passwords, emails, address info) into your Crashlytics/Logging servers, violating privacy policies. |
-| "`debugPrint`/`print` in release is fine" | `print` survives into release builds; route through Talker (`safeMode`) so console output is stripped while errors still reach the crash reporter. |
-| "Talker UI is only for dev, harmless if left enabled" | in release builds `safeMode: !kDebugMode` must hide the overlay — leaving it enabled leaks internal logs to users. |
-
 ## Red Flags
 
 - Hardcoded `Log.d` or `System.out.println` calls in code.
-- Recording exceptions in Crashlytics without setting any custom diagnostic keys.
-- Passing dynamic keys or user IDs as analytics parameter keys.
 - Not initializing Crashlytics/Analytics in the main Application class.
 - Catching exceptions silently (`catch (e: Exception) {}`) without any log or tracking.
-- `print(...)`/`debugPrint(...)` calls left in release code paths.
-- `TalkerFlutter.init()` without `safeMode` in a release build.
+- `print(...)`/`debugPrint(...)` calls left in release code paths: `print` survives into release builds, so route output through Talker.
 
 ## Verification
 

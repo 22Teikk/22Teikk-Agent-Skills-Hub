@@ -29,7 +29,7 @@
       "version": "1.0.0",
       "platform": "android",
       "dependsOn": [],
-      "description": "Writes and runs Maestro YAML flows for Android end-to-end user journeys. Use when a multi-screen app needs journey smoke tests, when .teikk/SPEC.md declares E2E Maestro, or when invoked via /teikk-e2e. Do NOT use for unit tests, Compose component tests, or Macrobenchmarks."
+      "description": "Writes and runs Maestro YAML flows for Android end-to-end user journeys. Use when a multi-screen app needs journey smoke tests, when the SPEC (.teikk/spec/SPEC.md) declares E2E Maestro, or when invoked via /teikk-e2e. Not for unit tests, Compose component tests, or Macrobenchmarks."
     },
     {
       "name": "android-testing-and-benchmark-java",
@@ -159,7 +159,6 @@
         "flutter-error-handling",
         "flutter-state-bloc",
         "flutter-state-riverpod",
-        "flutter-testing-and-benchmark",
         "flutter-ui"
       ],
       "description": "Handles Dart/Flutter async and concurrency in Flutter Dart 3+ projects. Use when writing Future/async-await pipelines, Streams and StreamControllers, isolates (Isolate.run, Isolate.spawn, compute), handling errors in async contexts, or consuming FutureBuilder/StreamBuilder. This is the data-layer entry point — repositories expose Future/Stream APIs; deep networking lives in flutter-data-networking and local persistence in flutter-data-persistence."
@@ -190,7 +189,7 @@
         "flutter-ui",
         "security-and-hardening"
       ],
-      "description": "Handles local persistence in Flutter Dart 3+ projects. Use when choosing between drift, hive, shared_preferences, and sqflite for on-device storage, defining drift tables and typed queries, wiring drift_dev/build_runner codegen, adding drift migrations (schemaVersion, MigrationStrategy, stepByStep), consuming reactive query streams (watch()/WatchStream), opening hive boxes with TypeAdapters, or reading/writing shared_preferences settings. Persistence only — networking lives in flutter-data-networking."
+      "description": "Handles local persistence in Flutter Dart 3+ projects. Use when choosing between drift, hive, shared_preferences, and sqflite for on-device storage, defining drift tables and typed queries, wiring drift_dev/build_runner codegen, adding drift migrations (schemaVersion, MigrationStrategy, stepByStep), consuming reactive query streams (watch()), opening hive boxes with TypeAdapters, or reading/writing shared_preferences settings. Persistence only — networking lives in flutter-data-networking."
     },
     {
       "name": "flutter-di",
@@ -218,14 +217,14 @@
       "dependsOn": [
         "ci-cd-and-automation"
       ],
-      "description": "Writes and runs Flutter end-to-end user-journey tests on a real device or emulator with the official integration_test package. Use when a multi-screen Flutter app needs journey smoke tests covering navigation + DI + real app startup together, when .teikk/SPEC.md declares E2E integration_test, or when invoked via /teikk-e2e. Do NOT use for unit tests, widget component tests, or golden-only widget tests."
+      "description": "Writes and runs Flutter end-to-end user-journey tests on a real device or emulator with the official integration_test package. Use when a multi-screen Flutter app needs journey smoke tests covering navigation + DI + real app startup together, when the SPEC (.teikk/spec/SPEC.md) declares E2E integration_test, or when invoked via /teikk-e2e. Not for unit tests, widget component tests, or golden-only widget tests."
     },
     {
       "name": "flutter-error-handling",
       "version": "1.0.0",
       "platform": "flutter",
       "dependsOn": [],
-      "description": "Handles errors in Flutter apps. Use when wiring global error handlers (FlutterError.onError, PlatformDispatcher.onError, runZonedGuarded), designing Result types with sealed classes, or deciding try/catch vs Result for repository and domain layers."
+      "description": "Handles errors in Flutter apps. Use when wiring global error handlers (FlutterError.onError, PlatformDispatcher.onError), designing Result types with sealed classes, or deciding try/catch vs Result for repository and domain layers."
     },
     {
       "name": "flutter-localization",
@@ -243,7 +242,7 @@
         "flutter-state-riverpod",
         "flutter-testing-and-benchmark"
       ],
-      "description": "Implements type-safe navigation in Flutter apps with go_router 17.x. Use when defining GoRoute/StatefulShellRoute structures, context.go/context.push navigation, redirect/auth gating, deep links, state restoration, go_router_builder typed routes, or path/query parameter handling. Do NOT use for widget-level composition (flutter-ui) or Navigator.push-only micro apps."
+      "description": "Implements type-safe navigation in Flutter apps with go_router 17.x. Use when defining GoRoute/StatefulShellRoute structures, context.go/context.push navigation, redirect/auth gating, deep links, state restoration, go_router_builder typed routes, or path/query parameter handling. Not for widget-level composition (flutter-ui) or Navigator.push-only micro apps."
     },
     {
       "name": "flutter-project-structure",
@@ -266,7 +265,7 @@
         "flutter-testing-and-benchmark",
         "flutter-ui"
       ],
-      "description": "Implements Bloc 9.x / Cubit event-driven state management in Flutter Dart 3+ projects. Use when a project declares bloc, when writing Bloc<Event,State>/Cubit classes, BlocProvider/BlocListener/BlocBuilder wiring, bloc_test unit tests, or audit-trail/event-logging state flows. Do NOT use for Riverpod projects (flutter-state-riverpod), legacy ChangeNotifier apps (flutter-state-provider), or simple local widget state."
+      "description": "Implements Bloc 9.x / Cubit event-driven state management in Flutter Dart 3+ projects. Use when a project declares bloc, when writing Bloc<Event,State>/Cubit classes, BlocProvider/BlocListener/BlocBuilder wiring, bloc_test unit tests, or audit-trail/event-logging state flows. Not for Riverpod projects (flutter-state-riverpod), legacy ChangeNotifier apps (flutter-state-provider), or simple local widget state."
     },
     {
       "name": "flutter-state-provider",
@@ -276,7 +275,7 @@
         "flutter-state-bloc",
         "flutter-ui"
       ],
-      "description": "Maintains and migrates legacy Flutter apps built on the Provider 6.x package (ChangeNotifier-based, maintenance-mode). Use when a project already declares provider ^6.x and you must change a screen that reads ChangeNotifierProvider, context.watch/context.read, MultiProvider, ProxyProvider, or Consumer, or when planning a Provider → Riverpod migration OUT. Do NOT use to introduce Provider into a new project — use the flutter-state-riverpod skill; do NOT use for event-driven apps — use the flutter-state-bloc skill."
+      "description": "Maintains and migrates legacy Flutter apps built on the Provider 6.x package (ChangeNotifier-based, maintenance-mode). Use when a project already declares provider ^6.x and you must change a screen that reads ChangeNotifierProvider, context.watch/context.read, MultiProvider, ProxyProvider, or Consumer, or when planning a Provider → Riverpod migration OUT. Not for introducing Provider into a new project (use the flutter-state-riverpod skill) or for event-driven apps (use the flutter-state-bloc skill)."
     },
     {
       "name": "flutter-state-riverpod",
@@ -285,7 +284,7 @@
       "dependsOn": [
         "flutter-state-bloc"
       ],
-      "description": "Implements Riverpod 3.x state management in Flutter Dart 3+ projects. Use when writing Notifier/AsyncNotifier classes, @riverpod codegen providers, family/autoDispose/select modifiers, ProviderScope configuration, or Riverpod-as-DI wiring. Do NOT use for event-driven state machines (flutter-state-bloc), legacy ChangeNotifier apps (flutter-state-provider), or raw setState local widget state."
+      "description": "Implements Riverpod 3.x state management in Flutter Dart 3+ projects. Use when writing Notifier/AsyncNotifier classes, @riverpod codegen providers, family/autoDispose/select modifiers, ProviderScope configuration, or Riverpod-as-DI wiring. Not for event-driven state machines (flutter-state-bloc), legacy ChangeNotifier apps (flutter-state-provider), or raw setState local widget state."
     },
     {
       "name": "flutter-testing-and-benchmark",

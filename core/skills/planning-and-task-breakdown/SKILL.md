@@ -131,8 +131,8 @@ Each task follows this structure:
   Mapping syntax alone does not prove behavior. Run the relevant test. Use the project's actual data layer for persistence ACs; a mock repository cannot prove persistence. Boundary mocks are valid when the asserted behavior runs; tautologies, boilerplate and label-only tests are not.
 
 **Verification:**
-- [ ] Tests pass: `./gradlew test --tests "FeatureTestClass"`
-- [ ] Build succeeds: `./gradlew assembleDebug`
+- [ ] Tests pass: [the task's test class, run with the SPEC `Test:` command, e.g. `./gradlew test --tests "FeatureTestClass"`]
+- [ ] Build succeeds: [the SPEC `Build:` command]
 - [ ] Manual check: [description of what to verify]
 
 **Dependencies:** [Task numbers this depends on, or "None"]
@@ -170,7 +170,7 @@ Arrange tasks so that:
 
 At each `### Phase N` exit, `/teikk-build` enforces: completion report (soft) → traceability (`check-traceability.sh`) → Build/Lint/optional Typecheck (`check-phase-build.sh`) → full Test suite (`check-phase-tests.sh`). The last three are hard gates; use the SPEC Commands contract.
 
-**2-tier gate:** The verification steps inside each task are **lightweight** (run the task's test class + `assembleDebug`) — this confirms the slice compiles and its own tests pass without the overhead of running the full suite on every commit. The full traceability + build + test sweep runs **only at phase exit**. Do not put `check-traceability.sh` inside an individual task's Verification block.
+**2-tier gate:** The verification steps inside each task are lightweight (run the task's test class and the SPEC `Build:` command) — this confirms the slice compiles and its own tests pass without the overhead of running the full suite on every commit. The full traceability + build + test sweep runs only at phase exit. Do not put `check-traceability.sh` inside an individual task's Verification block.
 
 **Sizing note:** XS and S tasks (1–2 files, single function or component) that are sequential and touch the same file set should be **merged into one M task** here. The per-task overhead (task-level gate + context switch) on three separate XS tasks exceeds the cost of one M task. A good sign to merge: the task titles all start with the same noun.
 
@@ -187,7 +187,7 @@ Add explicit checkpoints:
 
 #### Context budget
 
-Estimate each phase's context pressure from files touched, likely file size, and test load. If a phase is likely to use more than roughly 65–70% of context, split it or mark it for `/teikk-build auto` so task workers keep the orchestrator context flat. This is an advisory heuristic, not model-specific token accounting.
+Estimate each phase's context pressure from files touched, likely file size, and test load. If a phase is likely to outgrow one session's context, split it. This is an advisory estimate, not token accounting.
 
 ### Step 5.5: Mark `Parallel-safe` and Group into Waves (for `/teikk-build ultra`)
 
@@ -289,7 +289,7 @@ Deferred work — reviewed at the start of every /teikk-planning run.
 If a task is L or larger, it should be broken into smaller tasks. An agent performs best on S and M tasks.
 
 **When to break a task down further:**
-- It would take more than one focused session (roughly 2+ hours of agent work)
+- It would take more than one focused session
 - You cannot describe the acceptance criteria in 3 or fewer bullet points
 - It touches two or more independent subsystems (e.g., auth and billing)
 - You find yourself writing "and" in the task title (a sign it is two tasks)
@@ -349,15 +349,6 @@ When multiple agents or sessions are available:
 - **Needs coordination:** Features that share an API contract (define the contract first, then parallelize)
 
 This section is guidance for *you*, the planner, when eyeballing a plan. `/teikk-build ultra` does not re-derive independence from this prose — it only trusts the machine-readable `**Parallel-safe:**` field and `### Wave N (parallel-safe)` grouping from Step 5.5. If you want `ultra` to actually run tasks concurrently, you must do Step 5.5 at plan time; skipping it means `ultra` degrades to the same one-task-at-a-time behavior as `auto`.
-
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "I'll figure it out as I go" | That's how you end up with a tangled mess and rework. 10 minutes of planning saves hours. |
-| "The tasks are obvious" | Write them down anyway. Explicit tasks surface hidden dependencies and forgotten edge cases. |
-| "Planning is overhead" | Planning is the task. Implementation without a plan is just typing. |
-| "I can hold it all in my head" | Context windows are finite. Written plans survive session boundaries and compaction. |
 
 ## Red Flags
 

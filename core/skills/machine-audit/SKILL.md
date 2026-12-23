@@ -11,14 +11,14 @@ platform: generic
 
 Diagnoses **machine-level Claude Code configuration** — `~/.claude/settings.json`, user-scope MCP servers, global hooks, global `CLAUDE.md` — for cost/latency problems that have nothing to do with any particular project's skills, commands, or code.
 
-This skill is standalone by design: it is **not wired into any phase** (Define/Plan/Build/Verify/Review/Ship) and no `/teikk-*` command invokes it. A slow or expensive session should never be misdiagnosed as "the workflow is bad" when the actual cause is global config attached to every project on that machine — user-scoped MCP servers, hooks firing on every `Bash`/`Read`/`Grep`, or a reasoning-effort default pinned in `settings.json`. Run it deliberately, by name, when cost/latency is the actual question.
+This skill is standalone by design: it is not wired into any phase (Define/Plan/Build/Verify/Review/Ship) and no `/teikk-*` command invokes it. A slow or expensive session should never be misdiagnosed as "the workflow is bad" when the actual cause is global config attached to every project on that machine — user-scoped MCP servers, hooks firing on every `Bash`/`Read`/`Grep`, or a reasoning-effort default pinned in `settings.json`. Run it deliberately, by name, when cost/latency is the actual question.
 
 ## When to Use
 
 - A session felt slow or expensive and you want to rule out machine config before suspecting this project's workflow.
 - The user asks "why did this cost so much" / "why is this so slow" / "is some MCP server or hook adding overhead".
 - Setting up a new machine and want a baseline sanity check before doing real work.
-- Do NOT run this automatically inside `/teikk-build`, `/teikk-test`, or any other command — it is user-initiated only.
+- Run it when the user asks, not automatically inside `/teikk-build`, `/teikk-test` or any other command, so it never adds cost to normal work.
 
 ## Step 1 — Collect Evidence
 
@@ -82,21 +82,10 @@ claude mcp remove <server> -s user
 # genuinely warrants more reasoning
 ```
 
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "The workflow must be inefficient, look how expensive this was" | Check machine config first — cache read/write dominance points at global context bloat, not skill/command quality |
-| "This MCP server is useful somewhere, so leave it global" | Useful-somewhere justifies project scope, not user scope; user scope taxes every other project too |
-| "The hook only adds a little overhead" | Hooks compound per matched tool call across a whole session; "a little" per call becomes significant at scale |
-| "I'll just remove it now, it's obviously unused" | Removing user-scope MCP/hooks affects other projects on the machine — confirm with the user first |
-
 ## Red Flags
 
 - Diagnosing a slow session purely from within a project's code/skills without checking `~/.claude/settings.json` first
-- Auto-removing or editing global MCP/hook config without user confirmation
-- Treating cache-read/cache-write cost as "the model thinking hard" without checking whether it's actually repeated re-caching of oversized base context
-- Running this skill automatically as part of `/teikk-build`/`/teikk-test`/any other command
+- Removing or editing global MCP or hook config without the user's confirmation; it affects every project on the machine
 
 ## Verification
 

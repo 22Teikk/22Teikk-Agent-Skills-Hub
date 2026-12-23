@@ -28,7 +28,7 @@ Not every important decision rises to a full ADR (context, alternatives, consequ
 
 ### When to Append an Entry
 
-**Only for decisions that are actually significant** — this file loses its value if it becomes a running commentary on every change:
+Append only for significant decisions, because this file loses its value if it becomes a running commentary on every change:
 
 - The architecture chosen at the `spec-driven-development` architecture gate (plus the rejected alternatives)
 - A decision that would be expensive or risky to reverse later
@@ -36,7 +36,7 @@ Not every important decision rises to a full ADR (context, alternatives, consequ
 - A deviation from the project's established pattern, made deliberately and for a stated reason
 - Anything that would otherwise need re-explaining to a future engineer or agent asking "wait, why did we do it this way?"
 
-**Do NOT log:** routine implementation choices, variable naming, minor refactors, anything already fully explained by an existing ADR (link to the ADR instead), or a decision that hasn't actually been implemented yet (this log records what shipped, not what's proposed — proposals belong in the spec's Open Questions or an idea one-pager).
+Leave out: routine implementation choices, variable naming, minor refactors, anything already fully explained by an existing ADR (link to the ADR instead), or a decision that hasn't actually been implemented yet (this log records what shipped, not what's proposed — proposals belong in the spec's Open Questions or an idea one-pager).
 
 ### Who Writes to It
 
@@ -54,7 +54,7 @@ node scripts/decisions.js find auth --json     # machine-readable output for too
 node scripts/decisions.js list --file <path>   # point at a non-default DECISIONS.md
 ```
 
-It looks for `.teikk/DECISIONS.md` then `.teikk/spec/DECISIONS.md` by default. **Before appending a new decision, `find` the topic first** — if a prior decision already covers it, reference that entry instead of logging a duplicate. This is what makes the log a reuse tool (decision lookup) rather than a write-only history.
+It looks for `.teikk/DECISIONS.md` then `.teikk/spec/DECISIONS.md` by default. Before appending a new decision, `find` the topic first. If a prior decision already covers it, reference that entry instead of logging a duplicate. This is what makes the log a reuse tool (decision lookup) rather than a write-only history.
 
 ### Format
 
@@ -147,7 +147,7 @@ Use PostgreSQL with Prisma ORM.
 PROPOSED → ACCEPTED → (SUPERSEDED or DEPRECATED)
 ```
 
-- **Don't delete old ADRs.** They capture historical context.
+- Keep old ADRs instead of deleting them. They capture historical context.
 - When a decision changes, write a new ADR that references and supersedes the old one.
 
 ## Inline Documentation
@@ -304,7 +304,7 @@ For shipped features:
 
 Special consideration for AI agent context:
 
-- **CLAUDE.md / rules files** — Document project conventions so agents follow them
+- **`AGENTS.md` / rules files** — Document project conventions so agents follow them
 - **Spec files** — Keep specs updated so agents build the right thing
 - **ADRs** — Help agents understand why past decisions were made (prevents re-deciding)
 - **Inline gotchas** — Prevent agents from falling into known traps
@@ -321,26 +321,13 @@ Get each last-touch commit with `git log -1 --format=%H -- <path>`. If either co
 
 Report paths, commits and reason. Inspect `CURRENT` docs for actual accuracy; timing alone proves no contract. Correct stale docs prospectively; append new decision entries instead of rewriting history.
 
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "The code is self-documenting" | Code shows what. It doesn't show why, what alternatives were rejected, or what constraints apply. |
-| "We'll write docs when the API stabilizes" | APIs stabilize faster when you document them. The doc is the first test of the design. |
-| "Nobody reads docs" | Agents do. Future engineers do. Your 3-months-later self does. |
-| "ADRs are overhead" | A 10-minute ADR prevents a 2-hour debate about the same decision six months later. |
-| "Comments get outdated" | Comments on *why* are stable. Comments on *what* get outdated — that's why you only write the former. |
-
 ## Red Flags
 
 - Architectural decisions with no written rationale
 - Public APIs with no documentation or types
 - README that doesn't explain how to run the project
-- Commented-out code instead of deletion
 - TODO comments that have been there for weeks
 - No ADRs in a project with significant architectural choices
-- Documentation that restates the code instead of explaining intent
-- `.teikk/DECISIONS.md` used as a running commentary on every small change instead of significant decisions only
 - A significant, already-implemented decision with no entry anywhere (not in DECISIONS.md, not in an ADR)
 
 ## Verification
@@ -354,4 +341,4 @@ After documenting:
 - [ ] API functions have parameter and return type documentation
 - [ ] Known gotchas are documented inline where they matter
 - [ ] No commented-out code remains
-- [ ] Rules files (CLAUDE.md etc.) are current and accurate
+- [ ] Rules files (`AGENTS.md` etc.) are current and accurate
