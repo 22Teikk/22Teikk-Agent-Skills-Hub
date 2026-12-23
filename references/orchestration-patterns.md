@@ -113,7 +113,7 @@ main agent → research sub-agent (reads 50 files) → digest → main agent con
 
 **Cost:** one isolated sub-agent context. Worth it any time the alternative is loading hundreds of files into the main context.
 
-**Use the host's read-only search agent** (OMP `scout`, Claude Code `Explore`) rather than defining a custom research persona. Both are denied write/edit tools and purpose-built for this pattern. Define a custom research subagent only when it doesn't fit (e.g. you need a domain-specific system prompt the model wouldn't infer).
+**Use the host's built-in read-only research agent** (`Explore` on Claude Code, `scout` on OMP) rather than defining a custom research persona. It has no write/edit tools and is purpose-built for this pattern. Define a custom research subagent only when it doesn't fit (e.g. you need a domain-specific system prompt the model wouldn't infer).
 
 ---
 

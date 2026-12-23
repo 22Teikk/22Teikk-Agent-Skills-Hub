@@ -15,7 +15,7 @@ Detect the platform and stack from build manifests — extend `source-driven-dev
 
 Also collect: inherited architecture (from source layout — name it, do not offer a menu), real build/test/lint commands, project structure, testing frameworks + locations, observability libraries in use, CI provider, E2E tooling, and a domain guess.
 
-**Delegate the sweep, keep the digest.** Mapping an unfamiliar codebase is the heaviest read in the workflow and every file it touches is throwaway once the evidence is out. Spawn host read-only search agents (OMP `scout`, Claude Code `Explore`) for the evidence sweeps (grouped, e.g. architecture + structure / commands + CI / testing + observability), each returning only `path:line — fact` bullets plus a short pattern paragraph — no file contents. You hold the evidence table and write the spec. Read directly only the small named files you need verbatim (the build manifest, one DI module). See `context-engineering`'s digest pattern.
+**Size the sweep.** Read the build manifests and the few entry files you need verbatim (one DI module, the app entry point) yourself. When the codebase is too large to map that way, use read-only research subagents (`scout` on OMP, `Explore` on Claude Code) for grouped evidence sweeps (architecture + structure / commands + CI / testing + observability), each returning only `path:line — fact` bullets plus a short pattern paragraph. A subagent costs a separate context and its own tokens, so a small project needs none. You hold the evidence table and write the spec. See `context-engineering`'s digest pattern.
 
 ## Detect, then confirm
 
@@ -25,7 +25,7 @@ Present an `ASSUMPTIONS I'M MAKING` block populated from the scan (platform, sta
 
 Produce the same drop-in artifacts as `/teikk-spec`, plus a project map:
 - `SPEC.md` — nine areas reverse-engineered from code; Architecture is the inherited pattern, named; reconstruct the Traceability Matrix from existing test classes (an AC with no behavioral test is a gap → Open Question).
-- `PROJECT.yaml` — same schema. `platform` detected; `budgets`/`logging` use platform defaults (Android 2000/100/5 + timber, iOS 1500/150/5 + oslog, Flutter 2000/120/5 + logger); omit both blocks for generic. `domain`/`ci`/`e2e` derived or `generic`/`none`. `model_tiers` blank. Do not invent values.
+- `PROJECT.yaml` — same schema. `platform` detected; `budgets`/`logging` use platform defaults (Android 2000/100/5 + timber, iOS 1500/150/5 + oslog, Flutter 2000/120/5 + talker); omit both blocks for generic. `domain`/`ci`/`e2e` derived or `generic`/`none`. `model_tiers` blank. Do not invent values.
 - `QUICKSTART.md` and `WORKFLOW.md` — fixed templates, written verbatim; skip silently if they already exist.
 - `PROJECT-MAP.md` — a per-area map of the existing code (one section per module: purpose, key files, pattern) using the `context-engineering` "Project Map" shape.
 

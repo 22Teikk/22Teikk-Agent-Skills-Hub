@@ -38,11 +38,11 @@ Before writing any code, operate in read-only mode:
 
 The output of planning is a plan document; implementation starts after the human approves it.
 
-**Delegate the codebase read itself, not just the research.** "Read relevant codebase sections" on anything larger than a handful of known files is heavy reading — exactly the case `context-engineering`'s digest pattern covers. Spawn the host read-only search agent (OMP `scout`, Claude Code `Explore`) to map existing patterns, conventions, and dependencies, and keep only its digest (`<=10` `path:line` bullets + a pattern paragraph + gaps). You need the shape of the codebase to plan; you do not need its contents in your context while you write the plan. Read files directly only when you already know which two or three they are.
+**Size the codebase read.** Start from `.teikk/spec/PROJECT-MAP.md` when it exists. Read the files yourself when you know which ones matter or a few searches will find them. When mapping the affected area means reading many files you won't need afterwards, a read-only research subagent (`scout` on OMP, `Explore` on Claude Code) can do it with `context-engineering`'s digest pattern and return only a digest (`<=10` `path:line` bullets + a pattern paragraph + gaps). A subagent costs a separate context and its own tokens, so use one only when the read is that broad.
 
 #### Research — when the plan depends on something you can't evaluate
 
-While Step 1 reads the codebase to map existing patterns, the planner may find libraries, build plugins, or framework patterns it cannot evaluate from memory (or whose memory is stale). Spawn the host read-only search agent (OMP `scout`, Claude Code `Explore`) (Pattern 5 — see references/orchestration-patterns.md) to verify before committing the plan to a stack assumption that turns out to be outdated.
+While Step 1 reads the codebase to map existing patterns, the planner may find libraries, build plugins, or framework patterns it cannot evaluate from memory (or whose memory is stale). Check the official docs before committing the plan to a stack assumption that may be outdated: read one page yourself, or use the read-only research subagent (Pattern 5 — see references/orchestration-patterns.md) when it takes several sources.
 
 **Worth checking when:**
 - A library, plugin, or framework named in the existing code is unfamiliar to the planner
@@ -50,12 +50,11 @@ While Step 1 reads the codebase to map existing patterns, the planner may find l
 - A code path uses an API marked with version availability (`@available(iOS 17, *)`, `@SinceKotlin`, `@RequiresApi`) and the planner doesn't know the version compatibility shape
 - A task would otherwise write "use the standard X approach" without knowing whether X is still standard
 
-**Skip when:** every dependency is already well-known and current. The cost of firing the search agent on every task is non-zero; fire only when the planner would otherwise guess.
+**Skip when:** every dependency is already well-known and current. Research only where the planner would otherwise guess.
 
 **Output handling** — keep `plan.md` readable:
 - Cite the source inline in the task's `**Files likely touched:**` block, OR in the task description, OR in a small "Verified libraries" appendix at the end of `plan.md` (≤10 lines)
-- Never inline a long research output into `plan.md` — the plan is for execution, not research archive
-- The digest that came back from the search agent does NOT live in `plan.md` — it lives in the agent's session context; only the citations and the resolved assumption land in the plan
+- Keep long research output out of `plan.md`; the plan is for execution. The digest stays in the session, and only the citations and the resolved assumption land in the plan
 
 A library already in the project is the project's choice: plan against the version in its manifest. Check its docs when a task depends on behavior you are unsure of for that version, and propose an upgrade only when the feature needs one.
 
