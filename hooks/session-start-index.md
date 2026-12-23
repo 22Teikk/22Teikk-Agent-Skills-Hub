@@ -1,4 +1,4 @@
-teikk-agents-skills loaded — 31 workflow skills + 11 personas across Define→Plan→Build→Verify→Review→Ship. Active pack: Android (Kotlin/Compose) by default; iOS/Flutter skills activate when PROJECT.yaml `platforms` lists them.
+teikk-agents-skills loaded — 31 workflow skills + 11 personas across Define→Plan→Build→Verify→Review→Ship. Active pack: Android (Kotlin/Compose) by default; iOS/Flutter skills activate when PROJECT.yaml `platform` names one of them.
 
 ## Skill Discovery
 

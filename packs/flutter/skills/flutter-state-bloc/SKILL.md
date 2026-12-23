@@ -4,8 +4,6 @@ description: "Implements Bloc 9.x / Cubit event-driven state management in Flutt
 version: 1.0.0
 platform: flutter
 depends-on: [flutter-data-and-concurrency, flutter-state-provider, flutter-state-riverpod, flutter-testing-and-benchmark, flutter-ui]
-  - flutter-ui
-  - flutter-data-and-concurrency
 ---
 
 # Flutter State Management with Bloc (bloc 9.x, flutter_bloc 9.x)

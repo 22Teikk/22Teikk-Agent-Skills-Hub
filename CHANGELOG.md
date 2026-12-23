@@ -21,6 +21,9 @@ If the pushed range can't be determined (first push, force-push), the guard fail
 ## [Unreleased]
 
 ### Changed
+- **Second and later features:** `/teikk-spec` moves the previous feature's request, spec, plan, todo, phase state and ship report to `.teikk/archive/<date>-<slug>/` instead of overwriting them, and reuses the recorded stack, architecture and commands instead of asking again. `/teikk-planning` archives a finished plan the same way. An existing `PROJECT.yaml` is kept, not rewritten.
+- **Doctor:** A missing `PROJECT.yaml` is a warning (generic project), the iOS pack is detected by its `ios-*` skills, and the mobile-mcp check reads OMP's MCP config on OMP.
+- **OMP prompts:** Research steps name OMP's `scout` agent. `platform` is the only PROJECT.yaml platform field, and the Flutter logging default is `talker` everywhere. Nine Flutter and iOS skills had invalid `depends-on` frontmatter.
 - **OMP workflow:** Quick Implement handles one bounded change inline with scoped checks, without automatically shipping or committing. Build runs ready tasks inline by default; `ultra` uses isolated parallel waves only when tasks are independent. Review selects lanes by risk, and production still requires independent adversarial evidence at every risk tier.
 - **Foundation and release evidence:** Reuse working project tooling and prove the applicable checks before feature work. A traceability mapping is not test evidence. Required ACs marked `FAIL` or `UNPROVEN` block production and demo releases. OMP can reuse review evidence only when the clean snapshot, acceptance inputs, scope, risk and environment match.
 - **Mobile QA:** Run only opted-in, platform-matched E2E flows; report missing runtime coverage as `NOT RUN` and unmeasured performance as `INCONCLUSIVE`. `/teikk-machine-audit` remains Claude-only; use `/teikk-doctor` for OMP project checks.

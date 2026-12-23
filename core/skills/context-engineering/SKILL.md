@@ -139,7 +139,7 @@ Return ONLY:
 Do not paste file contents. Do not include code blocks longer than 5 lines.
 ```
 
-Read-only surveys go to the `Explore` agent (or your platform's read-only search agent). Reserve general-purpose workers for delegation that also writes.
+Read-only surveys go to your host's read-only search agent (`scout` on OMP, `Explore` on Claude Code). Reserve general-purpose workers for delegation that also writes.
 
 **What you keep** is the digest, plus the specific `path:line` pointers you will actually open next. Discard the rest — if you need a file later, re-reading one file is cheaper than having carried thirty all session.
 

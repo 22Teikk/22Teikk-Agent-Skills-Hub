@@ -69,6 +69,7 @@ function run() {
       'root skills/ must NOT exist',
     );
     for (const script of [
+      'archive-feature.sh',
       'benchmark.js',
       'check-open-questions.sh',
       'check-request-overlap.sh',
@@ -637,6 +638,7 @@ function runSharedScripts() {
       'install destroyed user scripts/my-build.js',
     );
     for (const script of [
+      'archive-feature.sh',
       'benchmark.js',
       'check-open-questions.sh',
       'check-request-overlap.sh',
@@ -663,6 +665,7 @@ function runSharedScripts() {
       'uninstall removed user scripts/my-build.js',
     );
     for (const script of [
+      'archive-feature.sh',
       'benchmark.js',
       'check-open-questions.sh',
       'check-request-overlap.sh',
@@ -839,6 +842,7 @@ function runOmpTarget() {
       'portable persona source must stay host-neutral',
     );
     for (const script of [
+      'archive-feature.sh',
       'benchmark.js',
       'check-open-questions.sh',
       'check-request-overlap.sh',

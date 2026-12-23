@@ -4,7 +4,6 @@ description: Builds Flutter user interfaces using Dart 3+ and Flutter 3+. Use wh
 version: 1.0.0
 platform: flutter
 depends-on: [flutter-animations, flutter-localization, flutter-navigation, flutter-state-bloc, flutter-state-provider, flutter-state-riverpod, flutter-theming]
-  - observability-and-instrumentation
 ---
 
 # Flutter UI Engineering (Dart 3+, Flutter 3+)

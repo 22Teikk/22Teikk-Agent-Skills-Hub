@@ -27,7 +27,7 @@ Fields consumed by `/teikk-build`, `/teikk-ship`:
 
 - `name`, `platform`, `domain`, `ci`, `e2e`
 - `budgets.startup_cold_ms`, `budgets.memory_mb`, `budgets.jank_frames`
-- `logging.library` — `timber` (Android), `oslog` (iOS), `logger` (Flutter)
+- `logging.library` — `timber` (Android), `oslog` (iOS), `talker` (Flutter)
 - `model_tiers.{low,medium,high,ultra}` — optional hints on harnesses supporting per-call selection; ignored on OMP, where operator-managed roles control routing
 
 ## Tasks
@@ -36,6 +36,17 @@ Fields consumed by `/teikk-build`, `/teikk-ship`:
 - `.teikk/tasks/todo.md` — index read on every `/teikk-build`, `/teikk-test`,
   `/teikk-review`, `/teikk-ship` resume. Format defined in
   the `planning-and-task-breakdown` skill Step 6.
+- `.teikk/tasks/phase-state.json` — phase start commits recorded by
+  `/teikk-build`; `/teikk-review` diffs from them.
+
+## Archive
+
+- `.teikk/archive/<date>-<slug>/` — the previous feature's REQUEST, SPEC,
+  plan, todo, phase state and ship report. `/teikk-spec` moves them there
+  with `bash scripts/archive-feature.sh <slug>` when a different feature
+  starts; `<slug> tasks` moves only the plan, todo and phase state.
+  `PROJECT.yaml`, `PROJECT-MAP.md`, `DECISIONS.md` and `PARKING-LOT.md` stay
+  in place. Local only, like the rest of `.teikk/`.
 
 ## Decisions log
 

@@ -35,6 +35,7 @@
     "scripts/rollback.sh",
     "scripts/decisions.js",
     "scripts/benchmark.js",
+    "scripts/archive-feature.sh",
     "scripts/check-open-questions.sh",
     "scripts/check-request-overlap.sh",
     "scripts/check-traceability.sh",

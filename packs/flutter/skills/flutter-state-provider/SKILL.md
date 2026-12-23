@@ -4,8 +4,6 @@ description: Maintains and migrates legacy Flutter apps built on the Provider 6.
 version: 1.0.0
 platform: flutter
 depends-on: [flutter-state-bloc, flutter-ui]
-  - flutter-data-and-concurrency
-  - flutter-di-and-build
 ---
 
 # Flutter State Management — Provider 6.x (Legacy Maintenance)

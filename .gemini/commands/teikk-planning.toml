@@ -22,7 +22,9 @@ Read the existing spec (`.teikk/spec/SPEC.md` first, fall back to `.teikk/SPEC.m
 8. **Traceability checklist** — map each AC to a planned behavioral test. A mapping checks syntax only; execute the behavior to prove the AC. Use the project's real data layer for persistence ACs. Boundary mocks are fine; tautological mock assertions and label-only tests do not count.
 9. Present plan for human review
 
+If `.teikk/tasks/plan.md` already exists: when revising the same plan, edit it in place and keep the state of finished tasks. When it belongs to other or finished work, first run `bash scripts/archive-feature.sh <kebab-slug-of-the-old-plan> tasks`, which moves the old plan, todo and phase state to `.teikk/archive/`; if it exits non-zero, stop and report its output without writing.
+
 Save plan to `.teikk/tasks/plan.md`. Test mappings feed `/teikk-ship` Phase B traceability gate.
 
-Immediately after, write `.teikk/tasks/todo.md` per `planning-and-task-breakdown` Step 6 — one checkbox line per task (title matching `## Task N:` heading in `plan.md`), a `**Current task:**` pointer at top, all unchecked. This is the small index `/teikk-build`/test/review/ship read on every resume instead of re-scanning the full plan.
+Immediately after, write `.teikk/tasks/todo.md` per `planning-and-task-breakdown` Step 6 — one checkbox line per task (title matching `## Task N:` heading in `plan.md`), a `**Current task:**` pointer at top, all unchecked for a new plan. This is the small index `/teikk-build`/test/review/ship read on every resume instead of re-scanning the full plan.
 """

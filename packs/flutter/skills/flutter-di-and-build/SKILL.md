@@ -4,8 +4,6 @@ description: Configures Flutter DI (get_it + BLoC), pubspec deps, flavors, build
 version: 1.0.0
 platform: flutter
 depends-on: [flutter-di]
-  - observability-and-instrumentation
-  - ci-cd-and-automation
 ---
 
 # Flutter Dependency Injection and Build Configuration
