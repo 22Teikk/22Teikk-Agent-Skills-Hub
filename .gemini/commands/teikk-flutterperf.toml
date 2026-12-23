@@ -9,7 +9,7 @@ Run a Flutter performance audit on the codebase or profiles provided by the user
 
 The user may pass:
 - The path of source code, components, or diff under review
-- Output from DevTools (CPU/Memory/Network timelines) or integration_test PerformanceMetrics/Timeline results — collected via `flutter run --profile`, never from a debug-mode run
+- Output from DevTools (CPU/Memory/Network timelines) or integration_test `watchPerformance`/`traceAction` results — collected via `flutter run --profile`, never from a debug-mode run
 - The project stack (Flutter version, state management — Riverpod/BLoC/Provider) for framework-specific recommendations; when not passed, read it from `pubspec.yaml`, the SPEC `## Tech Stack` or `.teikk/spec/PROJECT-MAP.md`
 
 Return a detailed performance report with critical issues, severity-classified findings, and specific code recommendations.

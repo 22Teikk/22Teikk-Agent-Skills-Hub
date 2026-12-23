@@ -276,7 +276,7 @@ final class StartupPerformanceTests: XCTestCase {
 - `XCTCPUMetric` — CPU time per iteration.
 - `XCTMemoryMetric` — peak / average memory.
 - `XCTStorageMetric` — bytes written.
-- `XCTOSSignpostMetric` — `scrollAnimation`, `scrollDeceleration`, `navigation`, `custom(metric:)` — pairs with `os_signpost` calls in code.
+- `XCTOSSignpostMetric` — `scrollDecelerationMetric`, `scrollDraggingMetric`, `scrollingAndDecelerationMetric`, `navigationTransitionMetric`, `applicationLaunch`, or `init(subsystem:category:name:)` for your own signpost interval — pairs with `os_signpost` calls in code.
 
 **OS signposts** for Instruments correlation:
 

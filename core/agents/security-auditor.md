@@ -24,7 +24,7 @@ Identify and verify security gaps through defensive source review. Trace untrust
 - Are public/exported components protected with custom system permissions?
 
 ### 3. Data Protection & Cryptography
-- Are sensitive strings, tokens, and credentials stored securely using `EncryptedSharedPreferences` or the Android Keystore?
+- Are sensitive strings, tokens, and credentials encrypted with an Android Keystore-backed key? (`EncryptedSharedPreferences` is deprecated; an existing store may stay until it is migrated.)
 - Are databases containing personal/sensitive user data encrypted with SQLCipher?
 - Are temporary files and cached files kept in internal storage (which is inaccessible to other apps)?
 - Is `android:allowBackup` disabled if the app handles financial, health, or highly personal user data?

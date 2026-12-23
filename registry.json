@@ -517,7 +517,7 @@
       "name": "flutter-performance-auditor",
       "version": "1.0.0",
       "platform": "flutter",
-      "description": "Flutter performance auditor focused on App Startup, Frame Rendering (Jank), CPU/Memory profiling, and Flutter benchmarking (integration_test PerformanceMetrics + Timeline analysis)."
+      "description": "Flutter performance auditor focused on App Startup, Frame Rendering (Jank), CPU/Memory profiling, and Flutter benchmarking (integration_test frame-timing and Timeline analysis)."
     },
     {
       "name": "kotlin-specialist",
