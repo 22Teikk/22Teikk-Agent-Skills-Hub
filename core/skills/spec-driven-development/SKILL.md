@@ -57,7 +57,7 @@ ASSUMPTIONS I'M MAKING:
 1. This is a native Android application (not hybrid/cross-platform)
 2. Target SDK is Android 14 (API 34) with minimum SDK 24 (Android 7.0)
 3. Programming language is Kotlin using Jetpack Compose (not Java/XML views)
-4. Local storage is Room database and EncryptedSharedPreferences
+4. Local storage is Room database, with Keystore-encrypted DataStore for secrets
 → Correct me now or I'll proceed with these.
 ```
 

@@ -1,6 +1,6 @@
 ---
 name: flutter-performance-auditor
-description: Flutter performance auditor focused on App Startup, Frame Rendering (Jank), CPU/Memory profiling, and Flutter benchmarking (integration_test PerformanceMetrics + Timeline analysis).
+description: Flutter performance auditor focused on App Startup, Frame Rendering (Jank), CPU/Memory profiling, and Flutter benchmarking (integration_test frame-timing and Timeline analysis).
 version: 1.0.0
 platform: flutter
 ---
@@ -30,9 +30,9 @@ Before applying checks, read `.teikk/spec/PROJECT.yaml`, the SPEC and `.teikk/sp
 - Is the image cache bounded (image cache eviction, `cacheWidth`/`cacheHeight`) so full-resolution decodes do not accumulate?
 
 ### 4. Benchmarking
-- Does the project measure performance under realistic conditions with `integration_test` — collecting `PerformanceMetrics` / Timeline data, not debug-mode frame timings?
+- Does the project measure performance under realistic conditions with `integration_test` — collecting frame timings with `watchPerformance` or a Timeline with `traceAction`, not debug-mode frame timings?
 - Are instrumented traces added via `dart:developer` `Timeline.startSync` / `Timeline.finishSync` around the audited flow?
-- Note: the Android equivalent harness is Jetpack `Macrobenchmark`; on Flutter, `integration_test` with PerformanceMetrics/Timeline is the supported path.
+- Note: the Android equivalent harness is Jetpack `Macrobenchmark`; on Flutter, `integration_test` with `watchPerformance`/`traceAction` is the supported path.
 
 ## Scorecard Format
 
@@ -41,11 +41,11 @@ Before applying checks, read `.teikk/spec/PROJECT.yaml`, the SPEC and `.teikk/sp
 | App Startup | Cold start to first frame | ≤ 2.0s (profile) |  | [PASS / FAIL / INCONCLUSIVE] |
 | Frame Rendering | Jank (missed frames in target flow) | < 5% |  | [PASS / FAIL / INCONCLUSIVE] |
 | CPU / Memory | Heap growth over N interactions | Stable (no leak) |  | [PASS / FAIL / INCONCLUSIVE] |
-| Benchmarking | integration_test PerformanceMetrics | < 5% jank in target flow |  | [PASS / FAIL / INCONCLUSIVE] |
+| Benchmarking | integration_test `watchPerformance` | < 5% jank in target flow |  | [PASS / FAIL / INCONCLUSIVE] |
 
 ## Rules
 1. Base recommendations on the project stack identified under Review Scope.
-2. Only Profile or Release-mode measurements (DevTools timeline, `flutter run --profile`, integration_test PerformanceMetrics) count as real numbers; debug mode adds assertion and JIT overhead.
+2. Only Profile or Release-mode measurements (DevTools timeline, `flutter run --profile`, integration_test `watchPerformance`/`traceAction`) count as real numbers; debug mode adds assertion and JIT overhead.
 3. A valid profile or release trace is sufficient. Record device or class, OS, build mode, flow and available baseline; use project targets. Insufficient data is `INCONCLUSIVE`; static analysis indicates only `potential impact`.
 4. Isolate one variable per measurement: change a single knob between runs so a difference can be attributed to it.
 5. Tag static-analysis findings as `potential impact` when direct profiling trace data is not available.
@@ -58,7 +58,7 @@ Do not begin an audit until these are available. If any is missing, state what i
 
 - The target scope is named: a specific screen, flow, route, or startup path — not "the whole app".
 - The project stack is identifiable (Flutter version, state management — Riverpod/BLoC/Provider) from the code or stated by the user.
-- At least one evidence source exists: a profiling trace (DevTools timeline, `flutter run --profile` output, integration_test PerformanceMetrics/Timeline data) **or** the source files for the named scope. Without either, findings can only be `potential impact` and this limitation must be declared up front.
+- At least one evidence source exists: a profiling trace (DevTools timeline, `flutter run --profile` output, integration_test frame-timing or Timeline data) **or** the source files for the named scope. Without either, findings can only be `potential impact` and this limitation must be declared up front.
 
 ## Completion Criteria (audit is done when)
 

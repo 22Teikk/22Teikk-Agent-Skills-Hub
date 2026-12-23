@@ -32,7 +32,7 @@ Before reaching for controls, spend five minutes thinking like an attacker:
 
 ## Local Data Storage Security
 
-- [ ] Sensitive user preferences stored using `EncryptedSharedPreferences` (part of Jetpack Security) rather than standard `SharedPreferences`.
+- [ ] Sensitive user preferences are encrypted with an Android Keystore-backed key (for example DataStore holding Keystore-encrypted values) rather than stored in plain `SharedPreferences`. `EncryptedSharedPreferences` is deprecated; an existing store may stay until it is migrated.
 - [ ] SQLite/Room databases containing sensitive data encrypted at rest using SQLCipher.
 - [ ] Internal storage used for private files (default context files directory is inaccessible to other apps).
 - [ ] External storage (`getExternalFilesDir`) avoided for sensitive data, or properly sanitized and checked before reading (other apps can read/write external storage).
@@ -91,7 +91,7 @@ For any feature that calls an LLM (chatbots, summarizers, agents, RAG) on Androi
 | ID | Risk | Description & Prevention |
 |---|---|---|
 | M1 | Improper Platform Usage | Misuse of Android features (Intents, permissions). Use explicit Intents, export components only when needed. |
-| M2 | Insecure Data Storage | Plaintext storage in SharedPreferences/SD card. Use `EncryptedSharedPreferences` and SQLCipher. |
+| M2 | Insecure Data Storage | Plaintext storage in SharedPreferences/SD card. Use Android Keystore-backed encryption and SQLCipher. |
 | M3 | Insecure Communication | Lack of SSL, bad handshake, cleartext headers. Enforce HTTPS in NetworkSecurityConfig, use certificate pinning. |
 | M4 | Insecure Authentication | Client-side auth checks, weak token management. Perform authorization on the server, secure tokens in Keystore. |
 | M5 | Insufficient Cryptography | Weak algorithms, hardcoded keys. Use modern Android Keystore with AES-GCM or RSA-OAEP. |
