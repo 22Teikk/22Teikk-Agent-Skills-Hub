@@ -192,7 +192,7 @@ Use `integration_test` for cross-screen journeys on a real device or emulator (`
 
 Measure on a real device in profile mode (`--profile`), with a known workload (cold start, scroll, image decode). Debug-mode numbers are not valid.
 
-- `binding.watchPerformance(action, reportKey: ...)` records frame timing for the action into `binding.reportData`.
+- `binding.watchPerformance(action, reportKey: ...)` records frame timing for the action into `binding.reportData`. Assert on the build and rasterizer timings (`90th_percentile_frame_build_time_millis`, `90th_percentile_frame_rasterizer_time_millis`, `worst_*`) against the project's frame budget (16.7 ms at 60 Hz, 8.3 ms at 120 Hz). `missed_frame_build_budget_count` and `missed_frame_rasterizer_budget_count` use a fixed 16 ms budget, so treat them as diagnostics, not a pass/fail gate.
 - `binding.traceAction(action, reportKey: 'timeline')` records a full timeline; summarize it with `TimelineSummary` in the driver's `responseDataCallback`.
 - `Timeline.startSync`/`finishSync` only add custom trace events; they return no measurements.
 - Run with `flutter drive --driver=test_driver/integration_test.dart --target=integration_test/scroll_perf_test.dart --profile`. Use DevTools (Performance tab) for interactive profiling.
@@ -210,8 +210,11 @@ void main() {
       await tester.pumpAndSettle();
     }, reportKey: 'scroll');
 
+    // Project target, not a Flutter constant: 8.3 ms for a 120 Hz target device.
+    const budgetMs = 16.7;
     final summary = binding.reportData!['scroll'] as Map<String, dynamic>;
-    expect(summary['missed_frame_build_budget_count'], 0);
+    expect(summary['90th_percentile_frame_build_time_millis'], lessThan(budgetMs));
+    expect(summary['90th_percentile_frame_rasterizer_time_millis'], lessThan(budgetMs));
   });
 }
 ```
