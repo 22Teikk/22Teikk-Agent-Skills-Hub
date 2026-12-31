@@ -10,7 +10,7 @@ depends-on: [flutter-state-bloc, flutter-state-riverpod, flutter-testing-and-ben
 
 ## Overview
 
-`go_router` is the 2026 standard for Flutter navigation: it lives in `flutter/packages`, is maintained by the Flutter team, and wraps the Router API (Navigator 2.0) behind a declarative, URL-first configuration. Every destination is a location string — which is what makes deep links, browser URLs on Flutter Web, back-button semantics, and state restoration work without hand-rolling a `RouterDelegate`.
+`go_router` is the standard Flutter navigation package: it lives in `flutter/packages`, is maintained by the Flutter team, and wraps the Router API behind a declarative, URL-first configuration. When the official Flutter skill `flutter-setup-declarative-routing` is installed, use it for first-time `MaterialApp.router` setup; this skill keeps the route-table, auth-gating and deep-link conventions. Every destination is a location string — which is what makes deep links, browser URLs on Flutter Web, back-button semantics, and state restoration work without hand-rolling a `RouterDelegate`.
 
 The mental model: **the route table is data, navigation is a URL change.** Screens never construct each other — they emit a location, and the router decides what widget tree that location produces. Widget composition inside a screen belongs to `flutter-ui`.
 

@@ -10,9 +10,9 @@ depends-on: [flutter-data-networking, flutter-data-persistence, flutter-error-ha
 
 ## Overview
 
-This skill owns the **async/concurrency core** of the Flutter data layer: Dart's `Future`/`Stream`/`Isolate` primitives and how they behave in a Flutter app. Data sources (network, database) sit **behind repositories**, and the repositories expose `Future`- and `Stream`-shaped APIs that state holders and widgets consume.
+This skill owns the **async/concurrency core** of the Flutter data layer: Dart's `Future`/`Stream`/`Isolate` primitives, the repository seam, and the money/migration guardrails every data change must keep. Data sources (network, database) sit **behind repositories**, and the repositories expose `Future`- and `Stream`-shaped APIs that state holders and widgets consume.
 
-Wave-1 split: the deep networking stack (`dio`/`retrofit`/`freezed` DTOs) moved to `flutter-data-networking`, and local persistence (`drift`/`hive`/`shared_preferences`/`sqflite`) moved to `flutter-data-persistence`. This skill keeps a one-section summary plus pointer for each and concentrates on the language-level async machinery both depend on. State holders (BLoC default) are `flutter-state-bloc`; Riverpod projects use `flutter-state-riverpod`; global error handlers and `Result`/`Failure` types are `flutter-error-handling`.
+HTTP, DTOs and API clients belong to `flutter-data-networking`; local storage and migrations to `flutter-data-persistence`; state holders to `flutter-state-bloc` (default) or `flutter-state-riverpod`; global error handlers and `Result`/`Failure` types to `flutter-error-handling`.
 
 ## When to Use
 
@@ -47,7 +47,7 @@ final quick = await slowCall().timeout(const Duration(seconds: 5));
 - `Stream` is the right shape for anything that re-emits: a database query that updates on change, a WebSocket, push notifications, progress reporting.
 - Single-subscription streams deliver each event to **one** listener; call `asBroadcastStream()` when several consumers must share one source.
 - Prefer `Stream.fromFuture` for a one-shot, `async*` generators for sequences you compute, and `StreamController` only when an external push API requires it — and always `close()` it.
-- Every `StreamSubscription` must eventually be cancelled. In a Riverpod provider that is `ref.onDispose(sub.cancel)` (see `flutter-state-riverpod`).
+- Every `StreamSubscription` must eventually be cancelled: in a Cubit/Bloc `close()` override (or let `emit.forEach` own it), in Riverpod via `ref.onDispose(sub.cancel)`.
 
 ```dart
 Stream<int> countdown(int from) async* {
@@ -57,14 +57,22 @@ Stream<int> countdown(int from) async* {
   }
 }
 
-// A push API needs a controller — close it on dispose or it leaks forever.
-final controller = StreamController<List<Transaction>>();
-final sub = repository.watchAll().listen(controller.add);
-ref.onDispose(() async {
-  await sub.cancel();
-  await controller.close();
-});
-return controller.stream;
+// A push API needs a controller — close it with its owner or it leaks forever.
+class SyncCubit extends Cubit<SyncState> {
+  SyncCubit(this._repo) : super(const SyncState.idle()) {
+    _sub = _repo.watchProgress().listen(_controller.add);
+  }
+  final SyncRepository _repo;
+  final _controller = StreamController<double>.broadcast();
+  late final StreamSubscription<double> _sub;
+
+  @override
+  Future<void> close() async {
+    await _sub.cancel();
+    await _controller.close();
+    return super.close();
+  }
+}
 ```
 
 ### 3. Isolates: CPU-heavy work off the main isolate
@@ -105,14 +113,13 @@ List<Transaction> _parseJson(String rawJson) {
 
 ```dart
 // Stream errors arrive on the subscription, not in the surrounding scope.
-final sub = stream.listen(
-  controller.add,
+_sub = stream.listen(
+  _controller.add,
   onError: (Object e, StackTrace st) => talker.error(e, st, 'watch failed'),
 );
-ref.onDispose(sub.cancel);
 
 // Fire-and-forget that can fail — be explicit about ignoring it.
-unawaited(ref.read(syncProvider.notifier).sync());
+unawaited(context.read<SyncCubit>().sync());
 ```
 
 ### 5. Async in widgets: `FutureBuilder` / `StreamBuilder`
@@ -153,65 +160,32 @@ class TransactionRepository {
 }
 ```
 
-### 7. Networking — split to `flutter-data-networking`
-
-`dio` 5.x HTTP (one configured `Dio` per process behind a get_it registration, or a provider in Riverpod projects, interceptors for auth/logging/error, `Duration` timeouts), `retrofit` type-safe clients (`@RestApi`/`@GET`/`@POST`), `freezed` + `json_serializable` DTOs with `fromJson`/`toJson`, streaming downloads/uploads, and `CancelToken` cancellation all live in `flutter-data-networking`. Route any networking work there. The networking layer still sits behind a repository exposing `Future` APIs per section 6.
-
-### 8. Persistence — split to `flutter-data-persistence`
-
-Local storage choice — `drift` for relational/typed queries with `watch()` reactive streams and step-by-step migrations, `hive`/`hive_ce` for key-value boxes with `TypeAdapter`s, `shared_preferences` for settings keys only, `sqflite` as the raw-SQL fallback — is decided and implemented in `flutter-data-persistence`. Route any persistence work there. Its reactive `watch()` streams are consumed through the repository per section 6 and watched by the state layer: BLoC apps consume the stream in a `Cubit`/`Bloc` via `emit.forEach` (see `flutter-state-bloc`); Riverpod apps use `StreamProvider.autoDispose` (see `flutter-state-riverpod`).
-
-### 9. BLoC variant (where the data layer meets the state holder)
-
-In a `flutter_bloc` project, repositories stay identical; only the state holder changes. Consume the repository's `Stream` with `emit.forEach` so data/error map to states, and keep each feature subtree on either the Riverpod or the BLoC variant.
-
-```dart
-Future<void> _onLoad(Load e, Emitter<TransactionListState> emit) async {
-  await emit.forEach(_repo.watchAll(), onData: Data.new, onError: (err, _) => Error(err.toString()));
-}
-```
+Consume a repository `Stream` in a Bloc with `emit.forEach` (see `flutter-state-bloc`) or in Riverpod with `StreamProvider` (see `flutter-state-riverpod`).
 
 ## Data-layer guardrails (block on these before ship)
 
-- Money is stored as `int` minor units (cents) end-to-end, not `double` / fractional `num`, because binary floating point rounds amounts. A drift `SUM()` over money must be declared `Expression<int>`, not `Expression<double>` — a `REAL` column silently drifts on device. (Both split skills reference this rule back here.)
+- Money is stored as `int` minor units (cents) end-to-end, not `double` / fractional `num`, because binary floating point rounds amounts. A drift `SUM()` over money must be declared `Expression<int>`, not `Expression<double>` — a `REAL` column silently drifts on device.
 - `schemaVersion` bumps ship a migration. Without a matching `MigrationStrategy.onUpgrade`, drift throws when the updated app opens the database, leaving users locked out of their data. Deep guidance: `flutter-data-persistence`.
 - Prove the schema with a real in-memory database test, not a mocked repository — a mock that returns the asserted value never runs the SQL. Use `NativeDatabase.memory()`. See `flutter-testing-and-benchmark`.
-
-## Relationship to other skills
-
-Wave-1 split moved deep content out of this skill:
-
-| Topic (was here) | Now owned by |
-|---|---|
-| `dio` HTTP, `retrofit` clients, `freezed`/`json_serializable` DTOs | `flutter-data-networking` |
-| `drift`/`hive`/`shared_preferences`/`sqflite`, migrations | `flutter-data-persistence` |
-| Riverpod `AsyncValue` providers, provider lifecycle | `flutter-state-riverpod` |
-| Global error handlers, `Result`/`Failure` types | `flutter-error-handling` |
-| `pubspec.yaml`, DI wiring (get_it default), `build_runner` codegen | `flutter-di-and-build` |
-| In-memory DAO tests, mocktail, golden tests | `flutter-testing-and-benchmark` |
-
-This skill keeps the async/concurrency core, the repository seam, and the cross-cutting money/migration rules that the two data skills reference.
 
 ## Red Flags
 
 - `Isolate.spawn` used for a one-off computation when `Isolate.run`/`compute` would do.
-- A `StreamController` never `close()`d, or a `StreamSubscription` never cancelled (`ref.onDispose` missing).
+- A `StreamController` never `close()`d, or a `StreamSubscription` never cancelled.
 - `setState` (or `state = ...`) after `await` without a `mounted`/lifecycle guard.
 - A Future created **inside** `FutureBuilder.build()` — it refetches on every rebuild.
 - `try/catch` around `Stream.listen` as if it caught asynchronous delivery errors.
 - Unhandled async errors: a Future or `async*` generator error with no listener/`onError`.
-- `dio`/`drift` code re-implemented in this skill's territory instead of routed to the split skills.
 - Money stored as `double`, or a drift `SUM()` returning `Expression<double>`.
 - A data layer "covered" only by mocked-repository tests; no in-memory DAO test.
 
 ## Verification
 
 - [ ] CPU-bound work runs via `Isolate.run`/`compute`, never on the main isolate; isolates are not used for pure I/O.
-- [ ] Every `StreamController` is `close()`d and every `StreamSubscription` is cancelled (`ref.onDispose`).
+- [ ] Every `StreamController` is `close()`d and every `StreamSubscription` is cancelled with its owner.
 - [ ] `Future`/`Stream` errors surface as typed exceptions or sealed `Failure`s — never `print`.
 - [ ] Fire-and-forget Futures use `unawaited()`; no silently-ignored Futures.
 - [ ] `FutureBuilder`/`StreamBuilder` only for widget-scoped one-shots; app-level async state uses the BLoC state layer (or Riverpod `AsyncValue` in Riverpod projects) with a handled error state.
-- [ ] Networking and persistence work is routed to `flutter-data-networking` / `flutter-data-persistence`, not re-implemented here.
 - [ ] Repositories expose `Future`/`Stream` APIs and hide `Dio`/`Database`/`Box` handles from widgets and state holders.
 - [ ] Money values use `int` minor units end-to-end; `SUM()` over money columns returns `int`.
 - [ ] `schemaVersion` increases ship a matching `MigrationStrategy.onUpgrade` (see `flutter-data-persistence`).

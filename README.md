@@ -207,7 +207,7 @@ core/agents/     7 platform-neutral personas (code-reviewer, adversarial-reviewe
 packs/android/   10 Android skills (ui/data/di/test per Kotlin+Java + e2e-maestro + compose/xml animations) + 3 personas
                  (android-performance-auditor, kotlin-specialist, android-java-specialist)
 packs/ios/       4 iOS skills (ui/data/di/test) + swift-expert persona
-packs/flutter/   17 Flutter skills (ui/data/concurrency/di-and-build/testing/error-handling + state-riverpod/bloc/provider + navigation + networking + persistence + project-structure + theming + localization + e2e + animations) + 2 personas
+packs/flutter/   16 Flutter skills (ui/data-and-concurrency/di-and-build/testing/error-handling + state-riverpod/bloc/provider + navigation + networking + persistence + project-structure + theming + localization + e2e + animations) + 2 personas
                  (flutter-expert, flutter-performance-auditor)
                  → install copies core + only the pack matching `.teikk/spec/PROJECT.yaml`
                    `platform:`, copied into each tool's own skills/ + agents/ dir

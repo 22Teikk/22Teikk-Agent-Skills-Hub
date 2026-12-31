@@ -10,7 +10,7 @@ depends-on: [flutter-project-structure, flutter-ui]
 
 ## Overview
 
-Localize Flutter apps with the **official gen-l10n pipeline**: `flutter_localizations` + `intl` with ARB template files, code generation via `flutter gen-l10n`, and typed `AppLocalizations` accessors. This is the production standard — compile-time-safe lookups, IDE autocomplete, RTL support, and ICU plural/date rules for free, maintained by the Flutter team with **zero extra dependencies** (`flutter_localizations` and `intl` both ship with the SDK). ARB files live in `lib/l10n/` per the feature-first layout from `flutter-project-structure`; the generated `AppLocalizations` class is consumed by the widgets built in `flutter-ui`.
+Localize Flutter apps with the **official gen-l10n pipeline**: `flutter_localizations` + `intl` with ARB template files, code generation via `flutter gen-l10n`, and typed `AppLocalizations` accessors. This is the production standard — compile-time-safe lookups, IDE autocomplete, RTL support, and ICU plural/date rules for free, maintained by the Flutter team: `flutter_localizations` ships with the SDK and `intl: any` lets it pick the matching `intl` version. When the official Flutter skill `flutter-setup-localization` is installed, follow it for first-time setup; this skill keeps the ARB, plural and testing conventions. ARB files live in `lib/l10n/` per the feature-first layout from `flutter-project-structure`; the generated `AppLocalizations` class is consumed by the widgets built in `flutter-ui`.
 
 ## When to Use
 

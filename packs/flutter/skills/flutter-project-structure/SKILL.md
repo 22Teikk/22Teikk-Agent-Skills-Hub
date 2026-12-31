@@ -16,6 +16,8 @@ This structure is **state-agnostic**. BLoC is the default state holder in this p
 
 The dependency rule is the contract that keeps the whole thing coherent: **presentation → domain → data**. Presentation may depend on domain and data; domain depends on nothing but Dart; data implements domain contracts.
 
+When the official Flutter skill `flutter-apply-architecture-best-practices` is installed, treat it as the reference for the layered architecture; this skill keeps the folder, naming and boundary conventions.
+
 ## When to Use
 
 - Use when creating a new Flutter project — this is the layout to scaffold.
@@ -38,7 +40,7 @@ lib/
 │   ├── app.dart              # root MaterialApp.router widget (the "App widget")
 │   ├── router.dart           # GoRouter table — see flutter-navigation
 │   ├── theme.dart            # light/dark ThemeData, ColorScheme.fromSeed
-│   └── di.dart               # ProviderScope wiring / setupLocator() — see flutter-di
+│   └── di.dart               # setupLocator() (Riverpod: ProviderScope) — see flutter-di-and-build
 ├── core/
 │   ├── constants/            # app-wide constants, Env --dart-define keys
 │   ├── network/              # shared Dio client, interceptors, error mapping
@@ -161,7 +163,7 @@ The layer boundaries exist so each layer is testable without the layers above it
 
 - **`domain/`** is the cheapest to test: pure Dart, no mocks, no Flutter binding. Use cases and entity logic run in plain `test/` cases.
 - **`data/`** tests the repository against real data sources where possible: drift in-memory DAO tests (`NativeDatabase.memory()`) and `dio` against a mocked `HttpClientAdapter` or a fake data source. The repository interface in `domain/` is what makes `TaskRepositoryImpl` fakeable — `presentation/` tests never touch the network.
-- **`presentation/`** widget tests inject fakes through the state holder: `ProviderScope(overrides: [taskRepositoryProvider.overrideWithValue(FakeTaskRepository())])` for Riverpod, or `RepositoryProvider` with a fake for BLoC. Because presentation depends on the *interface*, not the implementation, the fake is a 5-line class — see `flutter-testing-and-benchmark` for the full harness.
+- **`presentation/`** widget tests inject fakes through the state holder: `RepositoryProvider`/`BlocProvider.value` with a fake for BLoC (default), or `ProviderScope(overrides: [taskRepositoryProvider.overrideWithValue(FakeTaskRepository())])` for Riverpod. Because presentation depends on the *interface*, not the implementation, the fake is a 5-line class — see `flutter-testing-and-benchmark` for the full harness.
 - **Mirror the layout in `test/`.** `test/features/tasks/` holds that feature's unit, widget, and data tests; `test/core/` and `test/shared/` hold theirs. A test that crosses into another feature's folder is a smell that the code under test also crosses a boundary.
 - Keep `flutter analyze` and `flutter test` green as the gate that proves the boundaries are respected — a violation of the import rules should fail analyze (via lint) before it ever runs.
 

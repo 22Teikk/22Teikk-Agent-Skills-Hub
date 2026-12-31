@@ -66,12 +66,29 @@ void main() {
 }
 ```
 
-### 2. Widget tests with `flutter_test` and Riverpod overrides
+### 2. Widget tests with `flutter_test` and injected state
 
 - Use `pumpWidget` for synchronous content, `pumpAndSettle` when waiting for animations / async to finish. Use `pump(Duration(milliseconds: ...))` for explicit time advance instead of `Future.delayed`, which is slow and racy in a test.
-- Override providers with `ProviderScope(overrides: [...])` to inject fakes (see `flutter-state-riverpod`), so widget tests stay off the network and DB.
+- BLoC (default): provide a `MockCubit`/`MockBloc` from `bloc_test` with `BlocProvider.value`, stubbing `state` (and `whenListen` for streams), so widget tests stay off the network and DB.
+- Riverpod projects: override providers with `ProviderScope(overrides: [...])` (see `flutter-state-riverpod`).
 
 ```dart
+class _MockTaskListCubit extends MockCubit<TaskListState> implements TaskListCubit {}
+
+testWidgets('TaskListScreen renders tasks from the cubit', (tester) async {
+  final cubit = _MockTaskListCubit();
+  when(() => cubit.state).thenReturn(Data([Task(id: '1', title: 'Buy Milk')]));
+
+  await tester.pumpWidget(
+    MaterialApp(
+      home: BlocProvider<TaskListCubit>.value(value: cubit, child: const TaskListScreen()),
+    ),
+  );
+
+  expect(find.text('Buy Milk'), findsOneWidget);
+});
+
+// Riverpod variant
 testWidgets('TaskListContent renders tasks from provider', (tester) async {
   await tester.pumpWidget(
     ProviderScope(

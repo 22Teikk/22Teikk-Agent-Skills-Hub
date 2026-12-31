@@ -1,181 +1,167 @@
 ---
 name: flutter-di-and-build
-description: Configures Flutter DI (get_it + BLoC), pubspec deps, flavors, build_runner, and GitHub Actions for Flutter. Use when editing pubspec.yaml, setting up get_it, configuring --flavor/--dart-define, or wiring CI for Flutter.
+description: Configures Flutter dependency injection and build environments. Use when registering services with get_it (registerSingleton/registerLazySingleton/registerFactory, setupLocator, constructor injection, test resets), editing pubspec.yaml, configuring --dart-define or --flavor environments, wiring build_runner codegen, or bundling assets. Riverpod projects use providers as their DI seam (flutter-state-riverpod). For CI use `deterministic-checks-setup` (`/teikk-ci`).
 version: 1.0.0
 platform: flutter
-depends-on: [flutter-di]
+depends-on: [flutter-state-riverpod]
 ---
 
 # Flutter Dependency Injection and Build Configuration
 
 ## Overview
 
-Standardize the Dart/Flutter toolchain: dependency management in `pubspec.yaml`, dependency injection via get_it (default) with BLoC `MultiBlocProvider` for state wiring, flavor/environment configuration with `--dart-define` and entry-point shims, asset bundling, code generation with `build_runner`, and CI/CD with GitHub Actions. This skill covers the **build** side of DI — declaring dependencies in `pubspec.yaml` and wiring codegen. For runtime DI wiring — get_it registrations, constructor injection, `ProviderScope` (Riverpod variant) — see `flutter-di`. Register everything that has a lifecycle once in get_it instead of holding global singletons, so tests can replace it.
+Standardize the Dart/Flutter toolchain and the object graph the running app depends on: `pubspec.yaml` dependencies, get_it with constructor injection, `--dart-define` environments, `build_runner` codegen and asset bundling. CI is owned by `deterministic-checks-setup` (`/teikk-ci`).
+
+The DI seam follows the project's state library:
+
+- **BLoC projects (pack default)** — get_it holds services, repositories and SDK handles; `BlocProvider`/`RepositoryProvider` expose them to the widget tree.
+- **Riverpod projects** — providers are the DI seam; do not add get_it (see `flutter-state-riverpod`).
+
+Keep each dependency in exactly one container.
 
 ## When to Use
 
-- Use when adding, upgrading, or removing dependencies in `pubspec.yaml`.
-- Use when wiring `get_it` registrations as the DI seam (the default for this pack).
-- Use when configuring flavor-specific entry points (`main_dev.dart`, `main_prod.dart`) or `--dart-define` keys.
-- Use when setting up `build_runner` for `freezed`/`json_serializable`/`riverpod_generator`/`drift`.
-- Use when defining or modifying a GitHub Actions workflow for a Flutter project.
-- Use when configuring asset folders, fonts, or platform-specific build settings.
+- Registering services, repositories, SDKs or platform wrappers; wiring `setupLocator()` before `runApp()`.
+- Resetting or faking the object graph in tests.
+- Adding, upgrading or removing dependencies in `pubspec.yaml`.
+- Configuring `--dart-define` keys, flavors or per-flavor entry points.
+- Setting up `build_runner` for `freezed`/`json_serializable`/`riverpod_generator`/`drift`.
+- Configuring asset folders and fonts.
+
+**Not for:** reactive state the UI watches (`flutter-state-bloc` / `flutter-state-riverpod`), CI workflows (`/teikk-ci`).
 
 ## Core Process
 
 ### 1. Dependency management with `pubspec.yaml`
 
-- Keep the constraints the project's `pubspec.yaml` already declares, including its SDK bounds. Add new packages with `flutter pub add <name>` (`flutter pub add --dev <name>` for dev tools) so the current stable version is resolved.
-- Group dependencies into `dependencies:` (runtime) and `dev_dependencies:` (build/test/lint only). Test-only and codegen-only packages go in `dev_dependencies` so they do not ship.
-- Use `dependency_overrides` sparingly — it locks the resolution for the whole project and breaks consumers who try to add their own `pubspec`. Prefer proposing an upstream version bump.
+- Keep the constraints the project's `pubspec.yaml` already declares, including its SDK bounds. Add packages with `flutter pub add <name>` (`--dev` for dev tools) so the current stable version is resolved.
+- Test-only and codegen-only packages go in `dev_dependencies` so they do not ship.
+- Use `dependency_overrides` only with a documented reason; prefer an upstream version bump.
 
 ```bash
 flutter pub add get_it flutter_bloc equatable go_router dio freezed_annotation json_annotation drift talker talker_flutter
 flutter pub add --dev flutter_lints build_runner freezed json_serializable drift_dev mocktail
-# Riverpod variant (projects that declare flutter_riverpod):
+# Riverpod variant (projects that declare flutter_riverpod), no get_it:
 # flutter pub add flutter_riverpod riverpod_annotation
 # flutter pub add --dev riverpod_generator
 ```
 
-```yaml
-# pubspec.yaml (excerpt)
-flutter:
-  uses-material-design: true
-  assets:
-    - assets/images/
-    - assets/config/
-  fonts:
-    - family: Inter
-      fonts:
-        - asset: assets/fonts/Inter-Regular.ttf
-        - asset: assets/fonts/Inter-Bold.ttf
-          weight: 700
-```
+### 2. Register the object graph in get_it
 
-### 2. DI via get_it (the default)
-
-- For runtime DI wiring — registrations, constructor injection, test resets — see `flutter-di`. This section keeps the build-side contract.
-- **Everything with a lifecycle is registered once in get_it**: `Dio`, `AppDatabase`, repositories, `Talker`, `GoRouter`, `FirebaseMessaging`.
-- Call `setupLocator()` at the top of `main()` before `runApp()`, so the first frame can resolve its dependencies. For tests, `getIt.reset()` and register fakes.
-- Lazy singletons live for the app lifetime; use `registerFactory` for per-scope instances.
+Create one `setupLocator()` (typically `lib/di/locator.dart`) and call it in `main()` before `runApp()`, so the first frame can resolve its dependencies. Everything with a lifecycle (`Dio`, `AppDatabase`, repositories, `Talker`) is registered once instead of living in a module-scope `final` or `static` field.
 
 ```dart
 // lib/di/locator.dart
 final locator = GetIt.instance;
 
 void setupLocator() {
-  locator.registerLazySingleton<AppDatabase>(() => AppDatabase(_openConnection()));
   locator.registerLazySingleton<Talker>(() => TalkerFlutter.init());
-  // ... other registrations
+  locator.registerLazySingleton<Dio>(() => buildDio(locator<Talker>()));
+  locator.registerLazySingleton<AppDatabase>(() => AppDatabase(_openConnection()));
+  locator.registerLazySingleton<OrderRepository>(
+    () => OrderRepository(api: locator<Dio>(), db: locator<AppDatabase>()),
+  );
+  locator.registerFactory<Session>(() => Session());
+}
+
+// lib/main.dart
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  setupLocator();
+  runApp(const App());
 }
 ```
 
-- If you see `final repo = MyRepository()` outside a registration, it has escaped DI; move it.
-- **BLoC wiring**: the pack default uses `flutter_bloc`, exposing each `Bloc` via `MultiBlocProvider` at the root and `RepositoryProvider` for repositories. The dependency rules below still apply.
-- **Riverpod variant**: projects that declared `flutter_riverpod` author providers with `riverpod_generator` (`@riverpod`) next to the class they expose and swap with `ProviderScope(overrides: [...])` in tests; keep each feature subtree on one of the two DI seams.
+- `registerLazySingleton` — one instance, created on first access. Default; keeps startup fast.
+- `registerSingleton` — created immediately; only for objects that must exist before anything resolves them.
+- `registerFactory` — a fresh instance per resolve, for short-lived stateful objects.
+- Expose blocs with `BlocProvider`/`MultiBlocProvider` and repositories with `RepositoryProvider`, constructed from the locator at the composition root.
 
-### 3. Flavors and environments with `--dart-define`
+### 3. Prefer constructor injection over service location
 
-- Keep a **single** `lib/main.dart` that reads `--dart-define` keys (`API_BASE`, `SENTRY_DSN`, `FLAVOR_NAME`). Spin up per-flavor bootstrap shims only when Firebase/native config differs (`main_dev.dart`, `main_prod.dart`).
-- Provide sane defaults so `flutter run` works without flags: `const String.fromEnvironment('API_BASE', defaultValue: 'https://api.dev.example.com')`.
+A class that calls `GetIt.instance<Foo>()` internally cannot be built in a test without the full graph. Take dependencies through the constructor; keep `GetIt.instance` at the composition root and at widget boundaries.
+
+```dart
+// GOOD — dependencies are explicit; tests construct it directly.
+class CheckoutService {
+  CheckoutService({required this.api, required this.analytics});
+  final ApiClient api;
+  final AnalyticsService analytics;
+}
+
+// BAD — hidden dependency.
+class CheckoutService {
+  Future<void> placeOrder(Order order) =>
+      GetIt.instance<ApiClient>().post('/orders', order);
+}
+```
+
+Widgets receive a resolved dependency through their constructor or `context.read<T>()`; never call `GetIt.instance` inside `build`.
+
+### 4. Reset the graph in tests
+
+Constructor-injected classes need no locator in tests: `CheckoutService(api: fakeApi, analytics: noop)`. When a test boots code that resolves from the locator, start from a clean graph:
+
+```dart
+setUp(() async {
+  await locator.reset();
+  locator.registerLazySingleton<ApiClient>(() => FakeApiClient());
+});
+```
+
+Use `pushNewScope()`/`popScope()` instead of `reset()` when a shared base set must survive.
+
+### 5. Environments with `--dart-define`
+
+- Keep a **single** `lib/main.dart` that reads `--dart-define` keys. Add per-flavor entry points (`main_dev.dart`, `main_prod.dart`) only when native config differs per flavor (Firebase options, bundle IDs, icons); reuse what the project already has.
+- Give non-secret keys a dev default so `flutter run` works without flags.
 
 ```dart
 // lib/config/env.dart
-class Env {
-  const Env._();
+abstract final class Env {
   static const flavor = String.fromEnvironment('FLAVOR', defaultValue: 'dev');
   static const apiBase = String.fromEnvironment('API_BASE',
       defaultValue: 'https://api.dev.example.com');
-  static const sentryDsn = String.fromEnvironment('SENTRY_DSN',
-      defaultValue: '');
   static bool get isProd => flavor == 'prod';
 }
 ```
 
-- Run with: `flutter run --dart-define=FLAVOR=dev --dart-define=API_BASE=https://api.dev.example.com`
-- Or via flavor shims (Android): `flutter build apk --flavor dev -t lib/main_dev.dart`
+- Run: `flutter run --dart-define=FLAVOR=dev`, or `--dart-define-from-file=config/dev.json` for many keys.
+- Native flavors: `flutter build apk --flavor dev -t lib/main_dev.dart`.
 
-### 4. Build modes
+### 6. Build modes
 
-- **debug**: assertions on, DevTools attached, JIT. Used for development and most CI test runs.
-- **profile**: assertions off, AOT, DevTools can still connect. The only mode that gives accurate performance numbers — run Macrobenchmark-style measurements here, not in release.
-- **release**: assertions off, AOT, debugging and DevTools disabled. Use for ship builds, App Store / Play Store uploads.
-- Codegen-generated files (`*.g.dart`, `*.freezed.dart`, `*.gr.dart`) must be present before any release build. CI runs `dart run build_runner build` before `flutter build`.
+- **debug** — assertions on, JIT; development and most test runs.
+- **profile** — AOT with DevTools attached; the only mode with representative performance numbers.
+- **release** — AOT, no debugging; store builds.
 
-### 5. Code generation with `build_runner`
+### 7. Code generation with `build_runner`
 
-- One `build.yaml` at the repo root to configure generators globally.
-- Generate once: `dart run build_runner build`.
-- Watch during development: `dart run build_runner watch`.
-- Current `build_runner` deletes conflicting outputs on its own; a project held on an older one still needs `--delete-conflicting-outputs`.
-- Commit the generated files unless the project policy forbids it. CI without committed codegen breaks on every clean checkout.
+- Configure generators once in a root `build.yaml`.
+- `dart run build_runner build` once; `dart run build_runner watch` during development. Projects on an older `build_runner` still need `--delete-conflicting-outputs`.
+- Commit generated files (`*.g.dart`, `*.freezed.dart`) unless project policy forbids it; otherwise every clean checkout must run codegen before `analyze`, `test` and `build`.
 
-```yaml
-# build.yaml
-targets:
-  $default:
-    builders:
-      json_serializable:
-        options:
-          field_rename: snake
-          explicit_to_json: true
-```
+### 8. Asset bundling
 
-### 6. Asset bundling
-
-- Reference assets from `pubspec.yaml` `flutter.assets:`. Group by domain (`assets/images/`, `assets/icons/`, `assets/config/`) — avoid one flat `assets/` directory with hundreds of files.
-- Use `rootBundle.loadString` or `flutter_svg` for SVGs; keep `Image.asset` paths static rather than building them from network-loaded config, since only declared assets are bundled.
-- For large binary assets (video, audio), declare them in `flutter.assets:` — Flutter's tree-shaker otherwise strips them.
-
-### 7. CI/CD with GitHub Actions
-
-- A Flutter CI workflow: checkout, set up JDK (Android), set up Flutter, cache `~/.pub-cache`, run `flutter pub get`, `dart run build_runner build`, `flutter analyze`, `flutter test`, then platform builds.
-
-```yaml
-# .github/workflows/flutter.yml
-name: Flutter CI
-on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-      - run: flutter pub get
-      - run: dart run build_runner build
-      - run: flutter analyze
-      - run: flutter test --coverage
-      - run: flutter build apk --release --flavor prod -t lib/main_prod.dart
-```
-
-- For App Store / Play Store distribution, use `fastlane` (iOS) and the official Google Play publisher action (Android) — not raw `flutter build` + manual upload.
+- Declare assets under `flutter.assets:` grouped by domain (`assets/images/`, `assets/config/`). Only declared files and directories are bundled; subdirectories need their own entry.
+- Keep `Image.asset` paths static; an asset path built at runtime from remote config fails when that file was never declared.
 
 ## Red Flags
 
-- Hardcoded `Dio()`, `AppDatabase`, `Talker`, `GoRouter`, or `Repository` instances at module scope.
-- `dependency_overrides` in `pubspec.yaml` to silence a real version conflict.
-- Test-only or codegen-only packages in `dependencies:` instead of `dev_dependencies:`.
-- Secrets (API keys, signing material, Sentry DSN) baked in via `--dart-define` to a release build. The values are compiled into the binary and recoverable from a release APK/IPA; fetch sensitive values from a backend or keep them in `flutter_secure_storage`.
-- Missing `build_runner` step in CI on a clean checkout.
-- `.dart_tool/` or `build/` committed to git (should be ignored).
-- `flutter run` works but `flutter build apk --release` fails (forgot a codegen step or asset).
-- A flavor that silently falls back to a "prod" base URL because the `--dart-define` was never passed.
+- `Dio()`, `AppDatabase()`, `Talker()` or a repository instantiated at module scope or inside a widget.
+- `GetIt.instance` inside class bodies, `build` methods or Riverpod provider bodies.
+- `setupLocator()` called after `runApp()`, or registrations that resolve a dependency registered later with `registerSingleton`.
+- get_it added to a Riverpod project, or one dependency registered in both containers.
+- Tests that share a locator without `reset()`/`pushNewScope()` — order-dependent failures.
+- Test-only or codegen-only packages in `dependencies:`.
+- Secrets passed via `--dart-define` to a release build; the values are recoverable from the APK/IPA. Fetch them from a backend.
+- A flavor that silently falls back to a prod base URL because a `--dart-define` was not passed.
 
 ## Verification
 
-- [ ] `flutter pub get` succeeds with no version-solving conflicts.
-- [ ] `dart run build_runner build` exits cleanly.
-- [ ] `flutter analyze` reports zero warnings.
-- [ ] `flutter test` passes.
-- [ ] `flutter build apk --release --flavor prod -t lib/main_prod.dart` and `flutter build ios --release --flavor prod -t lib/main_prod.dart` both succeed.
-- [ ] No `Dio()` / `AppDatabase()` / `Talker()` instantiated at module scope.
-- [ ] `setupLocator()` runs before `runApp(...)`; `Bloc.observer` is registered. (Riverpod variant: `ProviderScope` wraps the root and `ProviderScope(overrides: [...])` the test root.)
-- [ ] No `dependency_overrides` in `pubspec.yaml` (unless documented in `## Open Questions` and tracked).
-- [ ] CI workflow runs codegen + analyze + test + build, with a cached `~/.pub-cache`.
+- [ ] `flutter pub get` resolves with no conflicts; `dart run build_runner build` exits cleanly when codegen is used.
+- [ ] `setupLocator()` runs before `runApp()`; no service is instantiated outside a registration (BLoC projects). Riverpod projects: `ProviderScope` wraps the root and tests use `ProviderScope(overrides: [...])`.
+- [ ] Constructor-injected classes are tested without a locator; locator-dependent tests reset the graph in `setUp`.
+- [ ] `flutter analyze` and `flutter test` pass.
+- [ ] A release build succeeds for each flavor and target the SPEC's `Build:` command declares.
+- [ ] No `dependency_overrides` without a documented reason.
