@@ -1,6 +1,6 @@
 ---
 name: flutter-data-persistence
-description: Handles local persistence in Flutter Dart 3+ projects. Use when choosing between drift, hive, shared_preferences, and sqflite for on-device storage, defining drift tables and typed queries, wiring drift_dev/build_runner codegen, adding drift migrations (schemaVersion, MigrationStrategy, stepByStep), consuming reactive query streams (watch()), opening hive boxes with TypeAdapters, or reading/writing shared_preferences settings. Persistence only — networking lives in flutter-data-networking.
+description: Handles local storage in Flutter. Use when choosing drift, hive, shared_preferences or sqflite, defining drift tables and queries, adding migrations (schemaVersion, MigrationStrategy, stepByStep), watch() streams, hive TypeAdapters or settings keys.
 version: 1.0.0
 platform: flutter
 depends-on: [flutter-data-networking, flutter-di-and-build, flutter-error-handling, flutter-state-bloc, flutter-state-riverpod, flutter-testing-and-benchmark, flutter-ui, security-and-hardening]

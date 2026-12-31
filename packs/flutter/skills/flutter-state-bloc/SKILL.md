@@ -1,41 +1,30 @@
 ---
 name: flutter-state-bloc
-description: "Implements Bloc 9.x / Cubit event-driven state management in Flutter Dart 3+ projects. Use when a project declares bloc, when writing Bloc<Event,State>/Cubit classes, BlocProvider/BlocListener/BlocBuilder wiring, bloc_test unit tests, or audit-trail/event-logging state flows. Not for Riverpod projects (flutter-state-riverpod), legacy ChangeNotifier apps (flutter-state-provider), or simple local widget state."
+description: "Cubit/Bloc state management with flutter_bloc 9.x: events, states, BlocProvider/BlocBuilder/BlocListener, BlocObserver, bloc_concurrency, bloc_test, hydrated_bloc. Use when writing a Cubit or Bloc, wiring BlocProvider, or testing with blocTest."
 version: 1.0.0
 platform: flutter
-depends-on: [flutter-data-and-concurrency, flutter-state-provider, flutter-state-riverpod, flutter-testing-and-benchmark, flutter-ui]
+depends-on: [flutter-state-provider, flutter-state-riverpod, flutter-ui]
 ---
 
-# Flutter State Management with Bloc (bloc 9.x, flutter_bloc 9.x)
+# Flutter State Management with Bloc / Cubit
 
 ## Overview
 
-Bloc is the enterprise standard for event-driven state management. Every user intent becomes an **event**, every event produces a **deterministic state transition**, and every transition flows through one observable pipeline. That pipeline buys the three properties teams adopt Bloc for: predictable transitions (`state` changes only inside an `on<Event>` handler), a complete audit trail (`BlocObserver` sees every event, change, and error), and replayable, time-travel debugging (any state reconstructs from the event log).
+Bloc/Cubit is this pack's default state layer. Every user intent becomes an **event**, every event produces a **deterministic state transition**, and every transition flows through one observable pipeline. That pipeline buys the three properties teams adopt Bloc for: predictable transitions (`state` changes only inside an `on<Event>` handler), a complete audit trail (`BlocObserver` sees every event, change, and error), and replayable, time-travel debugging (any state reconstructs from the event log).
 
-For this pack, **default to `Cubit`** — the simple member of the bloc family. `Cubit<State>` exposes plain methods that call `emit(...)` — use it when the intent is obvious from the method name. `Bloc<Event, State>` routes typed events through handlers — use it for concurrency control, an event log, or several inputs converging on one state machine.
+**Default to `Cubit`** — the simple member of the bloc family. `Cubit<State>` exposes plain methods that call `emit(...)` — use it when the intent is obvious from the method name. `Bloc<Event, State>` routes typed events through handlers — use it for concurrency control, an event log, or several inputs converging on one state machine.
 
 ## When to Use
 
-- Use when `pubspec.yaml` declares `flutter_bloc` / `bloc` — the project already chose this pattern; do not add a second state-management library beside it.
+- Use when `pubspec.yaml` declares `flutter_bloc` / `bloc` — the project already chose this pattern; do not add a second state-management library beside it. Riverpod projects use `flutter-state-riverpod` instead.
 - Use when writing `Bloc<Event, State>` / `Cubit<State>` classes and their Equatable state/event families.
 - Use when wiring `BlocProvider`, `MultiBlocProvider`, `RepositoryProvider`, `BlocBuilder`, `BlocListener`, or `BlocConsumer`.
 - Use when the feature needs an audit trail — payments, compliance, multi-step wizards — where "which event produced this state" must be answerable after the fact.
 - Use when writing `bloc_test` suites or a global `BlocObserver`.
-- Do not use for Riverpod projects — see the `flutter-state-riverpod` skill.
-- Do not use for legacy `ChangeNotifier` codebases — see the `flutter-state-provider` skill.
+- Do not use for projects that declare `flutter_riverpod` — see the `flutter-state-riverpod` skill.
+- Do not use for legacy `ChangeNotifier` maintenance or migration — see the `flutter-state-provider` skill.
 - Do not use for ephemeral widget-local state (animation controllers, focus nodes, text controllers) — that is `StatefulWidget` territory in the `flutter-ui` skill.
-- Do not reach for Bloc on a screen with one boolean toggle; see the Comparison below.
-
-## Comparison
-
-| Concern | Riverpod | Bloc |
-|---|---|---|
-| Mental model | reactive providers, dependency graph | event → handler → state machine |
-| Boilerplate | low (codegen) | higher (event + state families) |
-| Audit trail | manual instrumentation | built in via `BlocObserver` |
-| Best fit | small teams, fast iteration | regulated / event-sourced / complex domains |
-
-Bloc/Cubit is the default for this pack — start with `Cubit` and promote to `Bloc<Event, State>` only when you need an event log, concurrency transformers, or several inputs converging on one state machine. Riverpod remains the documented alternative (see `flutter-state-riverpod`). Pick exactly one per project; do not mix `ConsumerWidget` with `BlocProvider` in the same subtree.
+- Do not reach for Bloc on a screen with one boolean toggle; local widget state is enough.
 
 ## Core Process
 
@@ -49,7 +38,7 @@ Bloc/Cubit is the default for this pack — start with `Cubit` and promote to `B
 | Needs debounce / throttle / drop / restart per event | `Bloc` + `bloc_concurrency` |
 | Audit requirement — the event log itself is a deliverable | `Bloc` |
 
-Start with `Cubit`; promotion is mechanical — methods become events, bodies become `on<Event>` handlers.
+Start with `Cubit`; promote to `Bloc` only when a row above applies. Promotion is mechanical — methods become events, bodies become `on<Event>` handlers.
 
 ### 2. State and event classes with Equatable
 
@@ -91,7 +80,7 @@ final class TaskFilterChanged extends TaskListEvent {
 }
 ```
 
-Handlers register in the constructor, and `emit` is only ever called with the `Emitter` that handler received. `transformer` sets per-event concurrency — `restartable`, `droppable`, `sequential`, or `concurrent` from `bloc_concurrency`.
+Handlers register in the constructor, and `emit` is only ever called with the `Emitter` that handler received. `transformer` sets per-event concurrency — `restartable`, `droppable`, `sequential`, or `concurrent` from `bloc_concurrency`; without one, handlers run concurrently. To forward a stream into state, use `await emit.forEach(stream, onData: ...)` or `emit.onEach`, which cancel with the handler.
 
 ```dart
 class TaskListBloc extends Bloc<TaskListEvent, TaskListState> {
@@ -125,7 +114,7 @@ class TaskListBloc extends Bloc<TaskListEvent, TaskListState> {
 
 ```dart
 BlocProvider<TaskListBloc>(
-  create: (context) => TaskListBloc(context.read<TaskRepository>())
+  create: (context) => TaskListBloc(getIt<TaskRepository>())
     ..add(const TaskListRequested()),
   child: BlocBuilder<TaskListBloc, TaskListState>(
     builder: (context, state) => switch (state) {
@@ -142,29 +131,24 @@ BlocProvider<TaskListBloc>(
 );
 ```
 
-### 4. MultiBlocProvider and RepositoryProvider composition
+### 4. Providing blocs and dependencies
 
-Provide repositories **above** the blocs that consume them so a bloc resolves its dependencies via `context.read<T>()` inside `create:`. Flatten nesting with `MultiRepositoryProvider` / `MultiBlocProvider`. Repository construction itself belongs to the `flutter-data-and-concurrency` skill.
+Blocs take their collaborators through the constructor. In this pack's BLoC projects the repositories come from get_it, resolved in `create:`; registration and scoping live in `flutter-di-and-build`. Flatten nesting with `MultiBlocProvider`.
 
 ```dart
-MultiRepositoryProvider(
+MultiBlocProvider(
   providers: [
-    RepositoryProvider<AuthRepository>(create: (_) => AuthRepositoryImpl(api)),
+    BlocProvider<AuthBloc>(
+      create: (_) => AuthBloc(getIt<AuthRepository>())..add(const AuthStarted()),
+      lazy: false, // auth must run before the first frame
+    ),
+    BlocProvider<ThemeCubit>(create: (_) => ThemeCubit()),
   ],
-  child: MultiBlocProvider(
-    providers: [
-      BlocProvider<AuthBloc>(
-        create: (c) => AuthBloc(c.read<AuthRepository>())..add(const AuthStarted()),
-        lazy: false, // auth must run before the first frame
-      ),
-      BlocProvider<ThemeCubit>(create: (_) => ThemeCubit()),
-    ],
-    child: const App(),
-  ),
+  child: const App(),
 );
 ```
 
-Only genuinely app-wide blocs (auth, connectivity, theme) belong at the root; feature blocs stay inside their route's `BlocProvider`. Hoisting everything to the root leaks memory and keeps stale state alive across navigation.
+Only genuinely app-wide blocs (auth, connectivity, theme) belong at the root; feature blocs stay inside their route's `BlocProvider`. Hoisting everything to the root keeps stale state alive across navigation.
 
 ### 5. Side effects and the audit trail: BlocListener + BlocObserver
 
@@ -183,7 +167,7 @@ BlocListener<AuthBloc, AuthState>(
 );
 ```
 
-`BlocObserver` is the audit trail — one class, registered once, that sees every bloc in the app. Override `onEvent` for inbound events, `onTransition` for event→state pairs, `onError` for the crash reporter.
+`BlocObserver` is the audit trail — one class, registered once, that sees every bloc in the app. Override `onEvent` (Bloc only) for inbound events, `onTransition` (Bloc only) for event→state pairs, `onChange` for state changes of any Bloc or Cubit, and `onError` for the crash reporter.
 
 ```dart
 class AppBlocObserver extends BlocObserver {
@@ -205,10 +189,9 @@ void main() {
 }
 ```
 
-The pack default wires `talker_bloc_logger`'s `TalkerBlocObserver` so every event/transition/error flows into Talker; add a custom observer when you must forward `onError` to Crashlytics without secrets:
+The pack default is `talker_bloc_logger`'s `TalkerBlocObserver`, so every event, transition, and error flows into Talker. Use a custom observer when you must also forward `onError` to a crash reporter:
 
 ```dart
-// pack default: audit trail through Talker (package:talker_bloc_logger/talker_bloc_logger.dart)
 Bloc.observer = TalkerBlocObserver(talker: talker); // register before runApp
 ```
 
@@ -239,11 +222,11 @@ void main() {
 }
 ```
 
-Every branch of every handler gets one `blocTest`. Widget tests then verify only the wiring — that a tap dispatches the right event — not the transition logic. Broader suite structure lives in the `flutter-testing-and-benchmark` skill.
+Every branch of every handler gets one `blocTest`. Widget tests verify only the wiring (a tap dispatches the right event); use `MockBloc` / `MockCubit` from `bloc_test` there. Suite structure and the widget-test harness live in `flutter-testing-and-benchmark`.
 
 ### 7. Persistence with hydrated_bloc (optional)
 
-For state that must survive a cold start (theme, onboarding progress, cached filters), extend `HydratedCubit` / `HydratedBloc`, implement `fromJson` / `toJson`, and initialize `HydratedBloc.storage` before `runApp`. Hydrate only small, non-sensitive, schema-stable state — auth tokens go to secure storage, because `hydrated_bloc` storage is not meant for secrets. Return `null` from `fromJson` on any parse failure so a corrupt payload falls back to the initial state rather than crashing at startup.
+For state that must survive a cold start (theme, onboarding progress, cached filters), extend `HydratedCubit` / `HydratedBloc`, implement `fromJson` / `toJson`, and set `HydratedBloc.storage = await HydratedStorage.build(storageDirectory: ...)` after `WidgetsFlutterBinding.ensureInitialized()` and before `runApp`. Hydrate only small, non-sensitive, schema-stable state — auth tokens go to secure storage, because `hydrated_bloc` storage is not meant for secrets. Return `null` from `fromJson` when the payload cannot be parsed so the initial state is used.
 
 ## Red Flags
 
@@ -251,13 +234,13 @@ For state that must survive a cold start (theme, onboarding progress, cached fil
 - `emit(...)` called outside an `on<Event>` handler or Cubit method — an `Emitter` captured in a closure and used after the handler completes throws.
 - Events or states without `Equatable` (or equivalent `==`/`hashCode`) — duplicate emits become rebuild storms.
 - `BlocProvider(create: ...)` inside a `build()` that reruns — every rebuild constructs and drops a bloc, losing state and leaking subscriptions.
-- `context.read<T>()` during `build()` to derive UI, or `context.watch<T>()` inside a callback — stale snapshots or wrong subscriptions.
+- `context.read<T>()` during `build()` to derive UI, or `context.watch<T>()` outside `build()` — stale snapshots or an assertion error.
 - Navigation, snackbars, or dialogs triggered from `BlocBuilder.builder` — builders run repeatedly and will double-push routes.
 - A single god-bloc holding unrelated features' state, or every bloc hoisted to the app root.
 - Business logic left in the widget while the bloc merely forwards values.
-- Reaching for Bloc on a screen with one boolean toggle where local widget state or Riverpod would do.
+- Reaching for Bloc on a screen with one boolean toggle where local widget state would do.
 - `await` on a repository call with no `try`/`catch` or `on` clause, letting an exception escape into `onError` as an unhandled crash.
-- Mixing `ConsumerWidget` and `BlocProvider` in the same subtree, or adding a second state-management library to an existing project.
+- Adding a second state-management library to a project that already declares `flutter_bloc`.
 
 ## Verification
 
@@ -267,6 +250,6 @@ For state that must survive a cold start (theme, onboarding progress, cached fil
 - [ ] `BlocProvider` scope matches bloc lifetime: feature blocs under their route, app-wide blocs at the root, none created inside a rebuilding `build()`.
 - [ ] Side effects (navigation, snackbars, dialogs, analytics) live in `BlocListener` / `BlocConsumer.listener`, never in a `builder`.
 - [ ] `context.read` only in callbacks / `initState` / `create:`; `context.watch` or `context.select` only inside `build()`, with `buildWhen` / `listenWhen` wherever a widget needs only a subset of the state.
-- [ ] A global `BlocObserver` is registered and forwards `onError` to the crash reporter without logging secrets.
+- [ ] A global `BlocObserver` (`TalkerBlocObserver` by default) is registered before `runApp` and logs no secrets.
 - [ ] Repository collaborators are mocked with `mocktail`; no test touches the network.
 - [ ] `dart format`, `flutter analyze`, and `flutter test` are all clean.

@@ -1,6 +1,6 @@
 ---
 name: flutter-project-structure
-description: Structures Flutter projects and features with the 2026-standard feature-first layout and the official MVVM UI/Data layer split. Use when creating a new Flutter project or organizing an existing one, deciding where a file belongs (lib/features/<feature>/{data,domain,presentation} vs lib/core vs lib/shared vs lib/app), enforcing layer boundaries and import rules, or choosing between single-package and melos/workspaces monorepos.
+description: Structures Flutter projects with a feature-first layout and the UI/Data layer split. Use when creating or reorganizing a project, deciding where a file belongs (features, core, shared, app), enforcing import boundaries, or choosing a monorepo.
 version: 1.0.0
 platform: flutter
 depends-on: [flutter-state-bloc, flutter-testing-and-benchmark]

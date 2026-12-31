@@ -1,6 +1,6 @@
 ---
 name: flutter-data-networking
-description: Handles HTTP networking in Flutter Dart 3+ projects. Use when making dio HTTP requests, configuring a Dio instance (BaseOptions, interceptors for auth/logging/error, timeouts), building type-safe API clients with retrofit (@RestApi, @GET/@POST), generating immutable DTOs with freezed + json_serializable, streaming downloads/uploads, or cancelling in-flight requests. Networking-only — persistence lives in flutter-data-and-concurrency.
+description: Handles HTTP in Flutter with dio. Use when configuring Dio (BaseOptions, interceptors, timeouts), writing retrofit @RestApi clients, freezed/json_serializable DTOs, streaming uploads/downloads, or CancelToken cancellation.
 version: 1.0.0
 platform: flutter
 depends-on: [flutter-data-and-concurrency, flutter-di-and-build, flutter-error-handling, flutter-ui]

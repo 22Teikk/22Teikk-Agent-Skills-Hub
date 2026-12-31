@@ -1,6 +1,6 @@
 ---
 name: flutter-data-and-concurrency
-description: Handles Dart/Flutter async and concurrency in Flutter Dart 3+ projects. Use when writing Future/async-await pipelines, Streams and StreamControllers, isolates (Isolate.run, Isolate.spawn, compute), handling errors in async contexts, or consuming FutureBuilder/StreamBuilder. This is the data-layer entry point — repositories expose Future/Stream APIs; deep networking lives in flutter-data-networking and local persistence in flutter-data-persistence.
+description: Handles Dart async and concurrency in Flutter. Use when writing Future/Stream pipelines, StreamControllers, isolates (Isolate.run, compute), async errors, FutureBuilder/StreamBuilder, repository APIs, or money/migration guardrails.
 version: 1.0.0
 platform: flutter
 depends-on: [flutter-data-networking, flutter-data-persistence, flutter-error-handling, flutter-state-bloc, flutter-state-riverpod, flutter-ui]

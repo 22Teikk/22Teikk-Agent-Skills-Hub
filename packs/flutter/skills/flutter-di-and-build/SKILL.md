@@ -1,6 +1,6 @@
 ---
 name: flutter-di-and-build
-description: Configures Flutter dependency injection and build environments. Use when registering services with get_it (registerSingleton/registerLazySingleton/registerFactory, setupLocator, constructor injection, test resets), editing pubspec.yaml, configuring --dart-define or --flavor environments, wiring build_runner codegen, or bundling assets. Riverpod projects use providers as their DI seam (flutter-state-riverpod). For CI use `deterministic-checks-setup` (`/teikk-ci`).
+description: Configures Flutter DI and build setup. Use when registering get_it services (setupLocator, constructor injection, test resets), editing pubspec.yaml, setting --dart-define/--flavor environments, build_runner codegen or assets. CI is /teikk-ci.
 version: 1.0.0
 platform: flutter
 depends-on: [flutter-state-riverpod]

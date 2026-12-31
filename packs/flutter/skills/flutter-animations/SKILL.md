@@ -1,6 +1,6 @@
 ---
 name: flutter-animations
-description: "Use when writing or reviewing Flutter motion in the UI: choosing between implicit widget animations (AnimatedContainer, AnimatedOpacity, AnimatedSwitcher, TweenAnimationBuilder), explicit AnimationController + Tween/AnimatedBuilder, Hero shared-element transitions, staggered Interval sequences, AnimatedList insert/remove, spring curves, and physics-based motion. Do not use for route/navigation transitions (see flutter-navigation) or for theming decisions (see flutter-theming)."
+description: "Builds Flutter UI motion. Use when choosing implicit animations (AnimatedContainer, AnimatedSwitcher, TweenAnimationBuilder) vs AnimationController + Tween, Hero, staggered Interval, AnimatedList or spring/physics motion. Not for route transitions."
 version: 1.0.0
 platform: flutter
 depends-on: [flutter-testing-and-benchmark, flutter-theming]
