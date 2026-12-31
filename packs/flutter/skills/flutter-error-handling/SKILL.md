@@ -1,6 +1,6 @@
 ---
 name: flutter-error-handling
-description: Handles errors in Flutter apps. Use when wiring global error handlers (FlutterError.onError, PlatformDispatcher.onError), designing Result types with sealed classes, or deciding try/catch vs Result for repository and domain layers.
+description: Handles errors in Flutter apps. Use when wiring FlutterError.onError and PlatformDispatcher.onError, designing sealed Result types, or choosing try/catch vs Result in repositories and domain code.
 version: 1.0.0
 platform: flutter
 depends-on:

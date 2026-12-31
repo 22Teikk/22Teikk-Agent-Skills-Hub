@@ -36,7 +36,7 @@ Before applying checks, read `.teikk/spec/PROJECT.yaml`, the SPEC and `.teikk/sp
 
 ## Scorecard Format
 
-| Area | Metric | Target | Actual | Verdict |
+| Area | Metric | Example target | Actual | Verdict |
 |------|--------|--------|--------|---------|
 | App Startup | Cold start to first frame | ≤ 2.0s (profile) |  | [PASS / FAIL / INCONCLUSIVE] |
 | Frame Rendering | Jank (missed frames in target flow) | < 5% |  | [PASS / FAIL / INCONCLUSIVE] |
@@ -46,7 +46,7 @@ Before applying checks, read `.teikk/spec/PROJECT.yaml`, the SPEC and `.teikk/sp
 ## Rules
 1. Base recommendations on the project stack identified under Review Scope.
 2. Only Profile or Release-mode measurements (DevTools timeline, `flutter run --profile`, integration_test `watchPerformance`/`traceAction`) count as real numbers; debug mode adds assertion and JIT overhead.
-3. A valid profile or release trace is sufficient. Record device or class, OS, build mode, flow and available baseline; use project targets. Insufficient data is `INCONCLUSIVE`; static analysis indicates only `potential impact`.
+3. A valid profile or release trace is sufficient. Record device or class, OS, build mode, flow and available baseline. Targets are project-specific; the scorecard values are examples, not universal acceptance thresholds. Insufficient data is `INCONCLUSIVE`; static analysis indicates only `potential impact`.
 4. Isolate one variable per measurement: change a single knob between runs so a difference can be attributed to it.
 5. Tag static-analysis findings as `potential impact` when direct profiling trace data is not available.
 6. Every finding must include a specific, actionable code-level or configuration-level recommendation.

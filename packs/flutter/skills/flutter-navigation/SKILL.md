@@ -1,6 +1,6 @@
 ---
 name: flutter-navigation
-description: "Implements type-safe navigation in Flutter apps with go_router 17.x. Use when defining GoRoute/StatefulShellRoute structures, context.go/context.push navigation, redirect/auth gating, deep links, state restoration, go_router_builder typed routes, or path/query parameter handling. Not for widget-level composition (flutter-ui) or Navigator.push-only micro apps."
+description: Implements Flutter navigation with go_router. Use when defining GoRoute or StatefulShellRoute trees, choosing go vs push, redirect/auth gating, deep links, state restoration, go_router_builder typed routes or path/query parameters.
 version: 1.0.0
 platform: flutter
 depends-on: [flutter-state-bloc, flutter-state-riverpod, flutter-testing-and-benchmark]

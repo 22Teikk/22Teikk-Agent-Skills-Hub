@@ -1,6 +1,6 @@
 ---
 name: flutter-ui
-description: Builds Flutter user interfaces using Dart 3+ and Flutter 3+. Use when creating or modifying widget trees, StatelessWidget/StatefulWidget composition, layouts (Row/Column/Stack/ListView), Material widgets, BuildContext lifetime rules, list and image performance, or KeepAlive tab state. State management, navigation, theming, animation, and localization are handled by dedicated sibling skills — this skill routes to them.
+description: Builds Flutter widget UIs. Use when composing widget trees, choosing StatelessWidget vs StatefulWidget, layouts (Row/Column/Stack/ListView), Material widgets, BuildContext lifetime, accessibility semantics, list/image performance or KeepAlive tabs.
 version: 1.0.0
 platform: flutter
 depends-on: [flutter-animations, flutter-localization, flutter-navigation, flutter-state-bloc, flutter-state-provider, flutter-state-riverpod, flutter-theming]

@@ -1,34 +1,31 @@
 ---
 name: flutter-state-provider
-description: Maintains and migrates legacy Flutter apps built on the Provider 6.x package (ChangeNotifier-based, maintenance-mode). Use when a project already declares provider ^6.x and you must change a screen that reads ChangeNotifierProvider, context.watch/context.read, MultiProvider, ProxyProvider, or Consumer, or when planning a Provider → Riverpod migration OUT. Not for introducing Provider into a new project (use the flutter-state-riverpod skill) or for event-driven apps (use the flutter-state-bloc skill).
+description: Maintain legacy Flutter apps on Provider 6.x and migrate them to Cubit. Use when a project declares provider and you touch ChangeNotifierProvider, context.watch/read/select, Consumer, MultiProvider or ProxyProvider, or plan a move off Provider.
 version: 1.0.0
 platform: flutter
-depends-on: [flutter-state-bloc, flutter-ui]
+depends-on: [flutter-state-riverpod]
 ---
 
 # Flutter State Management — Provider 6.x (Legacy Maintenance)
 
 ## Overview
 
-`provider` 6.x is the `InheritedWidget` wrapper that dominated Flutter state management from 2019 to roughly 2023. It is now in **maintenance mode**: the 6.1.x line is the final feature line, receiving compatibility and bugfix releases only, and its author steers new work to Riverpod. It is still stable and still ships in a large number of production apps, so there is no urgency to rip it out.
-
-Keep new features off Provider, since it receives no new features. New code belongs on BLoC (`flutter-state-bloc`, the pack default) or Riverpod (`flutter-state-riverpod`). This skill exists to (a) keep an existing Provider codebase correct and idiomatic while it is maintained, and (b) migrate it feature-by-feature to Riverpod without a big-bang rewrite. The migration section is not an appendix — it is half the value of this skill.
+`provider` is in maintenance mode: compatibility and bug fixes only. Existing apps keep working, so keep the code correct while you maintain it and move features off it when you touch them. New features never go on Provider; they go on `flutter-state-bloc` (pack default), or on `flutter-state-riverpod` only when the project already uses Riverpod.
 
 ## When to Use
 
-- Use when a project already declares `provider: ^6.x` in `pubspec.yaml` and you must change a screen that reads from it.
-- Use when debugging `ProviderNotFoundException`, rebuild storms, or missing-`notifyListeners` bugs in an existing tree.
-- Use when writing or fixing tests around an existing `ChangeNotifier`.
-- Use when planning or executing an incremental Provider → Riverpod migration (see the dedicated migration section below).
-- Do not use to introduce Provider into a project that does not already have it — use the `flutter-state-bloc` skill (default) or `flutter-state-riverpod`.
-- Do not use for event-driven / event-sourced state — that is the `flutter-state-bloc` skill's territory.
-- Do not use for widget-tree composition rules — those live in the `flutter-ui` skill.
+- A project already declares `provider` and you change a screen that reads from it.
+- Debugging `ProviderNotFoundException`, rebuild storms, or a UI that never updates after a model change.
+- Fixing or testing an existing `ChangeNotifier`.
+- Migrating a Provider feature to Cubit.
+- Do not use to introduce Provider into a project that lacks it.
+- Widget-tree composition belongs to `flutter-ui`.
 
 ## Core Process
 
-### 1. ChangeNotifier + ChangeNotifierProvider
+### 1. ChangeNotifier models
 
-A model extends `ChangeNotifier`, mutates private fields, then calls `notifyListeners()`. Expose immutable views (`UnmodifiableListView`, getters) so widgets cannot mutate behind the notifier's back.
+Mutate private fields, then call `notifyListeners()`. Expose unmodifiable views, never the mutable collection.
 
 ```dart
 class CartModel extends ChangeNotifier {
@@ -40,26 +37,18 @@ class CartModel extends ChangeNotifier {
 
   List<Item> get items => UnmodifiableListView(_items);
   bool get isLoading => _loading;
-  int get total => _items.fold(0, (sum, i) => sum + i.priceCents);
 
   Future<void> load() async {
     _loading = true;
-    notifyListeners();               // enter loading
-    _items
-      ..clear()
-      ..addAll(await _repository.fetch());
+    notifyListeners();
+    _items..clear()..addAll(await _repository.fetch());
     _loading = false;
-    notifyListeners();               // publish result; without this the UI stays on loading
-  }
-
-  void add(Item item) {
-    _items.add(item);
     notifyListeners();
   }
 }
 ```
 
-Register it above every widget that reads it — typically at the feature route root, not at `MaterialApp` unless it is genuinely app-scoped:
+Provide it at the feature route root, not at `MaterialApp`, unless it is truly app-scoped:
 
 ```dart
 ChangeNotifierProvider(
@@ -68,182 +57,97 @@ ChangeNotifierProvider(
 )
 ```
 
-Use `ChangeNotifierProvider.value` only for a notifier whose lifetime you own elsewhere (tests, an already-created instance). `create:` disposes the notifier for you; `.value` does not.
+`create:` disposes the notifier; `.value` does not. Use `.value` only for an instance owned elsewhere (tests, a pre-built object).
 
-### 2. Reading: `context.watch` / `context.read` / `context.select` / `Consumer`
+### 2. Reading and writing
 
-| API | Rebuilds on notify? | Where it is legal |
+| API | Rebuilds | Legal in |
 |---|---|---|
-| `context.watch<T>()` | yes, whole `build()` | inside `build()` only |
-| `context.read<T>()` | no | callbacks, `initState`, `create:` |
-| `context.select<T, R>(sel)` | yes, only when `R` changes | inside `build()` |
-| `Consumer<T>` | yes, only the builder subtree | inside `build()`, to narrow the rebuild |
+| `context.watch<T>()` | whole `build()` on any notify | `build()` only |
+| `context.select<T, R>(f)` | only when `R` changes | `build()` only |
+| `context.read<T>()` | never | callbacks, `initState`, `create:` |
+| `Consumer<T>` / `Selector<T, R>` | only the builder subtree | `build()` |
 
-The single most common Provider bug is `watch` in a callback:
+- Write through `read`: `onPressed: () => context.read<CartModel>().add(item)`. `watch` in a callback throws or subscribes the whole screen.
+- Prefer `select`, `Consumer` or `Selector` over one top-level `watch` on a large screen. `Consumer.child` is built once.
+- `provider` has no `ConsumerWidget`; that is Riverpod.
+- `Provider.of<T>(context)` listens by default; in callbacks pass `listen: false`, or use `context.read`.
 
-```dart
-// BAD: watch inside onPressed — throws at runtime, or subscribes the whole screen.
-onPressed: () => context.watch<CartModel>().add(item),
+### 3. MultiProvider and ProxyProvider
 
-// GOOD: read in callbacks — no subscription, no rebuild.
-onPressed: () => context.read<CartModel>().add(item),
-```
-
-Narrow rebuilds with `Consumer` (or `Selector`) instead of watching at the top of a large screen. The `child` argument is built once and passed through untouched:
-
-```dart
-Consumer<CartModel>(
-  builder: (context, cart, child) => Column(
-    children: [Text('${cart.total}'), if (child != null) child],
-  ),
-  child: const ExpensiveStaticFooter(),   // built once, never rebuilt
-)
-
-// Or rebuild on one field only:
-final total = context.select<CartModel, int>((c) => c.total);
-```
-
-Note: `provider` does not ship `ConsumerWidget` / `ConsumerStatefulWidget` — those are Riverpod's equivalents. The provider package's rebuild-scoping primitive is `Consumer<T>` (also usable as a base class: `class Foo extends Consumer<CartModel>`). Treat "use a `ConsumerWidget`" as a Riverpod instruction; the provider-side translation is `Consumer` / `Selector`, and the mapping is spelled out in the migration section.
-
-### 3. MultiProvider + ProxyProvider
-
-`MultiProvider` flattens nesting; order matters — a provider may only `read` providers declared **above** it.
+A provider can only read providers declared above it.
 
 ```dart
 MultiProvider(
   providers: [
     Provider<ApiClient>(create: (_) => ApiClient()),
-    Provider<CartRepository>(
-      create: (context) => CartRepository(context.read<ApiClient>()),
-    ),
-    ChangeNotifierProvider(
-      create: (context) => AuthModel(context.read<ApiClient>()),
-    ),
-    // Derived: rebuilds/updates whenever AuthModel notifies.
+    ChangeNotifierProvider(create: (c) => AuthModel(c.read<ApiClient>())),
     ChangeNotifierProxyProvider<AuthModel, CartModel>(
-      create: (context) => CartModel(context.read<CartRepository>()),
-      update: (context, auth, cart) => cart!..onUserChanged(auth.userId),
+      create: (c) => CartModel(c.read<CartRepository>()),
+      update: (c, auth, cart) => cart!..onUserChanged(auth.userId),
     ),
   ],
   child: const App(),
 )
 ```
 
-Use `ProxyProvider` for a plain derived value and `ChangeNotifierProxyProvider` when the dependent object is itself a notifier. Inside `update:` for a `ChangeNotifierProxyProvider`, mutate the existing object instead of constructing a new one, or every dependency change leaks the old notifier's listeners.
+`ProxyProvider` derives a plain value; `ChangeNotifierProxyProvider` derives a notifier. In `update:` mutate the existing notifier; constructing a new one leaks the old one's listeners.
 
-### 4. Lifecycle: dispose, `create` vs `lazy`, `Provider.of`
+### 4. Lifecycle
 
-- `ChangeNotifierProvider(create: ...)` calls `dispose()` on the notifier when the provider leaves the tree. Your notifier must override `dispose()` to cancel `StreamSubscription`s, `Timer`s, `TextEditingController`s, and platform listeners it owns, then call `super.dispose()`.
-- Providers are **lazy** by default — `create:` runs on first read. Pass `lazy: false` when construction must happen eagerly (analytics session, socket connect).
-- `Provider.of<T>(context)` is the pre-extension API and defaults to `listen: true`. In a callback it must be `Provider.of<T>(context, listen: false)`; prefer `context.read<T>()` in new edits for readability.
-
-```dart
-@override
-void dispose() {
-  _subscription.cancel();
-  _debounce?.cancel();
-  super.dispose();          // always last
-}
-```
+- Override `dispose()` to cancel `StreamSubscription`s, `Timer`s and controllers the notifier owns, then call `super.dispose()` last.
+- Providers are lazy; pass `lazy: false` only when construction must happen eagerly (analytics session, socket).
+- Never call `notifyListeners()` after `dispose()` (usually from an async callback); guard with a `_disposed` flag or cancel the work in `dispose()`.
 
 ### 5. Testing
 
-Unit-test the notifier with no widgets at all — it is a plain Dart object:
+Unit-test the notifier as a plain Dart object: `addListener` to count notifications, then `dispose()`. Widget-test with `ChangeNotifierProvider<T>.value(value: fake, child: MaterialApp(...))` above the widget under test.
 
-```dart
-test('load publishes items and clears loading', () async {
-  final model = CartModel(FakeCartRepository([itemA]));
-  var notifications = 0;
-  model.addListener(() => notifications++);
+## Migration: Provider to Cubit
 
-  await model.load();
+Migrate one feature at a time. Provider's `MultiProvider` and `BlocProvider` coexist, so convert one route subtree per step. Touched feature: migrate. Frozen or end-of-life app: keep Provider. Untouched screen: leave it.
 
-  expect(model.items, [itemA]);
-  expect(model.isLoading, isFalse);
-  expect(notifications, 2);       // loading -> loaded
-  model.dispose();
-});
-```
-
-Widget-test by overriding the provider with a fake above the widget under test:
-
-```dart
-await tester.pumpWidget(
-  ChangeNotifierProvider<CartModel>.value(
-    value: FakeCartModel(items: [itemA]),
-    child: const MaterialApp(home: CartScreen()),
-  ),
-);
-expect(find.text('1 item'), findsOneWidget);
-```
-
-Use `.value` in tests so the test owns the fake's lifetime, and dispose it in `tearDown` if it holds resources.
-
-## Migration: Provider → Riverpod
-
-Migrate one feature at a time, so each step stays small enough to test. `ProviderScope` and `MultiProvider` can coexist in the same app during the transition — put `ProviderScope` above `MultiProvider` at the root and convert one route subtree at a time. Keep a running migration note per feature (converted, or explicitly deferred with a reason) so a future agent never re-asks "which parts are still on Provider?".
-
-### When to keep vs migrate
-
-| Situation | Decision |
+| Provider | Cubit (`flutter-state-bloc`) |
 |---|---|
-| Actively developed feature, touched in this task | Migrate it now — conversion is cheaper while you are already editing that subtree. |
-| App is near end-of-life / frozen, no new features expected | Keep Provider; maintain in place. Migration budget is not justified. |
-| Read-only / legacy screen, no planned change | Keep. Convert it only when a change touches it. |
-| New feature in a Provider codebase | Build it on BLoC (the pack default), or on Riverpod via the root `ProviderScope` when the project is migrating there, instead of adding Provider nodes. |
+| `ChangeNotifier` with mutable fields | `Cubit<State>` with an immutable state class |
+| `notifyListeners()` | `emit(newState)` |
+| `bool _loading` + data fields | one state type with a status (loading/success/failure) |
+| `ChangeNotifierProvider` | `BlocProvider` (`create:` closes the cubit) |
+| `Provider<T>` (plain DI) | get_it registration with constructor injection |
+| `ProxyProvider` | constructor-injected dependency; listen to the upstream cubit's `stream` |
+| `context.watch<T>()` | `BlocBuilder`, or `context.watch<C>()` / `context.select` from flutter_bloc |
+| `context.read<T>()` | `context.read<C>()` |
+| `Consumer` / `Selector` | `BlocBuilder` / `BlocSelector` (use `buildWhen` to narrow) |
+| `dispose()` override | `close()` override |
 
-### Mapping table
+Steps per feature:
 
-| Provider 6.x | Riverpod equivalent |
-|---|---|
-| `ChangeNotifier` | `Notifier<T>` / `AsyncNotifier<T>` with immutable state |
-| `ChangeNotifierProvider` | `NotifierProvider` (codegen: `@riverpod`) |
-| `Provider<T>` (plain DI) | `Provider<T>` (Riverpod) |
-| `Provider.family` / `ProxyProvider` | a provider whose body calls `ref.watch(otherProvider(param))` — families are the natural replacement for parameterized factories |
-| `context.watch<T>()` | `ref.watch(provider)` |
-| `context.read<T>()` | `ref.read(provider.notifier)` (or `ref.read(provider)` for a value) |
-| `context.select<T, R>(sel)` | `ref.watch(provider.select(sel))` |
-| `Consumer<T>` | `ConsumerWidget` / `ConsumerStatefulWidget` (or `Consumer`) |
-| `MultiProvider` | one `ProviderScope` at the app root |
-| `dispose()` override | `ref.onDispose(...)` |
-| `ChangeNotifierProvider.value` | not needed — tests override the provider directly |
+1. Write the immutable state class and the `Cubit`; port each mutating method to a single `emit`.
+2. Swap the provider at the route root for `BlocProvider`; swap each read per the table.
+3. Delete the `ChangeNotifier` file and its `MultiProvider` entry once unreferenced.
+4. Port the unit tests to `bloc_test` and run them.
+5. Note the feature as migrated or deferred, with a reason.
 
-### Conversion steps per feature
-
-1. Convert the `ChangeNotifier` to an immutable state class + `Notifier` / `AsyncNotifier`. The mutable `_field + notifyListeners()` body becomes a single `state = ...` assignment; `AsyncNotifier` gives `AsyncValue` (`loading` / `data` / `error`) for free instead of hand-rolled `bool _loading`.
-2. For a parameterized notifier (`Provider.family`, or a notifier constructed per-id), map to `NotifierProvider.family` — the family parameter replaces the factory argument.
-3. Swap widget reads to `ref.watch` / `ref.read`; replace `Consumer<T>` with `ConsumerWidget` / `ConsumerStatefulWidget`.
-4. Delete the feature's entry from `MultiProvider` and its `ChangeNotifier` file once nothing references them.
-5. Run the feature's tests — the Riverpod test overrides the provider directly (no `.value` scaffolding).
-6. Record the feature as migrated in the migration note.
-
-Riverpod's own legacy `ChangeNotifierProvider` bridge exists but is deprecated — use it only as a temporary scaffold inside a single migration PR, never as an endpoint.
+If the project already uses Riverpod, the equivalent targets are `Notifier` / `AsyncNotifier`, `ref.watch`, `ref.read`, `ref.onDispose`, with `ProviderScope` above `MultiProvider` during the transition (see `flutter-state-riverpod`).
 
 ## Red Flags
 
-- A notifier provided at `MaterialApp` that is not app-scoped: it is never disposed and keeps stale state across logout and login.
-
-- `context.watch<T>()` or `Provider.of<T>(context)` (listening) inside `onPressed`, `initState`, or any callback — rebuild storm or `ProviderNotFoundException`.
-- A `ChangeNotifier` owning a `StreamSubscription`, `Timer`, `AnimationController`, or `TextEditingController` with no `dispose()` override.
-- `ProviderNotFoundException` at runtime — the provider is not an ancestor of the reading `BuildContext` (commonly: reading in the same `build()` that creates it, or reading above a `Navigator` push).
-- Provider being introduced into a **new** feature or a new module — that is a regression, not maintenance.
-- A mutation path that changes a field and never calls `notifyListeners()` — the UI silently keeps the old value.
-- `ChangeNotifierProvider.value(value: MyModel())` — constructing inline with `.value` leaks, because `.value` never disposes.
-- `notifyListeners()` called after `dispose()` (typically from an async callback) — throws `FlutterError: A CartModel was used after being disposed`.
-- Getters that return the mutable `List`/`Map` field directly instead of an unmodifiable view.
-- `MultiProvider` ordering that requires a provider to read one declared below it.
-- A migration note that claims a feature was converted but its `ChangeNotifier` file and `MultiProvider` entry still exist.
-- A `ProxyProvider.family` / parameterized factory written as a fresh `ChangeNotifier` per id with no `dispose` — the migration target is `NotifierProvider.family`, not more manual factories.
+- `context.watch` or listening `Provider.of` inside `onPressed`, `initState` or any callback.
+- A notifier owning a subscription, timer or controller with no `dispose()` override.
+- A mutation that changes a field but never calls `notifyListeners()`.
+- `ChangeNotifierProvider.value(value: MyModel())`: inline construction leaks because `.value` never disposes.
+- A non-app-scoped notifier provided at `MaterialApp`: stale state survives logout.
+- A getter returning the mutable `List`/`Map` field.
+- `ProviderNotFoundException`: the provider is not an ancestor of the reading context (reading in the same `build()` that creates it, or across a route push).
+- New feature code added on Provider.
+- A migration note says "converted" while the `ChangeNotifier` file or `MultiProvider` entry still exists.
 
 ## Verification
 
-- [ ] Every `ChangeNotifier` that owns a subscription, timer, or controller overrides `dispose()` and calls `super.dispose()` last.
-- [ ] `context.read` is used in every callback / `initState`; `context.watch` or `context.select` appears only inside `build()`.
-- [ ] Large screens use `Consumer` / `Selector` to scope rebuilds instead of one top-level `watch`.
-- [ ] Every mutating method ends in `notifyListeners()`; verified by a unit test that counts notifications.
-- [ ] Providers are scoped to the route/feature that owns them, not blanket-registered at `MaterialApp`.
-- [ ] `ChangeNotifierProvider.value` is used only with an externally-owned instance (tests, pre-built objects).
-- [ ] No new feature code was added on Provider; anything new is on BLoC (the pack default) or on Riverpod where the project is migrating to it.
-- [ ] The touched feature has a documented migration note (converted, or explicitly deferred with a reason).
-- [ ] Converted features show no residual `MultiProvider` entry or `ChangeNotifier` file; reads go through `ref.watch` / `ref.read`.
+- [ ] Every notifier that owns resources overrides `dispose()` and calls `super.dispose()` last.
+- [ ] `read` is used in callbacks; `watch`/`select` appear only inside `build()`.
+- [ ] Every mutating method ends in `notifyListeners()`, checked by a unit test that counts notifications.
+- [ ] Providers are scoped to the route that owns them.
+- [ ] No new feature code was added on Provider.
+- [ ] Migrated features have no residual `MultiProvider` entry or `ChangeNotifier` file, and their tests pass.
 - [ ] `flutter analyze` is clean and `flutter test` passes.

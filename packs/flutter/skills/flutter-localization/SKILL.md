@@ -1,6 +1,6 @@
 ---
 name: flutter-localization
-description: Localizes Flutter apps with the official gen-l10n + ARB pipeline. Use when adding or modifying localization setup, ARB message files, plurals/placeholders, locale delegates, MaterialApp locale wiring, or adding support for a new language. Third-party packages like easy_localization are for prototypes only.
+description: Localizes Flutter apps with gen-l10n and ARB files. Use when setting up localization, editing ARB messages, plurals or placeholders, wiring locale delegates and MaterialApp locales, or adding a language.
 version: 1.0.0
 platform: flutter
 depends-on: [flutter-project-structure, flutter-ui]

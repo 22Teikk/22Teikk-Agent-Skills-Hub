@@ -1,164 +1,127 @@
 ---
 name: flutter-theming
-description: Builds Flutter theming with Material 3 for any app with a custom visual identity. Use when creating or modifying ThemeData, ColorScheme.fromSeed seed strategy, dark mode (darkTheme/themeMode/MediaQuery.platformBrightnessOf), ThemeExtension brand tokens (colors, text styles, spacing), textTheme typography, component themes, WidgetStateProperty state styling, or Material You dynamic color.
+description: Build Flutter Material 3 themes. Use when editing ThemeData, ColorScheme.fromSeed (DynamicSchemeVariant), darkTheme/themeMode, ThemeExtension brand tokens, TextTheme, CardThemeData-style component themes, WidgetStateProperty, or dynamic color.
 version: 1.0.0
 platform: flutter
-depends-on: [flutter-localization, flutter-project-structure]
+depends-on: [flutter-project-structure, flutter-state-riverpod]
 ---
 
 # Flutter Theming & Material 3
 
 ## Overview
 
-Build consistent, accessible Flutter theming with Material 3 as the only supported system (the default since Flutter 3.16 — `useMaterial3: true` is no longer needed and the flag is deprecated noise). The canonical approach: derive the entire color palette from one seed color with `ColorScheme.fromSeed`, support dark mode via `darkTheme`/`themeMode`, extend beyond the core palette with `ThemeExtension` for brand tokens, shape the components with component themes, and style hovered/pressed/disabled states with `WidgetStateProperty`.
+Material 3 is the default; `useMaterial3` is no longer needed. Derive the palette from one seed with `ColorScheme.fromSeed`, support dark mode via `darkTheme`/`themeMode`, put brand tokens in `ThemeExtension`, tune components with `*ThemeData` component themes, and style interaction states with `WidgetStateProperty`.
 
 ## When to Use
 
-- Use when the app has **any custom visual identity** — brand colors, custom fonts, custom spacing, or a bespoke dark mode.
-- Use when creating or editing `ThemeData` / `ColorScheme`.
-- Use when adding dark mode or following the system theme (`ThemeMode.system`).
-- Use when introducing custom brand tokens (spacing, radii, gradients, brand colors) via `ThemeExtension`.
-- Use when styling hovered/pressed/disabled widget states via `WidgetStateProperty`.
-- Use when migrating legacy Material 2 code (`useMaterial3: false`, `background`, `surfaceVariant`).
-- Use when tuning component-level look (cards, app bar, buttons, inputs) via component themes.
-- Do not use for localization/`Text` internationalization — see `flutter-localization`.
-- Do not use for Android Compose theming (use `android-ui-kotlin`) or iOS SwiftUI styling.
+- Creating or editing `ThemeData` / `ColorScheme`.
+- Adding dark mode or following the system theme.
+- Adding brand tokens (spacing, radii, gradients, brand colors) via `ThemeExtension`.
+- Styling hovered/pressed/disabled states.
+- Migrating Material 2 code (`useMaterial3: false`, `background`, `surfaceVariant`, `MaterialStateProperty`).
+- Tuning component defaults (cards, app bar, buttons, inputs).
+- Text translation belongs to `flutter-localization`.
 
 ## Core Process
 
-### 1. Theme file location and single-source-of-truth
+### 1. Location and construction
 
-- Put all theming in `lib/core/theme/` (`app_theme.dart` for `ThemeData`, `app_spacing.dart` / `app_colors.dart` for `ThemeExtension` tokens) — see `flutter-project-structure`.
-- Build the themes once as top-level `final` values rather than inside a widget's `build()`. `ColorScheme.fromSeed` is expensive and `ThemeData` is a large object; constructing either per frame throws away the rebuild efficiency Flutter gives you for free with `const` widgets.
-- Widgets read `Theme.of(context).colorScheme` / `Theme.of(context).extension<X>()`; and leave constructing colors and `TextStyle`s to the theme.
+- Put theming in `lib/core/theme/` (`app_theme.dart`, `app_spacing.dart`, `app_colors.dart`); see `flutter-project-structure`.
+- Build themes once (top-level `final`, or a class with static getters cached in fields), never inside `build()`. `ColorScheme.fromSeed` and `ThemeData` are expensive.
+- Widgets read `Theme.of(context).colorScheme`, `.textTheme` and `.extension<X>()`; they do not construct colors or `TextStyle`s with raw values.
 
-```dart
-// lib/core/theme/app_theme.dart
-final AppTheme = _AppTheme();   // top-level final → built once at app start
+### 2. Seed color: `ColorScheme.fromSeed`
 
-class _AppTheme {
-  // Not const (ThemeData cannot be const), but stable: computed once, never per-build.
-  ThemeData get light => ThemeData(
-        colorScheme: _lightScheme,
-        ...
-      );
-}
-```
-
-### 2. Seed color strategy: `ColorScheme.fromSeed`
-
-- Derive both brightnesses from **one** brand seed so the brand identity survives the light→dark transition.
-- `fromSeed` generates an accessible, harmonized tonal palette (M3 roles: `primary`, `onPrimary`, `primaryContainer`, `surfaceContainer*`, ...) — you get contrast-correct pairs for free. Do not hand-tune individual roles unless a specific role is wrong.
-- Bright seeds desaturate/darken by default; force `DynamicSchemeVariant.fidelity` when the seed must stay close to the source hue/brightness.
+- Derive both brightnesses from the same seed so the brand survives light to dark.
+- Use the generated roles (`primary`/`onPrimary`, `primaryContainer`, `surface`, `surfaceContainerLowest` to `surfaceContainerHighest`, `onSurfaceVariant`, `outline`). Override a single role only when it is wrong for the brand.
+- `dynamicSchemeVariant` picks the palette algorithm: `tonalSpot` (default), `fidelity` (stay close to the seed), `vibrant`, `expressive`, `monochrome`, `neutral`, `content`, `rainbow`, `fruitSalad`. Use `fidelity` when a vivid brand seed gets muted.
 
 ```dart
-const _brandSeed = Color(0xFF6750A4);   // one seed for the whole app
+const _brandSeed = Color(0xFF6750A4);
 
 final _lightScheme = ColorScheme.fromSeed(seedColor: _brandSeed);
 final _darkScheme = ColorScheme.fromSeed(
   seedColor: _brandSeed,
   brightness: Brightness.dark,
 );
-
-// Bright-brand variant (keep a vivid seed vivid):
-final _vividLight = ColorScheme.fromSeed(
-  seedColor: _brandSeed,
-  dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
-);
 ```
 
-### 3. Wire `MaterialApp`: `theme` + `darkTheme` + `themeMode`
+If a brand color must be exact (not tonally mapped), pass it as a `ThemeExtension` token or use `copyWith` on that role.
 
-- Pass `theme` (light) and `darkTheme`; `themeMode: ThemeMode.system` makes dark mode follow the OS automatically.
-- Use the **same seed** for both — a different seed per mode breaks brand recognition.
-- Let `themeMode` be user-overridable only when the app has an explicit appearance setting (persist it, don't hardcode `light`).
+### 3. Wire `MaterialApp`
+
+- Pass `theme`, `darkTheme` and `themeMode`. `ThemeMode.system` follows the OS; a `darkTheme` alone does nothing when `themeMode` is `light`.
+- Make `themeMode` user-overridable only when the app has an appearance setting, and persist it. Its state lives in the project's state layer (a Cubit in BLoC projects), not in a widget.
 
 ```dart
 MaterialApp(
   theme: AppTheme.light,
   darkTheme: AppTheme.dark,
-  themeMode: ThemeMode.system, // system | light | dark
+  themeMode: ThemeMode.system,
 )
 ```
 
-### 4. Dark mode: `ThemeMode.system` and `MediaQuery.platformBrightnessOf`
+### 4. Reading brightness
 
-- Default is `ThemeMode.system`. Reacting to OS dark mode requires both a `darkTheme` and `themeMode != ThemeMode.light` — a `darkTheme` alone is dead weight.
-- To read the current platform brightness (for a logo asset, a custom canvas, or a widget that must flip), use `MediaQuery.platformBrightnessOf(context)` ; a `MediaQuery.of(context).platformBrightness` value cached above the point where it can change goes stale.
-- Use `Theme.of(context).brightness` for brightness *decisions* (not the platform value) so the result matches what the widgets actually render.
+- Use `Theme.of(context).brightness` for decisions about what the widgets render (assets, custom painting).
+- Use `MediaQuery.platformBrightnessOf(context)` only when you need the raw OS value; it rebuilds the caller when the OS setting changes.
 
-```dart
-// Which asset variant to show — follows the OS without rebuilding the app.
-final isDark = MediaQuery.platformBrightnessOf(context) == Brightness.dark;
-logo: isDark ? const LogoDark() : const LogoLight(),
+### 5. Brand tokens: `ThemeExtension<T>`
 
-// Brightness decision inside custom painting / logic.
-final brightness = Theme.of(context).brightness;
-```
-
-### 5. Brand tokens with `ThemeExtension<T>` (colors, spacing, text styles)
-
-- Anything beyond the core color scheme (brand spacing, radii, gradients, custom brand colors, non-M3 styles) belongs in a `ThemeExtension<T>` subclass.
-- Required members: `const` constructor, `copyWith`, and `lerp` (used for animated theme transitions and for the system dark-mode switch). Missing `lerp` makes the theme crash when `ThemeMode` changes mid-animation.
-- Register instances in `ThemeData(extensions: [...])`; read with `Theme.of(context).extension<AppSpacing>()!`.
+- Anything outside the M3 roles (spacing, radii, gradients, brand colors) goes in a `ThemeExtension<T>` subclass with a `const` constructor, `copyWith` and `lerp`. Without a real `lerp`, animated theme changes snap instead of interpolating.
+- Register in `ThemeData(extensions: [...])`; read with `Theme.of(context).extension<AppSpacing>()!`. Give the extension a static accessor to avoid repeating the `!`.
+- Provide a value in both `theme` and `darkTheme` when colors differ.
 
 ```dart
+import 'dart:ui' show lerpDouble;
+
 @immutable
 class AppSpacing extends ThemeExtension<AppSpacing> {
-  const AppSpacing({required this.xs, required this.sm, required this.md, required this.lg});
+  const AppSpacing({required this.sm, required this.md, required this.lg});
+  final double sm, md, lg;
 
-  final double xs, sm, md, lg;
-
-  @override
-  AppSpacing copyWith({double? xs, double? sm, double? md, double? lg}) => AppSpacing(
-        xs: xs ?? this.xs, sm: sm ?? this.sm, md: md ?? this.md, lg: lg ?? this.lg,
-      );
+  static AppSpacing of(BuildContext context) =>
+      Theme.of(context).extension<AppSpacing>()!;
 
   @override
-  AppSpacing lerp(AppSpacing? other, double t) {
-    if (other == null) return this;
-    return AppSpacing(
-      xs: lerpDouble(xs, other.xs, t)!,
-      sm: lerpDouble(sm, other.sm, t)!,
-      md: lerpDouble(md, other.md, t)!,
-      lg: lerpDouble(lg, other.lg, t)!,
-    );
-  }
+  AppSpacing copyWith({double? sm, double? md, double? lg}) =>
+      AppSpacing(sm: sm ?? this.sm, md: md ?? this.md, lg: lg ?? this.lg);
+
+  @override
+  AppSpacing lerp(AppSpacing? other, double t) => other == null
+      ? this
+      : AppSpacing(
+          sm: lerpDouble(sm, other.sm, t)!,
+          md: lerpDouble(md, other.md, t)!,
+          lg: lerpDouble(lg, other.lg, t)!,
+        );
 }
 
-// Register (const constructor → the list itself can be const):
-ThemeData(
-  extensions: const [AppSpacing(xs: 4, sm: 8, md: 16, lg: 24)],
-)
-
-// Read it anywhere:
-final spacing = Theme.of(context).extension<AppSpacing>()!;
-Padding(padding: EdgeInsets.all(spacing.md));
+ThemeData(extensions: const [AppSpacing(sm: 8, md: 16, lg: 24)]);
 ```
 
-### 6. Typography via `TextTheme`
+### 6. Typography: `TextTheme`
 
-- Set the type ramp once on `ThemeData(textTheme: ...)`; widgets pick named styles (`Theme.of(context).textTheme.headlineMedium`) — so user-visible text carries no inline `TextStyle` with raw sizes.
-- Apply the brand family globally with `ThemeData(fontFamily: ...)` or the `google_fonts` package (`GoogleFonts.poppinsTextTheme(...)` for a family-per-style ramp).
-- Preserve the M3 roles (`displayLarge` … `labelSmall`) — downstream widgets like `AppBar`, `InputDecorator`, and `FilledButton` read specific roles and fall back to defaults if you delete them.
+- Widgets use named M3 styles: `displayLarge/Medium/Small`, `headlineLarge/Medium/Small`, `titleLarge/Medium/Small`, `bodyLarge/Medium/Small`, `labelLarge/Medium/Small`. Components read specific roles, so keep all of them.
+- Set the family with `ThemeData(fontFamily: ...)`, then adjust roles on the resulting `textTheme` with `copyWith`. Do this per brightness so text colors follow the scheme.
+- Using `google_fonts`: `GoogleFonts.poppinsTextTheme(base.textTheme)`.
 
 ```dart
-final _textTheme = Typography.material2021(platform: defaultTargetPlatform).black
-    .apply(fontFamily: 'Poppins');
-
-ThemeData(
-  colorScheme: _lightScheme,
-  textTheme: _textTheme.copyWith(
-    headlineMedium: _textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w600),
-  ),
-)
+ThemeData _build(ColorScheme scheme) {
+  final base = ThemeData(colorScheme: scheme, fontFamily: 'Poppins');
+  return base.copyWith(
+    textTheme: base.textTheme.copyWith(
+      headlineMedium: base.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w600),
+    ),
+  );
+}
 ```
 
-### 7. Component themes (`CardThemeData`, `AppBarThemeData`, ...)
+### 7. Component themes
 
-- Component themes tune a single Material component app-wide. Current Flutter renamed these to `*ThemeData` (`CardThemeData`, `AppBarThemeData`, `InputDecorationThemeData`, `DialogThemeData`, `TabBarThemeData`, `FilledButtonThemeData`) — use the `*ThemeData` names in `ThemeData`; the old names are deprecated.
-- The theming cascade is `ThemeData` → component theme → `Theme` widget override → widget constructor arg. Use constructor args for one-off exceptions and component themes for default styling.
-- Do not inline the same `BoxDecoration`/`BorderRadius` into every card — one `cardTheme` covers all.
+- Component themes set one Material component's defaults app-wide. The data classes use the `*ThemeData` name: `CardThemeData`, `DialogThemeData`, `TabBarThemeData`, `AppBarThemeData`, `InputDecorationThemeData`. The `ThemeData` parameters keep their names (`cardTheme`, `dialogTheme`, `tabBarTheme`, `appBarTheme`, `inputDecorationTheme`); passing the old `CardTheme`-style class is deprecated. Button themes (`FilledButtonThemeData`, `ElevatedButtonThemeData`, ...) always had that name.
+- Precedence: widget constructor arg, then nearest `Theme`/component theme override, then `ThemeData`. Use constructor args for one-offs and component themes for defaults.
+- Define a style once in the component theme rather than repeating a `BoxDecoration`/`BorderRadius` per widget.
 
 ```dart
 ThemeData(
@@ -171,39 +134,33 @@ ThemeData(
   appBarTheme: AppBarThemeData(
     backgroundColor: _lightScheme.surface,
     scrolledUnderElevation: 0,
-    centerTitle: false,
   ),
 )
 ```
 
-### 8. Fixed brand seed vs Material You dynamic color
+### 8. Fixed seed vs dynamic color
 
-- **Fixed `ColorScheme.fromSeed`** is the default: identical brand palette on every device, easy to golden-test, and it works on iOS/Web/Desktop too.
-- **Material You dynamic color** (Android wallpaper-derived) is opt-in and Android-only. Extract the wallpaper seed with the `dynamic_color` package, then feed it to `fromSeed` with an explicit variant. Choose one per app; switching on a flag makes users see palette jumps.
+- Fixed `fromSeed` is the default: same palette on every platform, golden-testable.
+- Material You (Android wallpaper) is opt-in. With the `dynamic_color` package, use the scheme it provides, falling back to the fixed seed. Pick one strategy per app; do not toggle it at runtime.
 
 ```dart
-// Material You: pull the wallpaper color, then generate the scheme from it.
-DynamicColorBuilder(                            // from the dynamic_color package
-  builder: (lightDynamic, darkDynamic) {
-    final scheme = ColorScheme.fromSeed(
-      seedColor: darkDynamic?.primary ?? _brandSeed, // null where unsupported
-      brightness: Brightness.dark,
-      dynamicSchemeVariant: DynamicSchemeVariant.tonalSpot,
-    );
-    return MaterialApp(darkTheme: ThemeData(colorScheme: scheme));
-  },
+DynamicColorBuilder(
+  builder: (lightDynamic, darkDynamic) => MaterialApp(
+    theme: _build(lightDynamic ?? _lightScheme),
+    darkTheme: _build(darkDynamic ?? _darkScheme),
+  ),
 )
 ```
 
-### 9. Widget states with `WidgetStateProperty`
+### 9. Widget states: `WidgetStateProperty`
 
-- Use `WidgetStateProperty` (renamed from `MaterialStateProperty`) for any color/size that depends on hover/press/focus/disabled — inside `ButtonStyle`, `InputDecorationThemeData`, etc.
-- `resolveWith` receives the active `WidgetState` set; cover `disabled` and `pressed` at minimum.
+- `WidgetStateProperty` / `WidgetState` replace `MaterialStateProperty` / `MaterialState`. Use them in `ButtonStyle`, input and other component styles.
+- For a simple per-state pair use `WidgetStatePropertyAll(value)` or `WidgetStateProperty.fromMap({WidgetState.disabled: a, WidgetState.any: b})`. Cover at least `disabled` and `pressed`.
 
 ```dart
 ButtonStyle(
   backgroundColor: WidgetStateProperty.resolveWith((states) {
-    if (states.contains(WidgetState.disabled)) return scheme.surfaceContainerHighest;
+    if (states.contains(WidgetState.disabled)) return scheme.onSurface.withValues(alpha: 0.12);
     if (states.contains(WidgetState.pressed)) return scheme.primaryContainer;
     return scheme.primary;
   }),
@@ -212,30 +169,29 @@ ButtonStyle(
 
 ## Red Flags
 
-- `useMaterial3: true/false` in new code (deprecated flag).
-- `ColorScheme.background` or `surfaceVariant` references (deprecated roles).
-- Hardcoded `Color(0xFF...)` / raw `TextStyle` scattered in widgets for brand UI.
+- `useMaterial3` in new code.
+- `ColorScheme.background`, `onBackground`, `surfaceVariant`, `Color.withOpacity` (use `surface`, `onSurface`, `surfaceContainer*`, `withValues(alpha:)`).
+- `MaterialStateProperty` / `MaterialState` in new code.
+- Hardcoded `Color(0xFF...)`, `Colors.xxx` or raw-size `TextStyle` in widgets instead of the theme.
 - `ThemeData(...)` or `ColorScheme.fromSeed(...)` constructed inside `build()`.
-- `ThemeExtension` subclasses missing `copyWith` or `lerp`, or with a non-const constructor.
-- Widgets reading `Colors.xxx` instead of `Theme.of(context).colorScheme.xxx`.
-- `darkTheme` defined but no `themeMode` (or `themeMode: ThemeMode.light`) while dark mode is a requirement.
-- Legacy component theme names (`CardTheme`, `AppBarTheme`, `InputDecorationTheme`) in `ThemeData` — use `CardThemeData`, `AppBarThemeData`, `InputDecorationThemeData`.
-- Mixed dynamic-color and fixed-seed schemes behind a runtime flag.
+- A `ThemeExtension` missing `copyWith` or `lerp`, or with a non-const constructor.
+- `darkTheme` set while `themeMode` is `light`.
+- Old component theme classes (`CardTheme`, `DialogTheme`, `TabBarTheme`, `AppBarTheme`, `InputDecorationTheme`) passed to `ThemeData`.
+- Dynamic color and a fixed seed mixed behind a runtime flag.
 
 ## Verification
 
-- [ ] `MaterialApp` wires `theme`, `darkTheme`, and `themeMode` (system default) when dark mode is required.
-- [ ] Both brightnesses derive from the **same** seed via `ColorScheme.fromSeed`; no `useMaterial3` flags.
-- [ ] No deprecated roles (`background`, `surfaceVariant`) or component theme classes in new code.
-- [ ] All custom brand tokens live in `ThemeExtension` subclasses with `const` constructors, `copyWith`, and `lerp`.
-- [ ] `ThemeData` values are top-level `final` (built once), not constructed in `build()`.
-- [ ] User-visible text uses `textTheme` named styles; no inline `TextStyle` with raw sizes/colors.
-- [ ] Every interactive state covers at least `disabled` and `pressed` via `WidgetStateProperty`.
-- [ ] One appearance strategy chosen (fixed seed or Material You) — not mixed behind a flag.
-- [ ] `flutter analyze` reports zero theme-related deprecation warnings and `flutter test` passes.
+- [ ] `MaterialApp` wires `theme`, `darkTheme` and `themeMode` when dark mode is required.
+- [ ] Both brightnesses derive from the same seed; no `useMaterial3` flag.
+- [ ] No deprecated roles, `MaterialStateProperty` or old component theme classes.
+- [ ] Brand tokens live in `ThemeExtension`s with `const` constructors, `copyWith` and `lerp`.
+- [ ] Themes are built once, not in `build()`.
+- [ ] Text uses `textTheme` named styles; colors come from `colorScheme`.
+- [ ] State-dependent styles cover `disabled` and `pressed`.
+- [ ] `flutter analyze` shows no theme deprecation warnings and `flutter test` passes.
 
 ## Related
 
-- `flutter-ui` — every widget in the tree reads this theme via `Theme.of(context)`.
+- `flutter-ui` — widgets read this theme via `Theme.of(context)`.
 - `flutter-project-structure` — theming lives in `lib/core/theme/`, outside features.
-- `flutter-state-riverpod` — a persisted `ThemeMode` toggle belongs in a Riverpod `Notifier`, not in a widget.
+- `flutter-state-bloc` — a persisted `ThemeMode` setting belongs in a Cubit (a Notifier in Riverpod projects, see `flutter-state-riverpod`).

@@ -1,6 +1,6 @@
 ---
 name: flutter-e2e
-description: Writes and runs Flutter end-to-end user-journey tests on a real device or emulator with the official integration_test package. Use when a multi-screen Flutter app needs journey smoke tests covering navigation + DI + real app startup together, when the SPEC (.teikk/spec/SPEC.md) declares E2E integration_test, or when invoked via /teikk-e2e. Not for unit tests, widget component tests, or golden-only widget tests.
+description: Writes and runs Flutter journey tests with integration_test on a device or emulator. Use when the SPEC declares E2E integration_test, on /teikk-e2e, or when QA needs Flutter runtime evidence. Not for unit, widget or golden tests.
 version: 1.0.0
 platform: flutter
 depends-on: [ci-cd-and-automation]
