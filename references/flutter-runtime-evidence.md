@@ -18,7 +18,7 @@ Use when `/teikk-qa`, `/teikk-ux-test` or `/teikk-e2e` needs runtime proof for a
 
 - Evidence is per acceptance criterion: AC id, tool call, build/flavor, device/OS, observed result.
 - Save screenshots and dumps under `.teikk/qa/<flow>/`; reference them from the report, do not paste them.
-- iOS without these tools: run `flutter test integration_test/<flow>_test.dart -d <simulator>` only when the project opted into E2E (`e2e` is not `none`) and that journey already exists; otherwise report the runtime checks `NOT RUN`. Mark device-setting checks `NOT RUN` either way.
+- iOS without these tools: this reference does not launch `integration_test`. Reuse matching evidence a Stage 1 / `/teikk-e2e` run already collected in this QA run; otherwise report the runtime checks `NOT RUN`. Mark device-setting checks `NOT RUN` either way.
 - Restore changed device settings (dark mode, font scale, RTL) and stop apps started with `launch_app` (`stop_app`) before finishing.
 - Never type credentials from memory; stop and ask when a flow needs a login, payment or irreversible action.
 - A screenshot with no assertion is not proof. State what on screen satisfies the criterion.
