@@ -130,7 +130,7 @@ When drafting the spec, the agent may hit moments where it doesn't have enough a
    Test: ./gradlew :app:testDebugUnitTest
    Lint: ./gradlew :app:lintDebug
    ```
-   Optionally add `Test (scoped): ./gradlew :<module>:test<Variant>UnitTest --tests '<Class>'` for a fast per-task loop (a template, not a gate; phase exit always runs full `Test:`).
+   Optionally add `Test (scoped): ./gradlew :<module>:test<Variant>UnitTest --tests '<Class>'` (Flutter: `flutter test test/<path>_test.dart --plain-name '<name>'`) for a fast per-task loop (a template, not a gate; phase exit always runs full `Test:`).
 
 6. **Project Structure** — Where source code lives, where tests go, where docs belong.
    ```

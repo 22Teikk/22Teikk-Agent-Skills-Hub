@@ -192,23 +192,13 @@
       "description": "Handles local persistence in Flutter Dart 3+ projects. Use when choosing between drift, hive, shared_preferences, and sqflite for on-device storage, defining drift tables and typed queries, wiring drift_dev/build_runner codegen, adding drift migrations (schemaVersion, MigrationStrategy, stepByStep), consuming reactive query streams (watch()), opening hive boxes with TypeAdapters, or reading/writing shared_preferences settings. Persistence only — networking lives in flutter-data-networking."
     },
     {
-      "name": "flutter-di",
-      "version": "1.0.0",
-      "platform": "flutter",
-      "dependsOn": [
-        "flutter-di-and-build",
-        "flutter-state-bloc"
-      ],
-      "description": "Configures runtime dependency injection in Flutter Dart 3+ projects using get_it (default) with constructor injection, and Riverpod providers as the variant for Riverpod projects. Use when registering services, repositories, or third-party SDKs with GetIt (registerSingleton/registerLazySingleton/registerFactory), wiring setupLocator() in main(), choosing between Riverpod providers and get_it for a dependency, or resetting the service locator in tests."
-    },
-    {
       "name": "flutter-di-and-build",
       "version": "1.0.0",
       "platform": "flutter",
       "dependsOn": [
-        "flutter-di"
+        "flutter-state-riverpod"
       ],
-      "description": "Configures Flutter DI (get_it + BLoC), pubspec deps, flavors, build_runner, and GitHub Actions for Flutter. Use when editing pubspec.yaml, setting up get_it, configuring --flavor/--dart-define, or wiring CI for Flutter."
+      "description": "Configures Flutter dependency injection and build environments. Use when registering services with get_it (registerSingleton/registerLazySingleton/registerFactory, setupLocator, constructor injection, test resets), editing pubspec.yaml, configuring --dart-define or --flavor environments, wiring build_runner codegen, or bundling assets. Riverpod projects use providers as their DI seam (flutter-state-riverpod). For CI use `deterministic-checks-setup` (`/teikk-ci`)."
     },
     {
       "name": "flutter-e2e",

@@ -10,7 +10,7 @@ depends-on: [flutter-animations, flutter-localization, flutter-navigation, flutt
 
 ## Overview
 
-Build high-quality, responsive, accessible, and 60fps Flutter user interfaces using Dart 3+ and Flutter 3+. This skill is the **widget layer**: composing widget trees, choosing `StatelessWidget` vs `StatefulWidget`, structuring layouts, using Material widgets correctly, managing `BuildContext` lifetime, and optimizing list/image performance. Cross-cutting concerns — state management, routing, theming, animation, and localization — are owned by dedicated sibling skills (see "Related skills" below).
+Build high-quality, responsive, accessible Flutter user interfaces that hold the frame budget on 60/120Hz devices, using Dart 3+ and Flutter 3+. This skill is the **widget layer**: composing widget trees, choosing `StatelessWidget` vs `StatefulWidget`, structuring layouts, using Material widgets correctly, managing `BuildContext` lifetime, and optimizing list/image performance. Cross-cutting concerns — state management, routing, theming, animation, and localization — are owned by dedicated sibling skills (see "Related skills" below). When the official `flutter-fix-layout-issues` or `flutter-build-responsive-layout` skills are installed, use them for overflow/unbounded-constraint fixes and breakpoint layouts.
 
 ## When to Use
 
@@ -164,7 +164,7 @@ Future<void> saveTask(BuildContext context, Future<void> Function() save) async 
 - **Lists**: use `ListView.builder` / `ListView.separated` / `SliverList` for unbounded data. `ListView(children: [...])` builds every child up front.
 - **Repaint boundaries**: wrap independently-animating sub-trees in `RepaintBoundary` (carousel slides, animated charts) so the rest of the screen does not repaint with them. Animation *APIs* live in `flutter-animations`.
 - **`const` everywhere**: a `const Text('Total')` is reused across rebuilds; a `Text('Total')` is rebuilt and re-laid-out.
-- **Images**: inside lists, use `cached_network_image` (`CachedNetworkImage`) instead of `Image.network`, so scrolled-off images are not downloaded again. Configure `memCacheWidth` / `memCacheHeight` for large images.
+- **Images**: inside lists, use the project's image cache package (`cached_network_image` by default) instead of `Image.network`, so scrolled-off images are not downloaded again. Decode at display size (`memCacheWidth` / `memCacheHeight`, or `cacheWidth` / `cacheHeight` on `Image`).
 
 ```dart
 CachedNetworkImage(
@@ -217,7 +217,7 @@ For state management with BLoC (the pack default) see `flutter-state-bloc`; with
 - `StatefulWidget` without a justifying comment about which local state it owns.
 - Shared/cross-screen state held in a widget instead of the state-management layer.
 - Direct `Navigator.of(context).push` from deep widgets (use `flutter-navigation`'s router and a route constant).
-- `Image.network` inside any scrollable list (use `cached_network_image`).
+- `Image.network` inside any scrollable list without a disk cache or display-size decode.
 - Hardcoded colors, font sizes, or text strings outside the theme and l10n layers (see `flutter-theming` and `flutter-localization`).
 - `BuildContext` captured in a closure outliving the widget (lookups will throw on unmounted widgets).
 - `setState` called after `await` without a `mounted` check.

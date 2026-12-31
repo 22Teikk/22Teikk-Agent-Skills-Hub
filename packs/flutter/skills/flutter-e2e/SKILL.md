@@ -10,7 +10,9 @@ depends-on: [ci-cd-and-automation]
 
 ## Overview
 
-`integration_test` is the Flutter-team's **official** end-to-end testing package. Tests live under `integration_test/` as a separate "test app" and run as a **real device/emulator build** — the full app boots, real plugins attach, real network calls run, and `WidgetTester` drives the UI exactly like a widget test. This skill is the **dedicated deep-dive** for `integration_test`; `flutter-testing-and-benchmark` §7 keeps the quick-start section and points here. E2E is **opt-in** — not every project needs it. Use `/teikk-test` (TDD: unit + widget tests) for the fast loop; reach for this skill only for critical multi-screen journeys.
+`integration_test` is the Flutter-team's **official** end-to-end testing package. Tests live under `integration_test/` as a separate "test app" and run as a **real device/emulator build** — the full app boots, real plugins attach, real network calls run, and `WidgetTester` drives the UI exactly like a widget test. This skill is the **dedicated deep-dive** for `integration_test`; `flutter-testing-and-benchmark` §7 keeps the quick-start section and points here. E2E is **opt-in** — not every project needs it. Use `/teikk-test` (TDD: unit + widget tests) for the fast loop; reach for this skill only for critical multi-screen journeys. When the official Flutter skill `flutter-add-integration-test` is installed, it can turn an MCP-driven exploration into a test; keep this skill's opt-in gate and reporting rules.
+
+For runtime proof of criteria outside `integration_test` (layout, crash, accessibility, persisted state, dark mode/font scale/RTL) with the Dart and Flutter MCP server, PhoneDriver or Oh My Android, follow `references/flutter-runtime-evidence.md`.
 
 ## When to Use
 

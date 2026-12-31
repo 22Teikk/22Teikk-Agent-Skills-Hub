@@ -14,7 +14,8 @@ Task arrives
     │   │                                android-data-and-concurrency-kotlin, android-di-and-build, kotlin-specialist
     │   ├── Android (Java)? ───────────→ android-ui-java, android-data-and-concurrency-java, android-java-specialist
     │   ├── iOS? ──────────────────────→ agents/swift-expert (skill-stubs: ios-ui, ios-data, ios-di)
-    │   ├── Flutter? ──────────────────→ agents/flutter-expert (skill-stubs: flutter-ui, flutter-data, flutter-di)
+    │   ├── Flutter? ──────────────────→ flutter-ui, flutter-animations when motion is in scope, flutter-state-bloc
+    │   │                                (or flutter-state-riverpod), flutter-data-and-concurrency, flutter-di-and-build, flutter-expert
     │   └── Cross-cutting? ────────────→ api-and-interface-design, context-engineering,
     │                                    source-driven-development, doubt-driven-development
     ├── Writing/running tests? ────────→ test-driven-development (+ android-testing-and-benchmark-*, android-e2e-maestro)

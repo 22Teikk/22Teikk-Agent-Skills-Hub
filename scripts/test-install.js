@@ -717,7 +717,6 @@ function runPlatformPackSelection() {
       'flutter-state-bloc',
       'flutter-state-provider',
       'flutter-navigation',
-      'flutter-di',
       'flutter-data-networking',
       'flutter-data-persistence',
       'flutter-project-structure',
@@ -731,6 +730,10 @@ function runPlatformPackSelection() {
         `flutter platform must install the ${skill} skill`,
       );
     }
+    assert(
+      fs.existsSync(path.join(tmp, '.opencode', 'skills', 'flutter-e2e', 'references', 'flutter-runtime-evidence.md')),
+      'flutter-runtime-evidence.md not bundled into flutter-e2e',
+    );
     for (const agent of ['flutter-expert.md', 'flutter-performance-auditor.md']) {
       assert(
         fs.existsSync(path.join(tmp, '.opencode', 'agents', agent)),

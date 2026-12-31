@@ -44,7 +44,7 @@ DEFINE ──▶ PLAN ──▶ BUILD ──▶ VERIFY ──▶ REVIEW ──�
 | `/teikk-map-code-base` | Existing/legacy project — reverse-engineer `.teikk/spec/` from the code (skip hand-writing a spec) |
 | `/teikk-android-setup` | New Android project — Hilt, Version Catalog, Gradle |
 | `/teikk-ios-setup` | New iOS project — SPM, SwiftLint, logging, Crashlytics |
-| `/teikk-flutter-setup` | New Flutter project — flavors, Riverpod/BLoC, GoRouter, logging |
+| `/teikk-flutter-setup` | New Flutter project — DI, environments, BLoC/Riverpod, logging, deterministic checks |
 | `/teikk-observability` | Retrofit logging/analytics/perf traces onto existing code, or scope beyond one task (routine logging is now inline in `/teikk-build`) |
 | `/teikk-ci` | Run the verified local checks on PRs/MRs and require them for merge |
 | `/teikk-docs` | ADRs, README updates |
